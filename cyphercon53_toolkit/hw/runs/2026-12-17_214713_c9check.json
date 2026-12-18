@@ -1,0 +1,80 @@
+{
+ "started": "2026-12-17_214713",
+ "ir_port": "/dev/cu.usbserial-TG1101910",
+ "usb_port": "/dev/cu.usbmodem20101",
+ "cases": [
+  {
+   "case": "rx-035",
+   "note": "only four sync bytes into a fresh buffer: checksum 0 == sum of zeros, handled as event 0 from 0 to 0 length 0",
+   "vector_delivery": "batch",
+   "quiet_before": true,
+   "attempts": 1,
+   "echo_ok": true,
+   "expected_log": [
+    "network: get_body_length: 0",
+    "network: get_checksum: 0",
+    "network: tally_checksum: 0",
+    "network: check_checksum: True",
+    "network: get_event_id event_id: 0",
+    "network: get_to_index: 0",
+    "network: get_from_index: 0",
+    "network: get_body_length: 0",
+    "network: get_body_length: 0"
+   ],
+   "badge_log": [
+    "network: get_body_length: 0",
+    "network: get_checksum: 0",
+    "network: tally_checksum: 0",
+    "network: check_checksum: True",
+    "pre check packet rx:",
+    "echo match?",
+    "False",
+    "network: get_event_id event_id: 0",
+    "network: get_to_index: 0",
+    "network: get_from_index: 0",
+    "network: get_body_length: 0",
+    "network: get_body_length: 0",
+    "tx buffer match check:",
+    "False"
+   ],
+   "packet_lines_match": true,
+   "ir_after": [],
+   "expected_relay": null,
+   "expected_exception_stock": null
+  }
+ ],
+ "baseline": {
+  "seconds": 3.0,
+  "ir_bytes": 0,
+  "ir_packets": [],
+  "network_lines": [],
+  "other_console_lines": 14
+ },
+ "relay_watch": {
+  "seconds": 4.0,
+  "packets": [],
+  "ir_hex": ""
+ },
+ "ir_timeline": [
+  [
+   3.069,
+   "16161616"
+  ]
+ ],
+ "network_lines_all": [
+  "network: get_body_length: 0",
+  "network: get_checksum: 0",
+  "network: tally_checksum: 0",
+  "network: check_checksum: True",
+  "pre check packet rx:",
+  "echo match?",
+  "False",
+  "network: get_event_id event_id: 0",
+  "network: get_to_index: 0",
+  "network: get_from_index: 0",
+  "network: get_body_length: 0",
+  "network: get_body_length: 0",
+  "tx buffer match check:",
+  "False"
+ ]
+}

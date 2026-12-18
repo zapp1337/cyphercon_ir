@@ -243,7 +243,10 @@ glitch filter) is ours, not the stock firmware's; the stock receiver is the plai
 
 - Inter-byte gap of the stock transmitter (`write` + `flush` per byte, `main.py:695-697`): not measured.
 - How many bytes the stock badge drains per `network_step()` on hardware (it depends on the display redraw time
-  of each main-loop pass). It decides how often `batch`-type losses happen (rx-029, rx-031).
+  of each main-loop pass). It decides how often `batch`-type losses happen (rx-029, rx-031). Measured since
+  (section 9): a main-loop pass averages about 0.17 to 0.27 s on the patched badge with DEBUG on, longer than a
+  47-byte frame (157 ms), and rx-029 (3 of 3 copies) and rx-031 behaved as `batch`. Still open: the exact pass time
+  of a stock badge without a USB console.
 - What a real badge does when a sender id above 675 makes it write `social_memory` / `alias_memory` past their
   end (vectors rx-049, rx-050 grow the in-memory files; on flash the 65535 case needs about 1 MB). The backed-up
   badge's MANIFEST shows `social_memory` 46956 bytes and `alias_memory` 751296 bytes (= 46956 x 16) instead of the
@@ -257,3 +260,34 @@ glitch filter) is ours, not the stock firmware's; the stock receiver is the plai
 - MicroPython and CPython are assumed to agree where the vectors depend on them: `bytearray` slice assignment that
   changes length (rx-048, rx-062, `main.py:2012`), `IndexError`/`TypeError` raising (type and line, not message
   text), file writes past the end filling with zeros (LittleFS).
+
+## 9. Hardware check on a real badge (2026-12-17)
+
+The receive vectors were sent, byte for byte as `stream_hex` gives them, to a real Cyphercon 9 badge (the
+project's engineering spare, running the `NathanFrasier/pager` fork, see section 1) through a Tigard + HackIR
+bridge, the only IR transmitter on the bench. The badge's own debug output (`DEBUG = True`, USB console opened
+read-only) was compared with each vector's `firmware_log`, and relays heard on IR with
+`relay_after_4_queue_steps_wire_hex`. Tools: `../hw/c9check.py` (send and record) and `../hw/c9check_report.py`
+(judge). Evidence: `../hw/runs/2026-12-17_c9check_summary.txt` and the five `2026-12-17_21*_c9check.{log,json}`
+runs. Only synthetic ids and aliases were used; every intact packet heard on IR carried a `TEST ALIAS n` or the
+firmware's own `/dev/null` for id 0.
+
+| Result | Vectors | Status |
+|---|---|---|
+| Decoding: the badge's log for the packet equals the vector's (checksum, length, event, ids, dispatch, alias noting) | rx-003, 005, 007, 015, 017, 019, 021, 023, 025, 027, 029, 031, 033, 035, 036, 038, 040, 041, 042, 043, 044, 045, 056, 058, 061, 064 (all lines); rx-011, 013 (all but `note_alias`, see below) | measured |
+| Relay wire byte-identical to the vector, re-sent until stale; an origin broadcast is relayed as event 4 | rx-003, 005, 007, 015, 061, 064 | measured |
+| The badge hears its own transmission and `tx_buffer_match` drops it; an identical copy from another sender that arrives first is dropped the same way | all relaying cases; rx-003 duplicates | measured |
+| A relayed page heard again counts up and stops being relayed at count 4 | rx-052, rx-053 (5 handled copies, then no relays) | measured |
+| Queue 1 keeps the 4 newest relay entries and sends them in pointer order | rx-065 rule (5 entries, the oldest dropped) | measured |
+| Event 4 from a sender already in `social_memory` does not change the stored alias, and its relay carries the stored alias | rx-061; rx-011 and rx-013 on this badge, where 400 and 5 were already known (the vectors assume a blank receiver) | measured |
+| Garbage after the sync word in the same pass, and the first of two back-to-back frames, are missed (`batch` behaviour) | rx-029 (3 of 3), rx-031 | measured |
+| Four sync bytes into a fresh (just booted) buffer are an empty event 0 from 0 to 0; in a used buffer they are rejected | rx-035 | measured |
+| Events 5 and 7 are decoded and ignored by the patched fork; the badge keeps running | rx-036, rx-038 (stock: `TypeError`, per the vectors) | measured (fork) |
+| An idle badge transmits nothing | `link.boot_transmits_nothing` | measured |
+| Radio damage is caught by the checksum; short frames are lost more often (4 and 15 bytes) | rx-040, rx-064, rx-009 first copies | measured |
+
+Not run on hardware: the crash cases (rx-046, rx-047, rx-063), the flash-growing cases (rx-049, rx-050), the cases
+that need the receiver's own serial (rx-054, rx-055, rx-060, rx-066) and the pages to 300 (rx-001, rx-002, rx-051;
+this badge is not 300, so it relays them). rx-009 was lost in the air twice and not repeated: id 50 may be a real
+contact on this badge, and a relayed event 4 from a known sender would carry its stored, real alias.
+

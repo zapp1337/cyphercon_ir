@@ -674,6 +674,12 @@ open_questions:
   - id: Q1
     question: Main-loop pass duration on a stock badge (sets the resend interval and the window in which a following byte hides a frame).
     how_to_close: time loop passes in emulation with a model of flip(), or count beacons/relays per second with a sniffer.
+    measured_partial: >
+      Patched fork (same main loop as stock), DEBUG on, USB console open: with 4 live relay entries 20 relays in
+      20 s and each entry every 4.26 to 4.47 s; with 3 live entries 13 relays in 12 s and each entry every 2.5 to
+      3.3 s. With queue_step on 1/4 of passes and one slot per call, a pass averages about 0.17 to 0.27 s
+      (transmitting passes included). Still open: a stock badge without a USB console.
+    source_measured_partial: "../hw/runs/2026-12-17_c9check_summary.txt (result 11); runs 2026-12-17_213659 and _214027"
   - id: Q2
     question: Real inter-byte gap produced by write(1 byte) + flush() at 3000 baud on MicroPython v1.27.
     how_to_close: capture a stock transmission with a logic analyser or the PIO receiver with timestamps.

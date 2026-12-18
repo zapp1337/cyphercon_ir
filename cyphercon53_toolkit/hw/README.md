@@ -39,7 +39,7 @@ badge that has just transmitted misses requests sent sooner). `Transport.exchang
 spends, `quest.py` and `eggstates.py` use, also compares the echo with what was sent and resends after 1.5 s, up to
 twice, if it came back damaged (the HackIR channel garbles a frame now and then); frames sent with plain `send()`
 (`irtool.py` keys, pings, reset, uber, the vending bench) are not checked. Logging: `irtool.py`, `perltool_cases.py`,
-`vendo_bench.py`, `quest.py`, `eggstates.py`, `timing.py`, `channels.py` and `chancheck.py` write their own file in `runs/`;
+`vendo_bench.py`, `quest.py`, `eggstates.py`, `timing.py`, `channels.py`, `chancheck.py` and `c9check.py` write their own file in `runs/`;
 `badgectl.py` only with `--log FILE`; `evil_socket.py` does not log.
 
 ## Tools
@@ -55,6 +55,7 @@ twice, if it came back damaged (the HackIR channel garbles a frame now and then)
 | `timing.py` | byte-level timing: the badge's pre-reply delay, frame air time, damaged echoes, receive errors | `timing.py --port tigard --n 120` |
 | `evil_socket.py` | an emulated badge (`proto/evil.py`) answering a real vending machine | `evil_socket.py --port tigard --id 0x01b5 --transmit` |
 | `channels.py`, `chancheck.py` | both channels at once: one transmits, the other only listens. Only when both are deliberately plugged in | `chancheck.py --n 20` |
+| `c9check.py`, `c9check_report.py` | **Cyphercon 9 badge, not the flamingo**: sends `../spec_c9` receive vectors to a C9 badge running its pager firmware through the Tigard + HackIR, reads the badge's own debug log from its USB port (read-only, never written) and its relays on IR; the report compares both with the vectors. Run 2026-12-17, results in `runs/2026-12-17_c9check_summary.txt` and `../spec_c9/README.md` section 9 | `c9check.py --cases rx-017,rx-003`, then `c9check_report.py runs/*_c9check.json` |
 
 `vendo_bench.py` scripted: `--script "insert wait:10 press:42Z wait:25 remove"`. Item codes are in
 `../portable/cyphercon53.py` (`ITEMS`); item 30 (`47688283`) needs the quest done.

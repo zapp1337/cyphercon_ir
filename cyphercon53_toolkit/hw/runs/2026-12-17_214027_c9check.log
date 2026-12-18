@@ -1,0 +1,280 @@
+BASELINE ir=
+BASELINE net=[] other=14
+TX 1797565233.041 rx-023 504f4e4d4c4b4a494847464544434241403f3e3d3c3b3a393837363534333231302c0190010321002209000016161616
+NET rx-023 network: get_body_length: 33
+NET rx-023 network: check_checksum: False
+IR rx-023 504f4e4d4c4b4a494847464544434241403f3e3d3c3b3a393837363534333231302c0190010321002209000016161616
+TX 1797565236.739 rx-023#2 504f4e4d4c4b4a494847464544434241403f3e3d3c3b3a393837363534333231302c0190010321002209000016161616
+NET rx-023#2 network: get_body_length: 33
+NET rx-023#2 network: check_checksum: False
+IR rx-023#2 504f4e4d4c4b4a494847464544434241403f3e3d3c3b3a393837363534333231302c0190010321002209000016161616
+TX 1797565240.434 rx-023#3 504f4e4d4c4b4a494847464544434241403f3e3d3c3b3a393837363534333231302c0190010321002209000016161616
+NET rx-023#3 network: get_body_length: 33
+NET rx-023#3 network: check_checksum: False
+IR rx-023#3 504f4e4d4c4b4a494847464544434241403f3e3d3c3b3a393837363534333231302c0190010321002209000016161616
+TX 1797565244.122 rx-038 000090010700009800000016161616
+NET rx-038 network: get_body_length: 0
+NET rx-038 network: get_checksum: 152
+NET rx-038 network: tally_checksum: 152
+NET rx-038 network: check_checksum: True
+NET rx-038 pre check packet rx:
+NET rx-038 echo match?
+NET rx-038 False
+NET rx-038 network: get_event_id event_id: 7
+NET rx-038 network: get_to_index: 0
+NET rx-038 network: get_from_index: 400
+NET rx-038 network: get_body_length: 0
+NET rx-038 network: get_body_length: 0
+NET rx-038 tx buffer match check:
+NET rx-038 False
+IR rx-038 000090010700009800000016161616
+TX 1797565247.631 rx-038#2 000090010700009800000016161616
+IR rx-038#2 000090010700009800000016161616
+TX 1797565251.142 rx-038#3 000090010700009800000016161616
+ECHO-BAD 1797565251.641 rx-038#3 heard 000090010700009800000016161600
+TX 1797565253.151 rx-038#3 000090010700009800000016161616
+ECHO-BAD 1797565253.650 rx-038#3 heard 000000000000000000000000000000
+TX 1797565255.156 rx-038#3 000090010700009800000016161616
+NET rx-038#3 network: get_body_length: 0
+NET rx-038#3 network: get_checksum: 152
+NET rx-038#3 network: tally_checksum: 152
+NET rx-038#3 network: check_checksum: True
+NET rx-038#3 pre check packet rx:
+NET rx-038#3 echo match?
+NET rx-038#3 False
+NET rx-038#3 network: get_event_id event_id: 7
+NET rx-038#3 network: get_to_index: 0
+NET rx-038#3 network: get_from_index: 400
+NET rx-038#3 network: get_body_length: 0
+NET rx-038#3 network: get_body_length: 0
+NET rx-038#3 tx buffer match check:
+NET rx-038#3 False
+IR rx-038#3 000090010700009800000016161616
+TX 1797565258.666 rx-040 000000000000352047534d20545345542020202035205341494c4120545345542c0190010020001907000016161616
+NET rx-040 network: get_body_length: 32
+NET rx-040 network: get_checksum: 1817
+NET rx-040 network: tally_checksum: 1817
+NET rx-040 network: check_checksum: True
+NET rx-040 pre check packet rx:
+NET rx-040 echo match?
+NET rx-040 False
+NET rx-040 network: get_event_id event_id: 0
+NET rx-040 network: get_to_index: 300
+NET rx-040 network: get_from_index: 400
+NET rx-040 network: get_body_length: 32
+NET rx-040 network: get_body_length: 32
+NET rx-040 tx buffer match check:
+NET rx-040 False
+IR rx-040 000000000000352047534d20545345542020202035205341494c4120545345542c0190010020001907000016161616
+TX 1797565262.363 rx-040#2 000000000000352047534d20545345542020202035205341494c4120545345542c0190010020001907000016161616
+NET rx-040#2 network: get_body_length: 32
+NET rx-040#2 network: get_checksum: 1817
+NET rx-040#2 network: tally_checksum: 1817
+NET rx-040#2 network: check_checksum: True
+NET rx-040#2 pre check packet rx:
+NET rx-040#2 echo match?
+NET rx-040#2 False
+NET rx-040#2 network: get_event_id event_id: 0
+NET rx-040#2 network: get_to_index: 300
+NET rx-040#2 network: get_from_index: 400
+NET rx-040#2 network: get_body_length: 32
+NET rx-040#2 network: get_body_length: 32
+NET rx-040#2 tx buffer match check:
+NET rx-040#2 False
+IR rx-040#2 000000000000352047534d20545345542020202035205341494c4120545345542c0190010020001907000016161616
+TX 1797565266.057 rx-040#3 000000000000352047534d20545345542020202035205341494c4120545345542c0190010020001907000016161616
+NET rx-040#3 network: get_body_length: 32
+NET rx-040#3 network: get_checksum: 1817
+NET rx-040#3 network: tally_checksum: 1817
+NET rx-040#3 network: check_checksum: True
+NET rx-040#3 pre check packet rx:
+NET rx-040#3 echo match?
+NET rx-040#3 False
+NET rx-040#3 network: get_event_id event_id: 0
+NET rx-040#3 network: get_to_index: 300
+NET rx-040#3 network: get_from_index: 400
+NET rx-040#3 network: get_body_length: 32
+NET rx-040#3 network: get_body_length: 32
+NET rx-040#3 tx buffer match check:
+NET rx-040#3 False
+IR rx-040#3 000000000000352047534d20545345542020202035205341494c4120545345542c0190010020001907000016161616
+TX 1797565269.750 rx-036 01000090010501009800000016161616
+NET rx-036 network: get_body_length: 1
+NET rx-036 network: get_checksum: 152
+NET rx-036 network: tally_checksum: 152
+NET rx-036 network: check_checksum: True
+NET rx-036 pre check packet rx:
+NET rx-036 echo match?
+NET rx-036 False
+NET rx-036 network: get_event_id event_id: 5
+NET rx-036 network: get_to_index: 0
+NET rx-036 network: get_from_index: 400
+NET rx-036 network: get_body_length: 1
+NET rx-036 network: get_body_length: 1
+NET rx-036 tx buffer match check:
+NET rx-036 False
+IR rx-036 01000090010501009800000016161616
+TX 1797565273.259 rx-015 000000000000342047534d20545345542020202034205341494c412054534554000000000320005c06000016161616
+NET rx-015 network: get_body_length: 32
+NET rx-015 network: get_checksum: 1628
+NET rx-015 network: tally_checksum: 1628
+NET rx-015 network: check_checksum: True
+NET rx-015 pre check packet rx:
+NET rx-015 echo match?
+NET rx-015 False
+NET rx-015 network: get_event_id event_id: 3
+NET rx-015 network: get_to_index: 0
+NET rx-015 network: get_from_index: 0
+NET rx-015 network: get_body_length: 32
+NET rx-015 network: get_body_length: 32
+NET rx-015 network: handle | broadcast from address: 0 to scope: 0
+NET rx-015 ghosts are not real
+NET rx-015 network: handle | adding relay entry
+NET rx-015 tx buffer match check:
+NET rx-015 False
+NET rx-015 network: write_tx_header
+NET rx-015 network: write_tx_header body_length: 32
+NET rx-015 network: write_tx_header event_id: 4
+NET rx-015 network: write_tx_header to_index: 0
+NET rx-015 network: write_tx_header from_index: 0
+NET rx-015 network: write_tx body: 
+NET rx-015 network: tally_tx_checksum: 1783
+NET rx-015 network: get_body_length: 32
+NET rx-015 network: get_checksum: 1783
+NET rx-015 network: tally_checksum: 1783
+NET rx-015 network: check_checksum: True
+NET rx-015 pre check packet rx:
+NET rx-015 echo match?
+NET rx-015 True
+NET rx-015 tx buffer match check:
+NET rx-015 True
+IR rx-015 000000000000342047534d20545345542020202034205341494c412054534554000000000320005c06000016161616000000000000342047534d2054534554202020202020206c6c756e2f7665642f00000000042000f706000016161616
+TX 1797565276.941 rx-003 000000000000312047534d20545345542020202031205341494c412054534554f4019001032000dc07000016161616
+ECHO-BAD 1797565277.626 rx-003 heard 000000000000312047534d20545345542020202031000000000000000000000000000000002000dc07000016161616
+TX 1797565279.357 rx-003 000000000000312047534d20545345542020202031205341494c412054534554f4019001032000dc07000016161616
+NET rx-003 network: get_body_length: 32
+NET rx-003 network: get_checksum: 2012
+NET rx-003 network: tally_checksum: 2012
+NET rx-003 network: check_checksum: True
+NET rx-003 pre check packet rx:
+NET rx-003 echo match?
+NET rx-003 False
+NET rx-003 network: get_event_id event_id: 3
+NET rx-003 network: get_to_index: 500
+NET rx-003 network: get_from_index: 400
+NET rx-003 network: get_body_length: 32
+NET rx-003 network: get_body_length: 32
+NET rx-003 network: handle | page from address: 400 to address: 500
+NET rx-003 network: note_alias | index: 400 alias: 
+NET rx-003 network: handle | adding relay entry
+NET rx-003 tx buffer match check:
+NET rx-003 False
+NET rx-003 network: write_tx_header
+NET rx-003 network: write_tx_header body_length: 32
+NET rx-003 network: write_tx_header event_id: 4
+NET rx-003 network: write_tx_header to_index: 0
+NET rx-003 network: write_tx_header from_index: 0
+NET rx-003 network: write_tx body: 
+NET rx-003 network: tally_tx_checksum: 1783
+NET rx-003 network: write_tx_header
+NET rx-003 network: write_tx_header body_length: 32
+NET rx-003 network: write_tx_header event_id: 3
+NET rx-003 network: write_tx_header to_index: 500
+NET rx-003 network: write_tx_header from_index: 400
+NET rx-003 network: write_tx body: 
+NET rx-003 network: tally_tx_checksum: 2012
+NET rx-003 network: get_body_length: 32
+NET rx-003 network: get_checksum: 2012
+NET rx-003 network: tally_checksum: 2012
+NET rx-003 network: check_checksum: True
+NET rx-003 pre check packet rx:
+NET rx-003 echo match?
+NET rx-003 True
+NET rx-003 tx buffer match check:
+NET rx-003 True
+IR rx-003 000000000000312047534d20545345542020202031205341494c412054534554f4019001032000dc07000016161616000000000000342047534d2054534554202020202020206c6c756e2f7665642f00000000042000f706000016161616000000000000312047534d20545345542020202031205341494c412054534554f4019001032000dc07000016161616
+TX 1797565283.054 rx-003dup 000000000000312047534d20545345542020202031205341494c412054534554f4019001032000dc07000016161616
+NET rx-003dup network: get_body_length: 32
+NET rx-003dup network: get_checksum: 2012
+NET rx-003dup network: tally_checksum: 2012
+NET rx-003dup network: check_checksum: True
+NET rx-003dup pre check packet rx:
+NET rx-003dup echo match?
+NET rx-003dup False
+NET rx-003dup network: get_event_id event_id: 3
+NET rx-003dup network: get_to_index: 500
+NET rx-003dup network: get_from_index: 400
+NET rx-003dup network: get_body_length: 32
+NET rx-003dup network: get_body_length: 32
+NET rx-003dup network: handle | page from address: 400 to address: 500
+NET rx-003dup network: note_alias | index: 400 alias: 
+NET rx-003dup network: handle | adding relay entry
+NET rx-003dup tx buffer match check:
+NET rx-003dup False
+NET rx-003dup network: write_tx_header
+NET rx-003dup network: write_tx_header body_length: 32
+NET rx-003dup network: write_tx_header event_id: 4
+NET rx-003dup network: write_tx_header to_index: 0
+NET rx-003dup network: write_tx_header from_index: 0
+NET rx-003dup network: write_tx body: 
+NET rx-003dup network: tally_tx_checksum: 1783
+IR rx-003dup 000000000000312047534d20545345542020202031205341494c412054534554f4019001032000dc07000016161616000000000000342047534d2054534554202020202020206c6c756e2f7665642f00000000042000f706000016161616
+TX 1797565286.739 rx-064 000000000000000000000000000000002020202031205341494c41205453455490019001032000e004000016161616
+NET rx-064 network: get_body_length: 32
+NET rx-064 network: get_checksum: 1248
+NET rx-064 network: tally_checksum: 1248
+NET rx-064 network: check_checksum: True
+NET rx-064 pre check packet rx:
+NET rx-064 echo match?
+NET rx-064 False
+NET rx-064 network: get_event_id event_id: 3
+NET rx-064 network: get_to_index: 400
+NET rx-064 network: get_from_index: 400
+NET rx-064 network: get_body_length: 32
+NET rx-064 network: get_body_length: 32
+NET rx-064 network: handle | page from address: 400 to address: 400
+NET rx-064 network: note_alias | index: 400 alias: 
+NET rx-064 network: handle | adding relay entry
+NET rx-064 tx buffer match check:
+NET rx-064 False
+NET rx-064 network: write_tx_header
+NET rx-064 network: write_tx_header body_length: 32
+NET rx-064 network: write_tx_header event_id: 3
+NET rx-064 network: write_tx_header to_index: 400
+NET rx-064 network: write_tx_header from_index: 400
+NET rx-064 network: write_tx body: 
+NET rx-064 network: tally_tx_checksum: 1248
+NET rx-064 network: get_body_length: 32
+NET rx-064 network: get_checksum: 1248
+NET rx-064 network: tally_checksum: 1248
+NET rx-064 network: check_checksum: True
+NET rx-064 pre check packet rx:
+NET rx-064 echo match?
+NET rx-064 True
+NET rx-064 tx buffer match check:
+NET rx-064 True
+NET rx-064 network: write_tx_header
+NET rx-064 network: write_tx_header body_length: 32
+NET rx-064 network: write_tx_header event_id: 3
+NET rx-064 network: write_tx_header to_index: 500
+NET rx-064 network: write_tx_header from_index: 400
+NET rx-064 network: write_tx body: 
+NET rx-064 network: tally_tx_checksum: 2012
+NET rx-064 network: get_body_length: 32
+NET rx-064 network: get_checksum: 2012
+NET rx-064 network: tally_checksum: 2012
+NET rx-064 network: check_checksum: True
+NET rx-064 pre check packet rx:
+NET rx-064 echo match?
+NET rx-064 True
+NET rx-064 tx buffer match check:
+NET rx-064 True
+NET rx-064 network: write_tx_header
+NET rx-064 network: write_tx_header body_length: 32
+NET rx-064 network: write_tx_header event_id: 4
+NET rx-064 network: write_tx_header to_index: 0
+NET rx-064 network: write_tx_header from_index: 0
+NET rx-064 network: write_tx body: 
+NET rx-064 network: tally_tx_checksum: 1783
+IR rx-064 000000000000000000000000000000002020202031205341494c41205453455490019001032000e004000016161616000000000000000000000000000000002020202031205341494c41205453455490019001032000e004000016161616000000000000312047534d20545345542020202031205341494c412054534554f4019001032000dc07000016161616000000000000342047534d20545345542020
+RELAYWATCH 20202020206c6c756e2f7665642f00000000042000f706000016161616000000000000000000000000000000002020202031205341494c41205453455490019001032000e004000016161616000000000000312047534d20545345542020202031205341494c412054534554f4019001032000dc07000016161616000000000000342047534d2054534554202020202020206c6c756e2f7665642f00000000042000f706000016161616000000000000000000000000000000002020202031205341494c41205453455490019001032000e004000016161616000000000000312047534d20545345542020202031205341494c412054534554f4019001032000dc07000016161616000000000000342047534d2054534554202020202020206c6c756e2f7665642f00000000042000f706000016161616000000000000000000000000000000002020202031205341494c41205453455490019001032000e004000016161616000000000000312047534d20545345542020202031205341494c412054534554f4019001032000dc07000016161616000000000000342047534d2054534554202020202020206c6c756e2f7665642f00000000042000f706000016161616000000000000000000000000000000002020202031205341494c41205453455490019001032000e004000016161616000000000000312047534d20545345542020202031205341494c412054534554f4019001032000dc07000016161616
