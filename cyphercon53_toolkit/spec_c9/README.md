@@ -286,8 +286,32 @@ firmware's own `/dev/null` for id 0.
 | An idle badge transmits nothing | `link.boot_transmits_nothing` | measured |
 | Radio damage is caught by the checksum; short frames are lost more often (4 and 15 bytes) | rx-040, rx-064, rx-009 first copies | measured |
 
-Not run on hardware: the crash cases (rx-046, rx-047, rx-063), the flash-growing cases (rx-049, rx-050), the cases
-that need the receiver's own serial (rx-054, rx-055, rx-060, rx-066) and the pages to 300 (rx-001, rx-002, rx-051;
-this badge is not 300, so it relays them). rx-009 was lost in the air twice and not repeated: id 50 may be a real
-contact on this badge, and a relayed event 4 from a known sender would carry its stored, real alias.
+### 9.1 The remaining vectors, predicted for this badge (second session, same day)
+
+The badge holds only test data, so its own id and files could be used. The vectors above assume receiver 300 with
+empty files; for the rest, `../tools/gen_c9_vectors.py` was run with its bench overrides (`C9_FW_SHA256`, `C9_ME`,
+`C9_SEED_FS`, `C9_OUT`): the fork's `main.py`, receiver id 328 (this badge), booting from the badge's own
+`serial`, `social_memory`, `alias_memory` and `inbox_memory`. `c9check.py --vectors ... --prep` sent each case's
+prep packets first, the badge's files were restored and the badge rebooted before every run, and
+`c9check_report.py --strict` also compared the inbox and relay-entry lines. The badge-specific vectors file and the
+copied files are not in the repository (they hold the badge's contact list); with no override set the generator
+still writes `vectors/c9_vectors.json` byte for byte. Evidence: the second part of
+`../hw/runs/2026-12-17_c9check_summary.txt`, runs `2026-12-17_2303*` to `2026-12-17_2318*`; the restore-and-reboot wrapper `../hw/c9group.sh`; reads made over the badge's USB REPL (file sizes after rx-049, the final comparison with the copy, the MicroPython version, the rx-048 model relay): `../hw/runs/2026-12-17_c9_bench328_badge_io.txt`.
+
+| Result (badge 328, fork, its own files) | Vectors | Status |
+|---|---|---|
+| Page to the badge: inbox entry; the same page again is dropped by the inbox duplicate check | rx-001, rx-051 | measured |
+| Event 5 from the badge's own id: `handle_echo` runs before event dispatch | rx-060 | measured |
+| Page from 676 is noted; page from 65535 grows `social_memory` to 65536 bytes (byte 65535 = 01) and, on the fork, leaves `alias_memory` alone (alias writes stop at id 700) | rx-050, rx-049 | measured (flash read back) |
+| Event 4 from an extreme badge (type 2): noted, inbox, relayed as event 4 | rx-009 (relay identical x10) | measured |
+| A 20-byte page shrinks its queue entry; the relay is a 32-byte body with the 4 text bytes then 12 x 00, as the firmware model gives it | rx-048 (relay identical to the model x10) | measured |
+| Event 4 with a 0-byte body from a known sender: no crash, relayed with an empty text | rx-062 (relay identical x6) | measured |
+| Queue 1 keeps the 4 newest entries: after a fifth page the oldest stops being relayed | rx-065 | measured |
+| After a short-text entry, `fifo_queue`'s field-by-field move relays shifted bytes | rx-067 (relay identical x6) | measured |
+| The badge's own relay sent back after `tx_buffer` was cleared is handled as another badge's page | rx-066 | measured |
+| A 0-byte page stops the badge (`IndexError`, `write_alias_memory`, main.py:1267); a 20-byte page to it stops it (`IndexError`, `write_inbox_memory`, main.py:1343); the fork does not fix either | rx-046, rx-047 | measured (traceback on the console) |
+| Event 4 with a 0-byte body does not crash when the sender is already a contact | rx-063 on this badge (the stock vector's crash needs an unknown sender) | measured |
+
+Still not run: rx-054 and rx-055 (the badge must compose and send its own page, which needs its buttons) and
+rx-002 (bytewise delivery: the badge reads whatever its UART holds, so a HackIR cannot force one byte per pass).
 

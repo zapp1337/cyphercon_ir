@@ -41,6 +41,15 @@ if not os.path.exists(FW):
                      "SomewhatParticular/cyphercon2026 and pass --firmware PATH" % FW)
 FW_SHA256 = "2045be0ba96cc6cb029fed3ee9144df5fcb477ff2a50310eab2014ebdb2075a9"
 OUT = os.path.join(ROOT, "spec_c9", "vectors", "c9_vectors.json")
+# Bench overrides (hw/c9check.py): predictions for one real badge. None of them is set for the published vectors.
+#   C9_FW_SHA256  accept this firmware hash instead (e.g. the NathanFrasier/pager fork running on the badge)
+#   C9_ME         receiver serial (default 300)
+#   C9_SEED_FS    directory with the badge's own serial, social_memory, alias_memory, inbox_memory: the receiver
+#                 boots from these files instead of empty ones
+#   C9_OUT        output path
+FW_SHA256 = os.environ.get("C9_FW_SHA256", FW_SHA256)
+OUT = os.environ.get("C9_OUT", OUT)
+SEED_FS = os.environ.get("C9_SEED_FS")
 
 h = lambda b: bytes(b).hex()
 
@@ -321,6 +330,10 @@ class Badge:
         ns["create_empty_inbox_memory"]()
         if alias is not None:
             ns["write_alias_memory"](serial, ns["text_to_array"](alias))
+        if SEED_FS and serial == ME:
+            for name in ("serial", "social_memory", "alias_memory", "inbox_memory"):
+                with open(os.path.join(SEED_FS, name), "rb") as f:
+                    self.fs[name] = bytearray(f.read())
         ns["init"]()
         self.boot_sleep_s = self.rec.sleep_s
         self.rec.sleep_s = 0.0
@@ -427,7 +440,12 @@ class Badge:
 # Vectors
 # ------------------------------------------------------------------------------------------------------------
 
-ME = 300          # receiver serial in rx vectors: general badge (type 5)
+ME = int(os.environ.get("C9_ME") or 300)   # receiver serial in rx vectors: general badge (type 5)
+if SEED_FS:
+    with open(os.path.join(SEED_FS, "serial"), "rb") as _f:
+        _seed_serial = int.from_bytes(_f.read(2), "big")
+    if _seed_serial != ME:
+        raise SystemExit("C9_SEED_FS serial file says %d but C9_ME is %d: set C9_ME to the badge's id" % (_seed_serial, ME))
 SENDER = 400      # a general badge
 FOUNDER = 5       # type 1
 EXTREME = 50      # type 2
@@ -451,7 +469,8 @@ out = collections.OrderedDict()
 out["about"] = ("Cyphercon 9 (2026) badge IR protocol test vectors, produced by executing the stock firmware's own "
                 "functions under CPython (tools/gen_c9_vectors.py). Hex is lowercase without separators. Only "
                 "synthetic aliases and messages are used.")
-out["firmware"] = {"path": FW_REL, "sha256": FW_SHA256, "bytes": len(FW_BYTES),
+out["firmware"] = {"path": FW_REL if os.path.abspath(FW) == os.path.abspath(os.path.join(ROOT, FW_REL))
+                   else "given with --firmware: " + os.path.basename(FW), "sha256": FW_SHA256, "bytes": len(FW_BYTES),
                    "public_copy": "SomewhatParticular/cyphercon2026 base-badge/main.py (identical bytes)",
                    "skipped_top_level_statements": SKIPPED,
                    "cpython_compat_transform": {"what": "all global statements of a function hoisted into one at its top",
@@ -1010,6 +1029,10 @@ out["rx_vectors"] = rx_vectors
 out["privacy"] = ("All aliases and messages are synthetic (TEST ALIAS n / TEST MSG n / byte patterns). The firmware's "
                   "open() was redirected to an in-memory file system; the badge backup's alias_memory, social_memory, "
                   "inbox_memory and serial files were not read.")
+if SEED_FS:
+    out["privacy"] = ("BENCH FILE, not for publication: the receiver booted from a real badge's own serial, "
+                      "social_memory, alias_memory and inbox_memory (C9_SEED_FS), so state_after lists that badge's "
+                      "contacts. Aliases and messages inside the streams are synthetic.")
 out["function_lines"] = {k: "main.py:%d" % v for k, v in sorted(FUNC_LINES.items())}
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)

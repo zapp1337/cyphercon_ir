@@ -1,0 +1,41 @@
+# Badge-side reads behind spec_c9 README section 9.1 (badge 328, pager fork), 2026-12-17 23:00-23:20.
+# These came over the badge's USB REPL with mpremote, not from c9check runs, so they are recorded here.
+# Each block: the command (paths shortened), then its output as printed. File contents are not reproduced (the
+# badge's contact list stays off the repository); only names, sizes and sha256 prefixes.
+
+## 23:00 before any run: list, sizes, serial, copy the data files off the badge
+$ mpremote exec "import os; print(os.listdir()); print([(f, os.stat(f)[6]) for f in ('serial','social_memory','alias_memory','inbox_memory')]); print(open('serial','rb').read(2))" + cp :serial :social_memory :alias_memory :inbox_memory <copy>/
+['alias_memory', 'inbox_memory', 'main.py', 'serial', 'social_memory']
+[('serial', 18), ('social_memory', 46956), ('alias_memory', 10816), ('inbox_memory', 705)]
+b'\x01H'                      -> serial 0x0148 = 328
+sha256 of the copy: alias_memory 31121ad7..., inbox_memory 972b9839..., serial d3cf3aba..., social_memory d9168ba2...
+
+## before every c9check run of section 9.1 (hw/c9group.sh): the three data files written back from the copy, then
+## machine.reset(). mpremote prints "Up to date" for a file whose hash already matches.
+
+## 23:18 right after run 2026-12-17_231806 (rx-049, page from 65535), before restoring
+$ mpremote exec "import os; print('after rx-049:', [(f, os.stat(f)[6]) for f in ('social_memory','alias_memory','inbox_memory')]); f=open('social_memory','rb'); f.seek(65535); print('social_memory[65535] =', f.read(1))"
+after rx-049: [('social_memory', 65536), ('alias_memory', 10816), ('inbox_memory', 705)]
+social_memory[65535] = b'\x01'
+
+## 23:15 and 23:19 after the last runs: files written back from the copy, then read back again and compared
+$ mpremote cp <copy>/social_memory :social_memory + cp ... ; mpremote cp :serial :social_memory :alias_memory :inbox_memory :main.py <after>/ ; cmp each with the copy
+serial identical
+social_memory identical
+alias_memory identical
+inbox_memory identical
+main.py sha256 0fb0c2616a790a2c...   (the pager fork, unchanged)
+$ mpremote exec "import machine; machine.reset()"     (badge rebooted, relay queue empty)
+
+## MicroPython on the badge
+$ mpremote exec "import sys; print(sys.implementation.version, sys.version)"
+(1, 27, 0, '') 3.4.0; MicroPython v1.27.0 on 2025-12-09
+
+## rx-048 relay against the firmware model (no hardware): the generator's Badge class, fork main.py, receiver 328
+## booted from the copy, fed rx-048's stream in one batch, then queue_step() called 16 times
+model relays in 16 queue_steps: {'000000000000000000000000..2054534554f40190010320005306000016161616': 4}
+run 2026-12-17_230700, intact packets decoded from ir_timeline:
+  hw  1 444342412020202036205341..2054534554f40190010314004706000016161616  our own transmission (rx-048 stream)
+  hw 10 000000000000000000000000..2054534554f40190010320005306000016161616  = the model's relay wire
+full relay wire: 000000000000000000000000444342412020202036205341494c412054534554f40190010320005306000016161616
+(wire = body reversed first; the relay's body is 'TEST ALIAS 6' padded, 'ABCD', then 12 x 00; body_length 0x20)

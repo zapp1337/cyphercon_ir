@@ -1,0 +1,25 @@
+BASELINE ir=
+BASELINE net=[] other=24
+TX 1797571098.626 rx-049 000000000000372047534d20545345542020202037205341494c4120545345544801ffff032000a908000016161616
+ECHO-BAD 1797571099.312 rx-049 heard 000000000000372000000000000000000000000000000000494c4120545345544801ffff032000a908000016161616
+TX 1797571100.815 rx-049 000000000000372047534d20545345542020202037205341494c4120545345544801ffff032000a908000016161616
+NET rx-049 network: get_body_length: 32
+NET rx-049 network: get_checksum: 2217
+NET rx-049 network: tally_checksum: 2217
+NET rx-049 network: check_checksum: True
+NET rx-049 pre check packet rx:
+NET rx-049 echo match?
+NET rx-049 False
+NET rx-049 network: get_event_id event_id: 3
+NET rx-049 network: get_to_index: 328
+NET rx-049 network: get_from_index: 65535
+NET rx-049 network: get_body_length: 32
+NET rx-049 network: get_body_length: 32
+NET rx-049 network: handle | page from address: 65535 to address: 328
+NET rx-049 network: note_alias | index: 65535 alias: 
+NET rx-049 network: handle | adding inbox entry
+NET rx-049 network: handle | wrote page or broadcast to inbox_memory slot 17
+NET rx-049 tx buffer match check:
+NET rx-049 False
+IR rx-049 000000000000372047534d20545345542020202037205341494c4120545345544801ffff032000a908000016161616
+RELAYWATCH 

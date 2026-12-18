@@ -1,0 +1,109 @@
+BASELINE ir=
+BASELINE net=[] other=8
+TX 1797570294.442 rx-001 000000000000312047534d20545345542020202031205341494c412054534554480190010320003007000016161616
+IR rx-001 000000000000312047534d20545345542020202031205341494c412054534554480190010320003007000016161616
+TX 1797570298.132 rx-051/prep0 000000000000312047534d20545345542020202031205341494c412054534554480190010320003007000016161616
+TX 1797570299.822 rx-051 000000000000312047534d20545345542020202031205341494c412054534554480190010320003007000016161616
+IR rx-051 000000000000312047534d20545345542020202031205341494c412054534554480190010320003007000016161616
+TX 1797570303.505 rx-060 01f40148010501004501000016161616
+NET rx-060 network: get_body_length: 1
+NET rx-060 network: get_checksum: 325
+NET rx-060 network: tally_checksum: 325
+NET rx-060 network: check_checksum: True
+NET rx-060 pre check packet rx:
+NET rx-060 echo match?
+NET rx-060 False
+NET rx-060 network: get_event_id event_id: 5
+NET rx-060 network: get_to_index: 500
+NET rx-060 network: get_from_index: 328
+NET rx-060 network: get_body_length: 1
+NET rx-060 network: get_body_length: 1
+NET rx-060 network: echo catcher: 
+NET rx-060 network: handle_echo | from address: 328 to address: 500body: 
+NET rx-060 network: handle_echo | entry_index: 0 match: 
+NET rx-060 False
+NET rx-060 tx buffer match check:
+NET rx-060 False
+IR rx-060 01f40148010501004501000016161616
+TX 1797570307.018 rx-050 000000000000372047534d20545345542020202037205341494c4120545345544801a4020320005107000016161616
+ECHO-BAD 1797570307.705 rx-050 heard 000000000000372047534d20545345542020202037205341494c4120545345544801a4020320005107000000000000
+TX 1797570309.214 rx-050 000000000000372047534d20545345542020202037205341494c4120545345544801a4020320005107000016161616
+ECHO-BAD 1797570309.894 rx-050 heard 000000000000000000000000545345542020202037205341494c4120545345544801a4020320005107000016161616
+TX 1797570311.396 rx-050 000000000000372047534d20545345542020202037205341494c4120545345544801a4020320005107000016161616
+NET rx-050 network: get_body_length: 32
+NET rx-050 network: get_checksum: 1873
+NET rx-050 network: tally_checksum: 1873
+NET rx-050 network: check_checksum: True
+NET rx-050 pre check packet rx:
+NET rx-050 echo match?
+NET rx-050 False
+NET rx-050 network: get_event_id event_id: 3
+NET rx-050 network: get_to_index: 328
+NET rx-050 network: get_from_index: 676
+NET rx-050 network: get_body_length: 32
+NET rx-050 network: get_body_length: 32
+NET rx-050 network: handle | page from address: 676 to address: 328
+NET rx-050 network: note_alias | index: 676 alias: 
+NET rx-050 network: handle | adding inbox entry
+NET rx-050 network: handle | wrote page or broadcast to inbox_memory slot 18
+NET rx-050 tx buffer match check:
+NET rx-050 False
+IR rx-050 000000000000372047534d20545345542020202037205341494c4120545345544801a4020320005107000016161616
+TX 1797570315.092 rx-049 000000000000372047534d20545345542020202037205341494c4120545345544801ffff032000a908000016161616
+NET rx-049 network: get_body_length: 32
+NET rx-049 network: get_checksum: 2217
+NET rx-049 network: tally_checksum: 2217
+NET rx-049 network: check_checksum: True
+NET rx-049 pre check packet rx:
+NET rx-049 echo match?
+NET rx-049 False
+NET rx-049 network: get_event_id event_id: 3
+NET rx-049 network: get_to_index: 328
+NET rx-049 network: get_from_index: 65535
+NET rx-049 network: get_body_length: 32
+NET rx-049 network: get_body_length: 32
+NET rx-049 network: handle | page from address: 65535 to address: 328
+NET rx-049 network: note_alias | index: 65535 alias: 
+NET rx-049 network: handle | adding inbox entry
+NET rx-049 network: handle | wrote page or broadcast to inbox_memory slot 19
+NET rx-049 tx buffer match check:
+NET rx-049 False
+IR rx-049 000000000000372047534d20545345542020202037205341494c4120545345544801ffff032000a908000016161616
+TX 1797570318.781 rx-009 000000000000332047534d20545345542020202033205341494c412054534554000032000420008d06000016161616
+NET rx-009 network: get_body_length: 32
+NET rx-009 network: get_checksum: 1677
+NET rx-009 network: tally_checksum: 1677
+NET rx-009 network: check_checksum: True
+NET rx-009 pre check packet rx:
+NET rx-009 echo match?
+NET rx-009 False
+NET rx-009 network: get_event_id event_id: 4
+NET rx-009 network: get_to_index: 0
+NET rx-009 network: get_from_index: 50
+NET rx-009 network: get_body_length: 32
+NET rx-009 network: get_body_length: 32
+NET rx-009 network: handle | broadcast from address: 50 to scope: 0
+NET rx-009 network: note_alias | index: 50 alias: 
+NET rx-009 network: handle | adding inbox entry
+NET rx-009 network: handle | wrote page or broadcast to inbox_memory slot 20
+NET rx-009 network: handle | adding relay entry
+NET rx-009 tx buffer match check:
+NET rx-009 False
+NET rx-009 network: write_tx_header
+NET rx-009 network: write_tx_header body_length: 32
+NET rx-009 network: write_tx_header event_id: 4
+NET rx-009 network: write_tx_header to_index: 0
+NET rx-009 network: write_tx_header from_index: 50
+NET rx-009 network: write_tx body: 
+NET rx-009 network: tally_tx_checksum: 1677
+NET rx-009 network: get_body_length: 32
+NET rx-009 network: get_checksum: 1677
+NET rx-009 network: tally_checksum: 1677
+NET rx-009 network: check_checksum: True
+NET rx-009 pre check packet rx:
+NET rx-009 echo match?
+NET rx-009 True
+NET rx-009 tx buffer match check:
+NET rx-009 True
+IR rx-009 000000000000332047534d20545345542020202033205341494c412054534554000032000420008d06000016161616000000000000332047534d20545345542020202033205341494c412054534554000032000420008d06000016161616
+RELAYWATCH 000000000000332047534d20545345542020202033205341494c412054534554000032000420008d06000016161616000000000000332047534d20545345542020202033205341494c412054534554000032000420008d06000016161616000000000000332047534d20545345542020202033205341494c412054534554000032000420008d06000016161616

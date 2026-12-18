@@ -1,0 +1,27 @@
+BASELINE ir=
+BASELINE net=[] other=34
+TX 1797570858.106 rx-046 48019001030000dd00000016161616
+NET rx-046 network: get_body_length: 0
+NET rx-046 network: get_checksum: 221
+NET rx-046 network: tally_checksum: 221
+NET rx-046 network: check_checksum: True
+NET rx-046 pre check packet rx:
+NET rx-046 echo match?
+NET rx-046 False
+NET rx-046 network: get_event_id event_id: 3
+NET rx-046 network: get_to_index: 328
+NET rx-046 network: get_from_index: 400
+NET rx-046 network: get_body_length: 0
+NET rx-046 network: get_body_length: 0
+NET rx-046 network: handle | page from address: 400 to address: 328
+NET rx-046 network: note_alias | index: 400 alias: 
+NET rx-046 Traceback (most recent call last):
+NET rx-046   File "main.py", line 2102, in <module>
+NET rx-046   File "main.py", line 715, in network_step
+NET rx-046   File "main.py", line 779, in handle
+NET rx-046   File "main.py", line 820, in handle_page
+NET rx-046   File "main.py", line 867, in note_alias
+NET rx-046   File "main.py", line 1267, in write_alias_memory
+NET rx-046 IndexError: bytearray index out of range
+IR rx-046 48019001030000dd00000016161616
+RELAYWATCH 

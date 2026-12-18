@@ -645,6 +645,7 @@ receiver_failure_modes:   # frames that pass the network checks but break the st
     result: IndexError in write_alias_memory (alias_bytearray[i] for i up to 15) after social_memory[source_id] = 01 was already written; uncaught, main loop ends
     source: "main.py:814,866-867,1265-1266; computed: n = 0 page to another badge raises IndexError at main.py:1266 with social_memory[500] = 01; vectors/c9_vectors.json rx-046"
     status: source
+    measured_hw: "badge 328 running the pager fork (MicroPython 1.27.0): page 400 -> 328 with body_length 0 stopped the badge, traceback IndexError in write_alias_memory at fork main.py:1267 (stock 1266), as predicted for that badge; the fork's id <= 700 bound does not prevent it (hw/runs/2026-12-17_231406, hw/runs/2026-12-17_c9check_summary.txt)"
   - condition: "body_length < 32 and the frame reaches write_inbox_memory (page to the receiver, or broadcast from serial 1 .. 100) without an identical inbox entry"
     result: >
       IndexError at text[len(text)] (main.py:1342); uncaught, main loop ends. Before it, inbox_next_entry() has
@@ -652,6 +653,7 @@ receiver_failure_modes:   # frames that pass the network checks but break the st
       written to a file that is never closed.
     source: "main.py:818,869-877,892-898,1334-1343; computed: n = 20 page to the receiver; vectors/c9_vectors.json rx-047"
     status: source
+    measured_hw: "badge 328, pager fork: page 400 -> 328 with body_length 20 stopped the badge, traceback IndexError in write_inbox_memory at fork main.py:1343 (stock 1342), as predicted (hw/runs/2026-12-17_231443, hw/runs/2026-12-17_c9check_summary.txt)"
     open: whether littlefs keeps the partial slot write of a never-closed file (see Q8)
   - condition: "body_length < 32 and the frame reaches relay_add_entry as a new entry (page to another badge, or any broadcast)"
     result: >
@@ -668,7 +670,13 @@ receiver_failure_modes:   # frames that pass the network checks but break the st
       bytes (stale tx_buffer bytes first), and receivers accept the short frame. That needs crafted queue
       contents and did not occur in the computed runs.
     source: "main.py:910,1012,1023,1984-2012,1017,1025; micropython:py/objarray.c:469,502-538; micropython:py/mpconfig.h:1567-1568; micropython:ports/rp2/mpconfigport.h:80-81; computed under CPython (same bytearray slice-assignment semantics); vectors/c9_vectors.json rx-048"
-    status: source   # from MicroPython source and a CPython run of the firmware functions; not run on MicroPython or a badge
+    status: source   # from MicroPython source and a CPython run of the firmware functions
+    measured_hw: >-
+      badge 328, pager fork, MicroPython 1.27.0: a 20-byte page 400 -> 500 was relayed as a 47-byte frame with
+      body_length 32 whose text is the 4 received bytes then 12 x 00, byte-identical to the CPython run of the same
+      functions from the badge's own files (10 copies, rx-048); after a 16-byte page, a full page left the shifted
+      bytes and the badge relayed them as vector rx-067 gives (6 copies). The misaligned entries 1 .. 3 and the short
+      full_body case were not observed directly (hw/runs/2026-12-17_230700 and _231210, hw/runs/2026-12-17_c9check_summary.txt)
 
 open_questions:
   - id: Q1

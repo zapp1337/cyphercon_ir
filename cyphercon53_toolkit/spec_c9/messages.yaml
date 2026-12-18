@@ -750,6 +750,7 @@ defects:
       - "unix MicroPython 1.29 (POSIX file system, not the badge's): seek to 46955 + 1-byte write on a 676-byte file gives a 46956-byte file"
       - "vectors/c9_vectors.json rx-049 and rx-050: pages from 65535 and from 676 write social_memory and alias_memory past their end (in-memory file system without a size limit)"
       - "the backed-up badge's social_memory (46956 bytes) and alias_memory (751296 = 16 x 46956 bytes) show the same growth: index b76b (46955 decimal) was written before the backup; which transmitter sent it is not recorded (MANIFEST.txt)"
+      - "badge 328 running the pager fork, over IR: a page from 65535 grew social_memory from 46956 to 65536 bytes (byte 65535 = 01, read back over USB); alias_memory stayed 10816 bytes (the fork writes aliases only for ids <= 700); a page from 676 was noted (hw/runs/2026-12-17_c9check_summary.txt, runs 231806 and 231732; files restored afterwards)"
     source: "main.py:820, main.py:842-845, main.py:859-867, main.py:1219-1223, main.py:1262-1268"
     status: source
   - id: D3
@@ -777,6 +778,10 @@ defects:
       with body_length 20: IndexError, inbox_memory[704] = 1, slot 1 = unread 1, event 3, from 400, to 300, text = the
       4 received bytes then 12 bytes left from before (00 on a fresh file); (c) page to 300 from 0 with body_length 4:
       IndexError (inbox path). Vectors rx-046 and rx-047 show the same.
+    measured_hw: >-
+      badge 328 running the pager fork (MicroPython 1.27.0), sent over IR: page 400 -> 328 with body_length 0 stops
+      the badge with IndexError in write_alias_memory; with body_length 20, IndexError in write_inbox_memory. The
+      fork does not fix D3 (hw/runs/2026-12-17_c9check_summary.txt, runs 231406 and 231443)
   - id: D4
     name: relay queue corruption by a short text (body_length < 32 on the relay path)
     reported_by: none (found in main.py)
@@ -814,6 +819,7 @@ defects:
         length 160, entry 0 text 000301f40190000301f40190000301f4 (header bytes of shifted entries); queue_step sends it
         as a 47-byte frame with body_length 32, and a second stock badge accepts that frame and queues it for relay.
       - "vectors/c9_vectors.json rx-048: body_length 20 (4 text bytes) -> queue 164 bytes"
+      - "badge 328 (pager fork, MicroPython 1.27.0), over IR: the rx-048 page is relayed with the 4 text bytes then 12 x 00 as a 47-byte frame, byte-identical to the CPython model (10 copies); rx-067's shifted relay heard 6 times as the vector gives (hw/runs/2026-12-17_c9check_summary.txt, runs 230700 and 231210)"
       - >-
         Random relay sequences, same set-up (300 runs of 12 frames with body lengths 16..32, plus 400 runs of 10 frames
         with body lengths 0..32 and from 0 when < 16 to avoid D3; events 3/4; all four queue slots transmitted after
@@ -908,6 +914,7 @@ open_questions:
     question: "UART receive buffer size of the stock firmware (machine.UART(0, baudrate=3000) with no rxbuf argument; MicroPython rp2 default believed to be 256 bytes, assumed). Matters only if a pass takes longer than ~85 bytes of air time."
   - id: Q5
     question: "D3/D4 and all other 'measured' runs in this file used unix MicroPython 1.29; the badge runs MicroPython 1.27.0 (MANIFEST.txt). Same bytearray slice-resize and exception behaviour assumed, not run on the badge."
+    answered_in_part: "2026-12-17, on a badge running MicroPython 1.27.0 (pager fork): the D3 exceptions (rx-046, rx-047) and the D4 slice-resize relays (rx-048, rx-067) behaved as computed. Other runs in this file not repeated there."
   - id: Q7
     question: "Effect of DEBUG = True on the badge: whether print() to USB serial blocks or slows a pass when no host is attached (rp2 USB CDC behaviour) is not measured; it bears on Q2."
   - id: Q6

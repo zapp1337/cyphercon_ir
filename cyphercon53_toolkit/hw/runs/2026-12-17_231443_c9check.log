@@ -1,0 +1,29 @@
+BASELINE ir=
+BASELINE net=[] other=30
+TX 1797570895.355 rx-047 444342412020202036205341494c412054534554480190010314009b05000016161616
+NET rx-047 network: get_body_length: 20
+NET rx-047 network: get_checksum: 1435
+NET rx-047 network: tally_checksum: 1435
+NET rx-047 network: check_checksum: True
+NET rx-047 pre check packet rx:
+NET rx-047 echo match?
+NET rx-047 False
+NET rx-047 network: get_event_id event_id: 3
+NET rx-047 network: get_to_index: 328
+NET rx-047 network: get_from_index: 400
+NET rx-047 network: get_body_length: 20
+NET rx-047 network: get_body_length: 20
+NET rx-047 network: handle | page from address: 400 to address: 328
+NET rx-047 network: note_alias | index: 400 alias: 
+NET rx-047 network: handle | adding inbox entry
+NET rx-047 network: handle | wrote page or broadcast to inbox_memory slot 17
+NET rx-047 Traceback (most recent call last):
+NET rx-047   File "main.py", line 2102, in <module>
+NET rx-047   File "main.py", line 715, in network_step
+NET rx-047   File "main.py", line 779, in handle
+NET rx-047   File "main.py", line 825, in handle_page
+NET rx-047   File "main.py", line 877, in inbox_add_entry
+NET rx-047   File "main.py", line 1343, in write_inbox_memory
+NET rx-047 IndexError: bytearray index out of range
+IR rx-047 444342412020202036205341494c412054534554480190010314009b05000016161616
+RELAYWATCH 

@@ -10,7 +10,7 @@
 #
 # Tools: hw/c9check.py (sends rx_vectors stream_hex as is, records console + IR), hw/c9check_report.py (cuts the
 # console log into one block per decoded packet, compares the block with the vector's firmware_log; relay check =
-# copies of the vector's relay wire heard beyond the copies we sent ourselves).
+# copies of the vector's relay wire heard beyond our own copies whose echo came back intact).
 # Runs: 2026-12-17_213659, _214027, _214317, _214631, _214713 (*_c9check.log raw, *_c9check.json structured).
 #
 # Verdicts below: MATCH = the badge's decode block equals the vector's firmware_log (inbox/relay bookkeeping lines
@@ -18,7 +18,7 @@
 # OWN-TX = dropped by tx_buffer_match because it equalled the badge's own last transmission (a spec rule).
 # DIFF lines are explained under "Explained differences".
 #
-== 2026-12-17_213659_c9check.json
+== 2026-12-17_213659_c9check.json (vectors: c9_vectors.json)
   baseline 10 s: IR bytes 0, packets 0
   rx-017       tries=1 MATCH                      first decode block = vector log (4 lines); own_tx_dropped=None
   rx-019       tries=1 MATCH                      first decode block = vector log (4 lines); own_tx_dropped=None
@@ -28,33 +28,33 @@
   rx-033       tries=2 MATCH                      vector: nothing decoded; badge blocks: []
   rx-040       tries=1 DIFF                       want ['network: get_body_length: 32', 'network: get_checksum: 1817', 'network: tally_checksum: 1817', 'network
   rx-045       tries=1 MATCH                      first decode block = vector log (9 lines); own_tx_dropped=None
-  rx-036       tries=1 MATCH                      first decode block = vector log (9 lines); own_tx_dropped=None
-  rx-038       tries=1 LOST                       no decode block with checksum 152 (blocks: [])
+  rx-036       tries=1 MATCH  stopped=NO (want TypeError, got []) first decode block = vector log (9 lines); own_tx_dropped=None
+  rx-038       tries=1 LOST   stopped=NO (want TypeError, got []) no decode block with checksum 152 (blocks: [])
   rx-029       tries=3 MATCH                      vector: nothing decoded; badge blocks: []
-  rx-003       tries=1 MATCH  relay=identical x3  first decode block = vector log (11 lines); own_tx_dropped=None
-  rx-003dup    tries=2 DIFF   relay=identical x3  want ['network: get_body_length: 32', 'network: get_checksum: 2012', 'network: tally_checksum: 2012', 'network
+  rx-003       tries=1 MATCH  relay=identical x4  first decode block = vector log (11 lines); own_tx_dropped=None
+  rx-003dup    tries=2 DIFF   relay=identical x4  want ['network: get_body_length: 32', 'network: get_checksum: 2012', 'network: tally_checksum: 2012', 'network
   rx-007       tries=2 MATCH  relay=identical x1  first decode block = vector log (11 lines); own_tx_dropped=None
   rx-015       tries=1 DIFF   relay=identical x7  want ['network: get_body_length: 32', 'network: get_checksum: 1628', 'network: tally_checksum: 1628', 'network
   rx-064       tries=1 DIFF   relay=NOT-HEARD     want ['network: get_body_length: 32', 'network: get_checksum: 1248', 'network: tally_checksum: 1248', 'network
   rx-027       tries=1 MATCH                      first decode block = vector log (11 lines); own_tx_dropped=None
   rx-005       tries=2 MATCH  relay=identical x5  first decode block = vector log (11 lines); own_tx_dropped=None
-== 2026-12-17_214027_c9check.json
+== 2026-12-17_214027_c9check.json (vectors: c9_vectors.json)
   baseline 6 s: IR bytes 0, packets 0
   rx-023       tries=1 MATCH                      first decode block = vector log (2 lines); own_tx_dropped=None
   rx-023#2     tries=1 MATCH                      first decode block = vector log (2 lines); own_tx_dropped=None
   rx-023#3     tries=1 MATCH                      first decode block = vector log (2 lines); own_tx_dropped=None
-  rx-038       tries=1 MATCH                      first decode block = vector log (9 lines); own_tx_dropped=False
-  rx-038#2     tries=1 LOST                       no decode block with checksum 152 (blocks: [])
-  rx-038#3     tries=3 MATCH                      first decode block = vector log (9 lines); own_tx_dropped=False
+  rx-038       tries=1 MATCH  stopped=NO (want TypeError, got []) first decode block = vector log (9 lines); own_tx_dropped=False
+  rx-038#2     tries=1 LOST   stopped=NO (want TypeError, got []) no decode block with checksum 152 (blocks: [])
+  rx-038#3     tries=3 MATCH  stopped=NO (want TypeError, got []) first decode block = vector log (9 lines); own_tx_dropped=False
   rx-040       tries=1 MATCH                      first decode block = vector log (9 lines); own_tx_dropped=False
   rx-040#2     tries=1 MATCH                      first decode block = vector log (9 lines); own_tx_dropped=False
   rx-040#3     tries=1 MATCH                      first decode block = vector log (9 lines); own_tx_dropped=False
-  rx-036       tries=1 MATCH                      first decode block = vector log (9 lines); own_tx_dropped=False
+  rx-036       tries=1 MATCH  stopped=NO (want TypeError, got []) first decode block = vector log (9 lines); own_tx_dropped=False
   rx-015       tries=1 MATCH  relay=identical x8  first decode block = vector log (11 lines); own_tx_dropped=False
-  rx-003       tries=2 MATCH  relay=identical x5  first decode block = vector log (11 lines); own_tx_dropped=False
-  rx-003dup    tries=1 MATCH  relay=identical x5  first decode block = vector log (11 lines); own_tx_dropped=False
+  rx-003       tries=2 MATCH  relay=identical x6  first decode block = vector log (11 lines); own_tx_dropped=False
+  rx-003dup    tries=1 MATCH  relay=identical x6  first decode block = vector log (11 lines); own_tx_dropped=False
   rx-064       tries=1 MATCH  relay=identical x5  first decode block = vector log (11 lines); own_tx_dropped=False
-== 2026-12-17_214317_c9check.json
+== 2026-12-17_214317_c9check.json (vectors: c9_vectors.json)
   baseline 4 s: IR bytes 0, packets 0
   rx-041       tries=1 MATCH                      first decode block = vector log (9 lines); own_tx_dropped=False
   rx-042       tries=3 MATCH                      first decode block = vector log (9 lines); own_tx_dropped=False
@@ -68,18 +68,18 @@
   rx-011       tries=2 DIFF   relay=NOT-HEARD     want ['network: get_body_length: 32', 'network: get_checksum: 1772', 'network: tally_checksum: 1772', 'network
   rx-013       tries=1 DIFF                       want ['network: get_body_length: 32', 'network: get_checksum: 1677', 'network: tally_checksum: 1677', 'network
   rx-061       tries=1 MATCH  relay=identical x11 first decode block = vector log (10 lines); own_tx_dropped=False
-  rx-003       tries=2 MATCH  relay=identical x6  first decode block = vector log (11 lines); own_tx_dropped=False
-  rx-003dup#2  tries=1 MATCH  relay=identical x6  first decode block = vector log (11 lines); own_tx_dropped=False
-  rx-003dup#3  tries=1 OWN-TX relay=identical x6  identical to the badge's last transmission: dropped by tx_buffer_match (spec rule)
-  rx-003dup#4  tries=1 MATCH  relay=identical x6  first decode block = vector log (11 lines); own_tx_dropped=False
-  rx-003dup#5  tries=2 MATCH  relay=identical x6  first decode block = vector log (11 lines); own_tx_dropped=False
-  rx-003dup#6  tries=1 MATCH  relay=identical x6  first decode block = vector log (11 lines); own_tx_dropped=False
-== 2026-12-17_214631_c9check.json
+  rx-003       tries=2 MATCH  relay=identical x8  first decode block = vector log (11 lines); own_tx_dropped=False
+  rx-003dup#2  tries=1 MATCH  relay=identical x8  first decode block = vector log (11 lines); own_tx_dropped=False
+  rx-003dup#3  tries=1 OWN-TX relay=identical x8  identical to the badge's last transmission: dropped by tx_buffer_match (spec rule)
+  rx-003dup#4  tries=1 MATCH  relay=identical x8  first decode block = vector log (11 lines); own_tx_dropped=False
+  rx-003dup#5  tries=2 MATCH  relay=identical x8  first decode block = vector log (11 lines); own_tx_dropped=False
+  rx-003dup#6  tries=1 MATCH  relay=identical x8  first decode block = vector log (11 lines); own_tx_dropped=False
+== 2026-12-17_214631_c9check.json (vectors: c9_vectors.json)
   baseline 2 s: IR bytes 47, packets 1
   rx-035       tries=1 LOST                       no decode block with checksum 0 (blocks: [{'checksum': '370546198', 'ok': 'False', 'own_tx_dropped': None, 'ha
   rx-035#2     tries=1 LOST                       no decode block with checksum 0 (blocks: [{'checksum': '1676', 'ok': 'False', 'own_tx_dropped': None, 'handled
   rx-035#3     tries=1 LOST                       no decode block with checksum 0 (blocks: [{'checksum': '370546198', 'ok': 'False', 'own_tx_dropped': None, 'ha
-== 2026-12-17_214713_c9check.json
+== 2026-12-17_214713_c9check.json (vectors: c9_vectors.json)
   baseline 3 s: IR bytes 0, packets 0
   rx-035       tries=1 MATCH                      first decode block = vector log (9 lines); own_tx_dropped=False
 
@@ -131,3 +131,72 @@
 # 300, so they are relays here), rx-048, rx-062, rx-065 (as standalone vectors), rx-067, rx-009 (see above).
 # State left on the badge's flash: social_memory and alias_memory entries for ids 5, 329, 400 (TEST aliases),
 # two inbox entries (broadcasts from founder 5). Relay queue: empty (rebooted after the last run).
+#
+# ==============================================================================================================
+# Second session, 23:03-23:18: the vectors skipped above, on the same badge
+# ==============================================================================================================
+# The badge holds only test data (owner's word), so its own files could now be read. Its id is 328 (serial file
+# 0x0148); 400, 329 and 5 were contacts with TEST aliases, 50 was not a contact.
+#
+# Predictions for this badge. tools/gen_c9_vectors.py was run with its bench overrides: the firmware running on
+# the badge (NathanFrasier/pager fork, sha256 0fb0c261...7e21c9, accepted with C9_FW_SHA256), receiver id 328
+# (C9_ME) and the receiver booting from the badge's own serial, social_memory, alias_memory and inbox_memory
+# (C9_SEED_FS, copied off the badge with mpremote). Every firmware_log, exception, file effect and relay wire
+# below is what the fork's own functions produce from that state. Output c9_bench328.json, sha256 93c9838b...
+# 1b83 (recorded in each run's json); it and the copied files stay off the repository (they hold the badge's
+# contact list). With no override set the generator still writes the published vectors byte for byte.
+#
+# Method: hw/c9check.py --vectors c9_bench328.json --prep: a case's prep "receive" streams are sent first over IR,
+# a prep "queue_step" becomes a 6 s wait for the badge's own relay. Before every run the badge's three data files
+# were restored from the copy and the badge rebooted (machine.reset via mpremote; hw/c9group.sh), so each run starts from the
+# state the predictions assume. Judged with c9check_report.py --strict, which also compares the inbox and
+# relay-entry lines (slot numbers, "already in inbox_memory, drop packet").
+#
+# Judged report, strict (runs 2026-12-17_230326 ... 231806; the full report is reproduced by
+#   python3 hw/c9check_report.py --strict --vectors c9_bench328.json hw/runs/2026-12-17_23*_c9check.json):
+#   230601 rx-001 MATCH       page 400 -> 328: inbox slot 17, alias line as predicted
+#   230601 rx-051 MATCH       same page again: "page or broadcast is already in inbox_memory, drop packet"
+#   230450 rx-060 MATCH       event 5 from 328 (own id) to 500: handle_echo runs before event dispatch
+#                             ("echo catcher", "handle_echo | entry_index: 0 match:"; the fork's event 5 ignore
+#                             is never reached)
+#   231732 rx-050 MATCH       page from 676 (first id past the serial range): noted, inbox slot 17
+#   231806 rx-049 MATCH       page from 65535: social_memory grew to 65536 bytes with byte 65535 = 01, alias_memory
+#                             unchanged at 10816 (the fork skips alias writes past id 700); checked on the badge
+#   230326 rx-009 MATCH       event 4 from extreme badge 50: noted, inbox, relayed as event 4, relay identical x10
+#   230700 rx-048 MATCH       20-byte page 400 -> 500. Its relay was also checked against the model (16
+#                             queue_step calls on the same seeded badge): a 32-byte body, the 4 text bytes "ABCD"
+#                             then 12 x 00, heard 10 times, byte-identical to the model's relay
+#   230953 rx-062 MATCH       event 4, 0-byte body, from known 400: no crash, empty relay, relay identical x6
+#   231040 rx-065 MATCH       fifth relayable page. IR: TEST MSG 24 relayed 6 times, TEST MSG 20 (the oldest)
+#                             relayed once and then dropped from the queue, 21-23 still relayed
+#   231210 rx-067 MATCH       after a 16-byte (alias only) page, a full page: fifo_queue's field-by-field move
+#                             leaves the shifted bytes, and the badge relays them, identical to the vector x6
+#   231316 rx-066 MATCH       the badge's own relay sent back after tx_buffer was cleared: handled as a page
+#                             from 400 (not recognised as its own), "adding relay entry" (the predicted count
+#                             increase of the existing entry is in RAM and was not observed directly)
+#   231406 rx-046 MATCH       page 400 -> 328 with a 0-byte body: the badge stopped with IndexError in
+#                             write_alias_memory (main.py:1267), the predicted exception and line
+#   231443 rx-047 MATCH       page 400 -> 328 with a 20-byte body: stopped with IndexError in write_inbox_memory
+#                             (main.py:1343), the predicted exception and line
+#   231522 rx-063 MATCH       event 4, 0-byte body, from 400: on this badge 400 is a contact, so no note_alias and
+#                             no crash (the stock vector's crash needs an unknown sender; rx-046 shows the same
+#                             write_alias_memory crash)
+#
+# Other copies in those runs, explained:
+# - 230326: rx-009 was sent first; its relays (repeated every few seconds) then collided with later sends: rx-051
+#   arrived damaged (checksum False), rx-060 was lost, rx-049's echo was damaged 3 times. rx-001 and rx-050
+#   matched there except the inbox slot (the cases ran one after another from one restore, each prediction
+#   starts from the restored files). Re-run with rx-009 last (230450) and as single cases.
+# - 230450: no console lines for rx-001 and rx-051 (the run started 7 s after the reboot), but the badge did
+#   handle rx-001: the next inbox writes went to slots 18, 19, 20 instead of 17. Later runs listen 12 s first.
+#   rx-050, rx-049, rx-009 there match in every line but the inbox slot, for that reason.
+# - 230749 rx-062 (a 15-byte frame) and 230838 rx-065 (last page damaged, checksum False) were lost in the air;
+#   re-run in 230953 and 231040.
+#
+# Still not run: rx-054 and rx-055 (the badge must compose and send its own page: buttons, not IR), rx-002 (the
+# bytewise delivery of rx-001; the badge reads whatever the UART holds, so a HackIR cannot force it).
+# State left on the badge: its four data files restored from the copy and compared byte for byte after the last
+# run (serial, social_memory, alias_memory, inbox_memory identical); firmware main.py unchanged (0fb0c261...);
+# rebooted, relay queue empty.
+# Badge-side reads quoted above (sizes after rx-049, final comparison, MicroPython version, rx-048 model relay):
+# hw/runs/2026-12-17_c9_bench328_badge_io.txt.

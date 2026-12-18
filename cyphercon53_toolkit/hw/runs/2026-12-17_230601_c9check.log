@@ -1,0 +1,46 @@
+BASELINE ir=
+BASELINE net=[] other=16
+TX 1797570373.778 rx-001 000000000000312047534d20545345542020202031205341494c412054534554480190010320003007000016161616
+NET rx-001 network: get_body_length: 32
+NET rx-001 network: get_checksum: 1840
+NET rx-001 network: tally_checksum: 1840
+NET rx-001 network: check_checksum: True
+NET rx-001 pre check packet rx:
+NET rx-001 echo match?
+NET rx-001 False
+NET rx-001 network: get_event_id event_id: 3
+NET rx-001 network: get_to_index: 328
+NET rx-001 network: get_from_index: 400
+NET rx-001 network: get_body_length: 32
+NET rx-001 network: get_body_length: 32
+NET rx-001 network: handle | page from address: 400 to address: 328
+NET rx-001 network: note_alias | index: 400 alias: 
+NET rx-001 network: handle | adding inbox entry
+NET rx-001 network: handle | wrote page or broadcast to inbox_memory slot 17
+NET rx-001 tx buffer match check:
+NET rx-001 False
+IR rx-001 000000000000312047534d20545345542020202031205341494c412054534554480190010320003007000016161616
+TX 1797570377.475 rx-051/prep0 000000000000312047534d20545345542020202031205341494c412054534554480190010320003007000016161616
+ECHO-BAD 1797570378.162 rx-051/prep0 heard 000000000000312047534d205453455420000000000000000000000000000000000190010320003007000016161616
+TX 1797570379.668 rx-051/prep0 000000000000312047534d20545345542020202031205341494c412054534554480190010320003007000016161616
+TX 1797570381.357 rx-051 000000000000312047534d20545345542020202031205341494c412054534554480190010320003007000016161616
+NET rx-051 network: get_body_length: 32
+NET rx-051 network: get_checksum: 1840
+NET rx-051 network: tally_checksum: 1840
+NET rx-051 network: check_checksum: True
+NET rx-051 pre check packet rx:
+NET rx-051 echo match?
+NET rx-051 False
+NET rx-051 network: get_event_id event_id: 3
+NET rx-051 network: get_to_index: 328
+NET rx-051 network: get_from_index: 400
+NET rx-051 network: get_body_length: 32
+NET rx-051 network: get_body_length: 32
+NET rx-051 network: handle | page from address: 400 to address: 328
+NET rx-051 network: note_alias | index: 400 alias: 
+NET rx-051 network: handle | adding inbox entry
+NET rx-051 network: handle | page or broadcast is already in inbox_memory, drop packet
+NET rx-051 tx buffer match check:
+NET rx-051 False
+IR rx-051 000000000000312047534d20545345542020202031205341494c412054534554480190010320003007000016161616
+RELAYWATCH 

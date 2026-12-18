@@ -8,11 +8,17 @@ Observers, both passive:
     the MicroPython REPL).
   - the HackIR receiver: our own echo, and the badge's relays (decoded as C9 packets, compared with the vector's
     relay_after_4_queue_steps_wire_hex).
-Only lines starting with "network:" are kept from the console, and only for the synthetic ids the vectors use.
+Only lines starting with "network:" are kept from the console, plus the firmware's bufferless debug lines and
+any traceback (a vector that stops the badge).
 
 Usage (from analysis/):  hw/.venv/bin/python3 hw/c9check.py [--cases rx-017,rx-003] [--baseline 10]
+  --vectors PATH   another vectors file, e.g. one made for this badge by tools/gen_c9_vectors.py with C9_ME,
+                   C9_SEED_FS and C9_FW_SHA256 (predictions for the badge's own id, files and firmware)
+  --prep           before a case, carry out its prep actions over IR: "receive" sends that stream, "queue_step"
+                   waits --queue-wait seconds for the badge to relay; a case whose prep needs buttons is skipped
 """
 import argparse
+import hashlib
 import json
 import os
 import threading
@@ -33,8 +39,19 @@ RECEIVER_DEPENDENT = ("adding inbox entry", "adding relay entry", "wrote page or
 KEEP = ("ghosts are not real", "echo match?", "tx buffer match check:", "True", "False", "pre check packet rx:")
 
 
+TRACEBACK = ("Traceback (most recent call last):", "  File ")
+
+
+def is_error(s):
+    """A MicroPython traceback line, or its last line ("IndexError: ...", or a bare "KeyboardInterrupt").
+    The firmware's own debug lines never start with an exception name (checked against every vector's log)."""
+    head = s.split(":", 1)[0].strip()
+    return (s.startswith(TRACEBACK) or (head.isidentifier() and head[:1].isupper()
+                                        and head.endswith(("Error", "Exception", "Interrupt", "Exit"))))
+
+
 def kept(s):
-    return s.startswith("network:") or s.strip() in KEEP
+    return s.startswith("network:") or s.strip() in KEEP or is_error(s)
 
 
 class Reader(threading.Thread):
@@ -99,10 +116,13 @@ def main():
     ap.add_argument("--baseline", type=float, default=10.0, help="seconds of passive listening first")
     ap.add_argument("--settle", type=float, default=3.0, help="seconds to collect after each send")
     ap.add_argument("--relay-watch", type=float, default=20.0, help="seconds to watch IR after the last case")
+    ap.add_argument("--vectors", default=VECTORS)
+    ap.add_argument("--prep", action="store_true", help="carry out each case's prep actions over IR first")
+    ap.add_argument("--queue-wait", type=float, default=6.0, help="seconds standing in for a prep queue_step")
     args = ap.parse_args()
     import serial   # pyserial; imported here so the packet decoder can be used without it
 
-    vec = {r["id"]: r for r in json.load(open(VECTORS))["rx_vectors"]}
+    vec = {r["id"]: r for r in json.load(open(args.vectors))["rx_vectors"]}
     os.makedirs(os.path.join(HERE, "runs"), exist_ok=True)
     stamp = time.strftime("%Y-%m-%d_%H%M%S")
     logp = os.path.join(HERE, "runs", stamp + "_c9check.log")
@@ -135,7 +155,26 @@ def main():
             time.sleep(0.05)
         return False
 
-    results = {"started": stamp, "ir_port": args.ir, "usb_port": args.usb, "cases": []}
+    results = {"started": stamp, "ir_port": args.ir, "usb_port": args.usb, "vectors": os.path.basename(args.vectors),
+               "vectors_sha256": hashlib.sha256(open(args.vectors, "rb").read()).hexdigest(),
+               "cases": []}
+
+    def send(raw, label):
+        """Send once; resend (up to 3 tries) when our own echo comes back damaged. Returns (t0, tries, echo_ok)."""
+        for attempt in range(3):
+            t0 = time.time()
+            ir.write(raw)
+            ir.flush()
+            log.write("TX %.3f %s %s\n" % (t0, label, raw.hex()))
+            time.sleep(len(raw) * 10 / 3000.0 + 0.4)
+            echo = ir_bytes(t0)
+            if raw in echo:
+                return t0, attempt + 1, True
+            log.write("ECHO-BAD %.3f %s heard %s\n" % (time.time(), label, echo.hex()))
+            # a damaged copy reached the badge: let its log of it pass, then resend
+            time.sleep(1.5)
+            wait_quiet()
+        return t0, 3, False
 
     if args.baseline:
         print("baseline: %.0f s passive on both ports" % args.baseline)
@@ -154,23 +193,31 @@ def main():
         base = cid.split("#")[0].replace("dup", "")
         r = vec[base]
         raw = bytes.fromhex(r["stream_hex"])
+        res = {"case": cid, "note": r["note"], "vector_delivery": r["delivery"]}
+        if args.prep and r.get("prep"):
+            # setting queue_pointer only makes the simulated relay order deterministic; on the badge we wait instead
+            kinds = {a["action"] for a in r["prep"] if not (a["action"] == "set" and a.get("variable") == "queue_pointer")}
+            if kinds - {"receive", "queue_step"}:
+                print("%-9s SKIPPED: prep needs %s on the badge itself" % (cid, sorted(kinds - {"receive", "queue_step"})))
+                log.write("SKIP %s prep %s\n" % (cid, sorted(kinds)))
+                continue
+            tp = time.time()
+            res["prep_sent"] = []
+            for i, a in enumerate(r["prep"]):
+                if a["action"] == "receive":
+                    wait_quiet()
+                    _, tries, ok = send(bytes.fromhex(a["stream_hex"]), "%s/prep%d" % (cid, i))
+                    res["prep_sent"].append({"stream_hex": a["stream_hex"], "attempts": tries, "echo_ok": ok})
+                    time.sleep(1.0)
+                elif a["action"] == "set":
+                    log.write("PREP-SET-IGNORED %s %s=%s\n" % (cid, a["variable"], a["value"]))
+                else:
+                    log.write("PREP-WAIT %s queue_step x%s: %.1f s\n" % (cid, a.get("calls"), args.queue_wait))
+                    time.sleep(args.queue_wait)
+            res["prep_log"] = net_lines(tp)
         quiet = wait_quiet()
-        res = {"case": cid, "note": r["note"], "vector_delivery": r["delivery"], "quiet_before": quiet}
-        for attempt in range(3):
-            t0 = time.time()
-            ir.write(raw)
-            ir.flush()
-            log.write("TX %.3f %s %s\n" % (t0, cid, raw.hex()))
-            time.sleep(len(raw) * 10 / 3000.0 + 0.4)
-            echo = ir_bytes(t0)
-            echo_ok = raw in echo
-            if echo_ok:
-                break
-            log.write("ECHO-BAD %.3f %s heard %s\n" % (time.time(), cid, echo.hex()))
-            # a damaged copy reached the badge: let its log of it pass, then resend
-            time.sleep(1.5)
-            wait_quiet()
-        res["attempts"] = attempt + 1
+        res["quiet_before"] = quiet
+        t0, res["attempts"], echo_ok = send(raw, cid)
         res["echo_ok"] = echo_ok
         time.sleep(args.settle)
         t1 = time.time()
@@ -184,7 +231,8 @@ def main():
                     "packet_lines_match": cmp_got == cmp_want,
                     "ir_after": [p for _, p in decode_packets(heard)],
                     "expected_relay": r.get("relay_after_4_queue_steps_wire_hex"),
-                    "expected_exception_stock": r["exception"]})
+                    "expected_exception": r["exception"],
+                    "badge_errors": [l for l in got if is_error(l)]})
         for l in got:
             log.write("NET %s %s\n" % (cid, l))
         log.write("IR %s %s\n" % (cid, heard.hex()))

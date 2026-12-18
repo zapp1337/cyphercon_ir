@@ -1,0 +1,23 @@
+BASELINE ir=
+BASELINE net=[] other=28
+TX 1797571064.881 rx-050 000000000000372047534d20545345542020202037205341494c4120545345544801a4020320005107000016161616
+NET rx-050 network: get_body_length: 32
+NET rx-050 network: get_checksum: 1873
+NET rx-050 network: tally_checksum: 1873
+NET rx-050 network: check_checksum: True
+NET rx-050 pre check packet rx:
+NET rx-050 echo match?
+NET rx-050 False
+NET rx-050 network: get_event_id event_id: 3
+NET rx-050 network: get_to_index: 328
+NET rx-050 network: get_from_index: 676
+NET rx-050 network: get_body_length: 32
+NET rx-050 network: get_body_length: 32
+NET rx-050 network: handle | page from address: 676 to address: 328
+NET rx-050 network: note_alias | index: 676 alias: 
+NET rx-050 network: handle | adding inbox entry
+NET rx-050 network: handle | wrote page or broadcast to inbox_memory slot 17
+NET rx-050 tx buffer match check:
+NET rx-050 False
+IR rx-050 000000000000372047534d20545345542020202037205341494c4120545345544801a4020320005107000016161616
+RELAYWATCH 

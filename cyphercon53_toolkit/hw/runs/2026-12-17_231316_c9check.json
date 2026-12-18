@@ -1,0 +1,622 @@
+{
+ "started": "2026-12-17_231316",
+ "ir_port": "/dev/cu.usbserial-TG1101910",
+ "usb_port": "/dev/cu.usbmodem20101",
+ "vectors": "c9_bench328.json",
+ "cases": [
+  {
+   "case": "rx-066",
+   "note": "the receiver's own relay heard back after tx_buffer was cleared: not recognised as its own (from_index is the originator's), handled as a new packet, relay_add_entry matches the queued entry and its count goes 0 -> 1",
+   "vector_delivery": "batch",
+   "prep_sent": [
+    {
+     "stream_hex": "000000000000312047534d20545345542020202031205341494c412054534554f4019001032000dc07000016161616",
+     "attempts": 1,
+     "echo_ok": true
+    },
+    {
+     "stream_hex": "000000000000312047534d20545345542020202031205341494c412054534554480190010320003007000016161616",
+     "attempts": 2,
+     "echo_ok": true
+    }
+   ],
+   "prep_log": [
+    "network: get_body_length: 32",
+    "network: get_checksum: 2012",
+    "network: tally_checksum: 2012",
+    "network: check_checksum: True",
+    "pre check packet rx:",
+    "echo match?",
+    "False",
+    "network: get_event_id event_id: 3",
+    "network: get_to_index: 500",
+    "network: get_from_index: 400",
+    "network: get_body_length: 32",
+    "network: get_body_length: 32",
+    "network: handle | page from address: 400 to address: 500",
+    "network: note_alias | index: 400 alias: ",
+    "network: handle | adding relay entry",
+    "tx buffer match check:",
+    "False",
+    "network: write_tx_header",
+    "network: write_tx_header body_length: 32",
+    "network: write_tx_header event_id: 3",
+    "network: write_tx_header to_index: 500",
+    "network: write_tx_header from_index: 400",
+    "network: write_tx body: ",
+    "network: tally_tx_checksum: 2012",
+    "network: get_body_length: 32",
+    "network: get_checksum: 2012",
+    "network: tally_checksum: 2012",
+    "network: check_checksum: True",
+    "pre check packet rx:",
+    "echo match?",
+    "True",
+    "tx buffer match check:",
+    "True",
+    "network: write_tx_header",
+    "network: write_tx_header body_length: 32",
+    "network: write_tx_header event_id: 3",
+    "network: write_tx_header to_index: 500",
+    "network: write_tx_header from_index: 400",
+    "network: write_tx body: ",
+    "network: tally_tx_checksum: 2012",
+    "network: get_body_length: 32",
+    "network: get_checksum: 2012",
+    "network: tally_checksum: 2012",
+    "network: check_checksum: True",
+    "pre check packet rx:",
+    "echo match?",
+    "True",
+    "tx buffer match check:",
+    "True",
+    "network: get_body_length: 32",
+    "network: get_checksum: 1840",
+    "network: tally_checksum: 999",
+    "network: check_checksum: False",
+    "network: write_tx_header",
+    "network: write_tx_header body_length: 32",
+    "network: write_tx_header event_id: 3",
+    "network: write_tx_header to_index: 500",
+    "network: write_tx_header from_index: 400",
+    "network: write_tx body: ",
+    "network: tally_tx_checksum: 2012",
+    "network: get_body_length: 32",
+    "network: get_checksum: 2012",
+    "network: tally_checksum: 2012",
+    "network: check_checksum: True",
+    "pre check packet rx:",
+    "echo match?",
+    "True",
+    "tx buffer match check:",
+    "True",
+    "network: get_body_length: 32",
+    "network: get_checksum: 1840",
+    "network: tally_checksum: 1840",
+    "network: check_checksum: True",
+    "pre check packet rx:",
+    "echo match?",
+    "False",
+    "network: get_event_id event_id: 3",
+    "network: get_to_index: 328",
+    "network: get_from_index: 400",
+    "network: get_body_length: 32",
+    "network: get_body_length: 32",
+    "network: handle | page from address: 400 to address: 328",
+    "network: note_alias | index: 400 alias: ",
+    "network: handle | adding inbox entry",
+    "network: handle | wrote page or broadcast to inbox_memory slot 17",
+    "tx buffer match check:",
+    "False"
+   ],
+   "quiet_before": true,
+   "attempts": 1,
+   "echo_ok": true,
+   "expected_log": [
+    "network: get_body_length: 32",
+    "network: get_checksum: 2012",
+    "network: tally_checksum: 2012",
+    "network: check_checksum: True",
+    "network: get_event_id event_id: 3",
+    "network: get_to_index: 500",
+    "network: get_from_index: 400",
+    "network: get_body_length: 32",
+    "network: get_body_length: 32",
+    "network: handle | page from address: 400 to address: 500",
+    "network: note_alias | index: 400 alias: ",
+    "network: handle | adding relay entry"
+   ],
+   "badge_log": [
+    "network: get_body_length: 32",
+    "network: get_checksum: 2012",
+    "network: tally_checksum: 2012",
+    "network: check_checksum: True",
+    "pre check packet rx:",
+    "echo match?",
+    "False",
+    "network: get_event_id event_id: 3",
+    "network: get_to_index: 500",
+    "network: get_from_index: 400",
+    "network: get_body_length: 32",
+    "network: get_body_length: 32",
+    "network: handle | page from address: 400 to address: 500",
+    "network: note_alias | index: 400 alias: ",
+    "network: handle | adding relay entry",
+    "tx buffer match check:",
+    "False",
+    "network: write_tx_header",
+    "network: write_tx_header body_length: 32",
+    "network: write_tx_header event_id: 3",
+    "network: write_tx_header to_index: 500",
+    "network: write_tx_header from_index: 400",
+    "network: write_tx body: ",
+    "network: tally_tx_checksum: 2012",
+    "network: get_body_length: 32",
+    "network: get_checksum: 2012",
+    "network: tally_checksum: 2012",
+    "network: check_checksum: True",
+    "pre check packet rx:",
+    "echo match?",
+    "True",
+    "tx buffer match check:",
+    "True"
+   ],
+   "packet_lines_match": false,
+   "ir_after": [
+    {
+     "event": 3,
+     "from": 400,
+     "to": 500,
+     "len": 32,
+     "checksum_ok": true,
+     "wire": "000000000000312047534d20545345542020202031205341494c412054534554f4019001032000dc07000016161616"
+    },
+    {
+     "event": 3,
+     "from": 400,
+     "to": 500,
+     "len": 32,
+     "checksum_ok": true,
+     "wire": "000000000000312047534d20545345542020202031205341494c412054534554f4019001032000dc07000016161616"
+    }
+   ],
+   "expected_relay": null,
+   "expected_exception": null,
+   "badge_errors": []
+  }
+ ],
+ "baseline": {
+  "seconds": 12.0,
+  "ir_bytes": 0,
+  "ir_packets": [],
+  "network_lines": [],
+  "other_console_lines": 28
+ },
+ "relay_watch": {
+  "seconds": 15.0,
+  "packets": [
+   {
+    "event": 3,
+    "from": 400,
+    "to": 500,
+    "len": 32,
+    "checksum_ok": true,
+    "wire": "000000000000312047534d20545345542020202031205341494c412054534554f4019001032000dc07000016161616"
+   },
+   {
+    "event": 3,
+    "from": 400,
+    "to": 500,
+    "len": 32,
+    "checksum_ok": true,
+    "wire": "000000000000312047534d20545345542020202031205341494c412054534554f4019001032000dc07000016161616"
+   },
+   {
+    "event": 3,
+    "from": 400,
+    "to": 500,
+    "len": 32,
+    "checksum_ok": true,
+    "wire": "000000000000312047534d20545345542020202031205341494c412054534554f4019001032000dc07000016161616"
+   },
+   {
+    "event": 3,
+    "from": 400,
+    "to": 500,
+    "len": 32,
+    "checksum_ok": true,
+    "wire": "000000000000312047534d20545345542020202031205341494c412054534554f4019001032000dc07000016161616"
+   }
+  ],
+  "ir_hex": "000000000000312047534d20545345542020202031205341494c412054534554f4019001032000dc07000016161616000000000000312047534d20545345542020202031205341494c412054534554f4019001032000dc07000016161616000000000000312047534d20545345542020202031205341494c412054534554f4019001032000dc07000016161616000000000000312047534d20545345542020202031205341494c412054534554f4019001032000dc07000016161616"
+ },
+ "ir_timeline": [
+  [
+   12.057,
+   "000000000000312047534d20"
+  ],
+  [
+   12.108,
+   "545345542020202031205341494c"
+  ],
+  [
+   12.159,
+   "412054534554f4019001032000dc07"
+  ],
+  [
+   12.219,
+   "000016161616"
+  ],
+  [
+   16.086,
+   "00000000000031204753"
+  ],
+  [
+   16.136,
+   "4d20545345542020202031205341494c4120"
+  ],
+  [
+   16.187,
+   "54534554f4019001032000dc070000"
+  ],
+  [
+   16.244,
+   "16161616"
+  ],
+  [
+   18.574,
+   "000000000000312047"
+  ],
+  [
+   18.629,
+   "534d205453455420202020312053"
+  ],
+  [
+   18.68,
+   "41494c412054534554f4019001032000dc0700"
+  ],
+  [
+   18.738,
+   "0016161616"
+  ],
+  [
+   19.752,
+   "00000000000000"
+  ],
+  [
+   19.803,
+   "0000000000000000000000000000205341494c41"
+  ],
+  [
+   19.855,
+   "2054534554480190010320003007"
+  ],
+  [
+   19.91,
+   "000016161616"
+  ],
+  [
+   21.499,
+   "000000000000312047"
+  ],
+  [
+   21.552,
+   "534d20545345542020202031205341"
+  ],
+  [
+   21.607,
+   "494c412054534554f40190010320"
+  ],
+  [
+   21.664,
+   "00dc07000016161616"
+  ],
+  [
+   22.341,
+   "000000000000312047"
+  ],
+  [
+   22.392,
+   "534d20545345542020202031205341494c4120"
+  ],
+  [
+   22.443,
+   "545345544801900103200030070000"
+  ],
+  [
+   22.503,
+   "16161616"
+  ],
+  [
+   23.992,
+   "0000"
+  ],
+  [
+   24.043,
+   "00000000312047534d205453455420"
+  ],
+  [
+   24.096,
+   "20202031205341494c4120545345"
+  ],
+  [
+   24.151,
+   "54f4019001032000dc070000161616"
+  ],
+  [
+   24.209,
+   "16"
+  ],
+  [
+   26.024,
+   "00"
+  ],
+  [
+   26.075,
+   "0000000000312047534d20545345"
+  ],
+  [
+   26.125,
+   "542020202031205341494c41205453"
+  ],
+  [
+   26.178,
+   "4554f4019001032000dc07000016"
+  ],
+  [
+   26.233,
+   "161616"
+  ],
+  [
+   28.328,
+   "00000000"
+  ],
+  [
+   28.379,
+   "0000312047534d20545345542020"
+  ],
+  [
+   28.43,
+   "202031205341494c412054534554"
+  ],
+  [
+   28.484,
+   "f4019001032000dc070000161616"
+  ],
+  [
+   28.544,
+   "16"
+  ],
+  [
+   35.603,
+   "00000000"
+  ],
+  [
+   35.655,
+   "0000312047534d205453455420202020312053"
+  ],
+  [
+   35.706,
+   "41494c412054534554f401900103"
+  ],
+  [
+   35.766,
+   "2000dc07000016161616"
+  ],
+  [
+   38.551,
+   "000000000000312047534d20545345542020"
+  ],
+  [
+   38.602,
+   "202031205341494c412054534554"
+  ],
+  [
+   38.654,
+   "f4019001032000dc07000016161616"
+  ],
+  [
+   41.839,
+   "00000000"
+  ],
+  [
+   41.89,
+   "0000312047534d20545345542020"
+  ],
+  [
+   41.943,
+   "202031205341494c412054534554f401900103"
+  ],
+  [
+   41.994,
+   "2000dc07000016161616"
+  ]
+ ],
+ "network_lines_all": [
+  "network: get_body_length: 32",
+  "network: get_checksum: 2012",
+  "network: tally_checksum: 2012",
+  "network: check_checksum: True",
+  "pre check packet rx:",
+  "echo match?",
+  "False",
+  "network: get_event_id event_id: 3",
+  "network: get_to_index: 500",
+  "network: get_from_index: 400",
+  "network: get_body_length: 32",
+  "network: get_body_length: 32",
+  "network: handle | page from address: 400 to address: 500",
+  "network: note_alias | index: 400 alias: ",
+  "network: handle | adding relay entry",
+  "tx buffer match check:",
+  "False",
+  "network: write_tx_header",
+  "network: write_tx_header body_length: 32",
+  "network: write_tx_header event_id: 3",
+  "network: write_tx_header to_index: 500",
+  "network: write_tx_header from_index: 400",
+  "network: write_tx body: ",
+  "network: tally_tx_checksum: 2012",
+  "network: get_body_length: 32",
+  "network: get_checksum: 2012",
+  "network: tally_checksum: 2012",
+  "network: check_checksum: True",
+  "pre check packet rx:",
+  "echo match?",
+  "True",
+  "tx buffer match check:",
+  "True",
+  "network: write_tx_header",
+  "network: write_tx_header body_length: 32",
+  "network: write_tx_header event_id: 3",
+  "network: write_tx_header to_index: 500",
+  "network: write_tx_header from_index: 400",
+  "network: write_tx body: ",
+  "network: tally_tx_checksum: 2012",
+  "network: get_body_length: 32",
+  "network: get_checksum: 2012",
+  "network: tally_checksum: 2012",
+  "network: check_checksum: True",
+  "pre check packet rx:",
+  "echo match?",
+  "True",
+  "tx buffer match check:",
+  "True",
+  "network: get_body_length: 32",
+  "network: get_checksum: 1840",
+  "network: tally_checksum: 999",
+  "network: check_checksum: False",
+  "network: write_tx_header",
+  "network: write_tx_header body_length: 32",
+  "network: write_tx_header event_id: 3",
+  "network: write_tx_header to_index: 500",
+  "network: write_tx_header from_index: 400",
+  "network: write_tx body: ",
+  "network: tally_tx_checksum: 2012",
+  "network: get_body_length: 32",
+  "network: get_checksum: 2012",
+  "network: tally_checksum: 2012",
+  "network: check_checksum: True",
+  "pre check packet rx:",
+  "echo match?",
+  "True",
+  "tx buffer match check:",
+  "True",
+  "network: get_body_length: 32",
+  "network: get_checksum: 1840",
+  "network: tally_checksum: 1840",
+  "network: check_checksum: True",
+  "pre check packet rx:",
+  "echo match?",
+  "False",
+  "network: get_event_id event_id: 3",
+  "network: get_to_index: 328",
+  "network: get_from_index: 400",
+  "network: get_body_length: 32",
+  "network: get_body_length: 32",
+  "network: handle | page from address: 400 to address: 328",
+  "network: note_alias | index: 400 alias: ",
+  "network: handle | adding inbox entry",
+  "network: handle | wrote page or broadcast to inbox_memory slot 17",
+  "tx buffer match check:",
+  "False",
+  "network: get_body_length: 32",
+  "network: get_checksum: 2012",
+  "network: tally_checksum: 2012",
+  "network: check_checksum: True",
+  "pre check packet rx:",
+  "echo match?",
+  "False",
+  "network: get_event_id event_id: 3",
+  "network: get_to_index: 500",
+  "network: get_from_index: 400",
+  "network: get_body_length: 32",
+  "network: get_body_length: 32",
+  "network: handle | page from address: 400 to address: 500",
+  "network: note_alias | index: 400 alias: ",
+  "network: handle | adding relay entry",
+  "tx buffer match check:",
+  "False",
+  "network: write_tx_header",
+  "network: write_tx_header body_length: 32",
+  "network: write_tx_header event_id: 3",
+  "network: write_tx_header to_index: 500",
+  "network: write_tx_header from_index: 400",
+  "network: write_tx body: ",
+  "network: tally_tx_checksum: 2012",
+  "network: get_body_length: 32",
+  "network: get_checksum: 2012",
+  "network: tally_checksum: 2012",
+  "network: check_checksum: True",
+  "pre check packet rx:",
+  "echo match?",
+  "True",
+  "tx buffer match check:",
+  "True",
+  "network: write_tx_header",
+  "network: write_tx_header body_length: 32",
+  "network: write_tx_header event_id: 3",
+  "network: write_tx_header to_index: 500",
+  "network: write_tx_header from_index: 400",
+  "network: write_tx body: ",
+  "network: tally_tx_checksum: 2012",
+  "network: get_body_length: 32",
+  "network: get_checksum: 2012",
+  "network: tally_checksum: 2012",
+  "network: check_checksum: True",
+  "pre check packet rx:",
+  "echo match?",
+  "True",
+  "tx buffer match check:",
+  "True",
+  "network: write_tx_header",
+  "network: write_tx_header body_length: 32",
+  "network: write_tx_header event_id: 3",
+  "network: write_tx_header to_index: 500",
+  "network: write_tx_header from_index: 400",
+  "network: write_tx body: ",
+  "network: tally_tx_checksum: 2012",
+  "network: get_body_length: 32",
+  "network: get_checksum: 2012",
+  "network: tally_checksum: 2012",
+  "network: check_checksum: True",
+  "pre check packet rx:",
+  "echo match?",
+  "True",
+  "tx buffer match check:",
+  "True",
+  "network: write_tx_header",
+  "network: write_tx_header body_length: 32",
+  "network: write_tx_header event_id: 3",
+  "network: write_tx_header to_index: 500",
+  "network: write_tx_header from_index: 400",
+  "network: write_tx body: ",
+  "network: tally_tx_checksum: 2012",
+  "network: get_body_length: 32",
+  "network: get_checksum: 2012",
+  "network: tally_checksum: 2012",
+  "network: check_checksum: True",
+  "pre check packet rx:",
+  "echo match?",
+  "True",
+  "tx buffer match check:",
+  "True",
+  "network: write_tx_header",
+  "network: write_tx_header body_length: 32",
+  "network: write_tx_header event_id: 3",
+  "network: write_tx_header to_index: 500",
+  "network: write_tx_header from_index: 400",
+  "network: write_tx body: ",
+  "network: tally_tx_checksum: 2012",
+  "network: get_body_length: 32",
+  "network: get_checksum: 2012",
+  "network: tally_checksum: 2012",
+  "network: check_checksum: True",
+  "pre check packet rx:",
+  "echo match?",
+  "True",
+  "tx buffer match check:",
+  "True"
+ ],
+ "vectors_sha256": "93c9838b2a78b8df10e02a6ba78c5e6ed1e723c65d78eae8f1c0feb44e061b83"
+}

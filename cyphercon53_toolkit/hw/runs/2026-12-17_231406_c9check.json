@@ -1,0 +1,127 @@
+{
+ "started": "2026-12-17_231406",
+ "ir_port": "/dev/cu.usbserial-TG1101910",
+ "usb_port": "/dev/cu.usbmodem20101",
+ "vectors": "c9_bench328.json",
+ "cases": [
+  {
+   "case": "rx-046",
+   "note": "event 3 page to the receiver with a 0-byte body: crash in note_alias/write_alias_memory",
+   "vector_delivery": "batch",
+   "quiet_before": true,
+   "attempts": 1,
+   "echo_ok": true,
+   "expected_log": [
+    "network: get_body_length: 0",
+    "network: get_checksum: 221",
+    "network: tally_checksum: 221",
+    "network: check_checksum: True",
+    "network: get_event_id event_id: 3",
+    "network: get_to_index: 328",
+    "network: get_from_index: 400",
+    "network: get_body_length: 0",
+    "network: get_body_length: 0",
+    "network: handle | page from address: 400 to address: 328",
+    "network: note_alias | index: 400 alias: "
+   ],
+   "badge_log": [
+    "network: get_body_length: 0",
+    "network: get_checksum: 221",
+    "network: tally_checksum: 221",
+    "network: check_checksum: True",
+    "pre check packet rx:",
+    "echo match?",
+    "False",
+    "network: get_event_id event_id: 3",
+    "network: get_to_index: 328",
+    "network: get_from_index: 400",
+    "network: get_body_length: 0",
+    "network: get_body_length: 0",
+    "network: handle | page from address: 400 to address: 328",
+    "network: note_alias | index: 400 alias: ",
+    "Traceback (most recent call last):",
+    "  File \"main.py\", line 2102, in <module>",
+    "  File \"main.py\", line 715, in network_step",
+    "  File \"main.py\", line 779, in handle",
+    "  File \"main.py\", line 820, in handle_page",
+    "  File \"main.py\", line 867, in note_alias",
+    "  File \"main.py\", line 1267, in write_alias_memory",
+    "IndexError: bytearray index out of range"
+   ],
+   "packet_lines_match": true,
+   "ir_after": [
+    {
+     "event": 3,
+     "from": 400,
+     "to": 328,
+     "len": 0,
+     "checksum_ok": true,
+     "wire": "48019001030000dd00000016161616"
+    }
+   ],
+   "expected_relay": null,
+   "expected_exception": {
+    "type": "IndexError",
+    "message": "bytearray index out of range",
+    "raised_at": "main.py:1267 write_alias_memory"
+   },
+   "badge_errors": [
+    "Traceback (most recent call last):",
+    "  File \"main.py\", line 2102, in <module>",
+    "  File \"main.py\", line 715, in network_step",
+    "  File \"main.py\", line 779, in handle",
+    "  File \"main.py\", line 820, in handle_page",
+    "  File \"main.py\", line 867, in note_alias",
+    "  File \"main.py\", line 1267, in write_alias_memory",
+    "IndexError: bytearray index out of range"
+   ]
+  }
+ ],
+ "baseline": {
+  "seconds": 12.0,
+  "ir_bytes": 0,
+  "ir_packets": [],
+  "network_lines": [],
+  "other_console_lines": 34
+ },
+ "relay_watch": {
+  "seconds": 15.0,
+  "packets": [],
+  "ir_hex": ""
+ },
+ "ir_timeline": [
+  [
+   12.06,
+   "48019001030000dd00000016"
+  ],
+  [
+   12.119,
+   "161616"
+  ]
+ ],
+ "network_lines_all": [
+  "network: get_body_length: 0",
+  "network: get_checksum: 221",
+  "network: tally_checksum: 221",
+  "network: check_checksum: True",
+  "pre check packet rx:",
+  "echo match?",
+  "False",
+  "network: get_event_id event_id: 3",
+  "network: get_to_index: 328",
+  "network: get_from_index: 400",
+  "network: get_body_length: 0",
+  "network: get_body_length: 0",
+  "network: handle | page from address: 400 to address: 328",
+  "network: note_alias | index: 400 alias: ",
+  "Traceback (most recent call last):",
+  "  File \"main.py\", line 2102, in <module>",
+  "  File \"main.py\", line 715, in network_step",
+  "  File \"main.py\", line 779, in handle",
+  "  File \"main.py\", line 820, in handle_page",
+  "  File \"main.py\", line 867, in note_alias",
+  "  File \"main.py\", line 1267, in write_alias_memory",
+  "IndexError: bytearray index out of range"
+ ],
+ "vectors_sha256": "93c9838b2a78b8df10e02a6ba78c5e6ed1e723c65d78eae8f1c0feb44e061b83"
+}
