@@ -1,0 +1,1201 @@
+spec: link.yaml
+version: "1.0"
+scope: >-
+  The infrared link used by the Cyphercon 5.3 (2022) flamingo badge, the vending machine (vendo), the IR buttons
+  and the start button, and the bridges that let a host computer talk on that link. Covers the physical layer
+  (carrier, modulation, bit rate, framing, bit order, air time), the badge's reply timing, receiver behaviour and
+  how to sample, echo and self-hearing, the timing rules a participant must respect (guard, retries, what was
+  measured after an accepted spend and after a reset), the bridge contract (2022 HackIR, the Cyphercon 9 badge running
+  hackir_tiny.py, the vending controller as an IR endpoint), and the transmit-only devices. Frame contents
+  (header, checksum, types, payloads) are only referenced here, as far as timing and stream splitting need them.
+
+conventions:
+  status_values:
+    measured: seen on the real badge 0x01b5 (437) or on the bench bridges on 2026-12-17, evidence in hw/runs/
+    source: read from firmware, server or reference code; not measured
+    assumed: not evidenced; taken from the design workbook or inferred from what the server expects
+  source_tags:
+    "asm:N": badge firmware Tymkrs_Cyphercon_2020_badge.asm, line N
+    "irhack:N": mplab/Tymkrs_Cyphercon2020_IRhack/Tymkrs_Cyphercon2020_IRhack.X/Tymkrs_Cyphercon2020_IRhack.asm, line N
+    "irbutton:N": mplab/Tymkrs_Cyphercon_2020_IRbutton/Tymkrs_Cyphercon_2020_IRbutton.X/Tymkrs_Cyphercon_2020_IRbutton.asm, line N
+    "irblaster:N": mplab/Tymkrs_Cyphercon2020_IRblaster/Tymkrs_Cyphercon2020_IRblaster.X/Tymkrs_Cyphercon2020_IRblaster.asm, line N
+    "srv:N": perl/Vendo_server.pl, line N
+    "test:N": perl/Cyphercon_2020_test.pl, line N
+    "PROTOCOL.md n": section n of analysis/PROTOCOL.md
+    "HARDWARE.md n": section n of analysis/HARDWARE.md (wins over PROTOCOL.md where they disagree)
+    "hw/runs/X": a log in analysis/hw/runs/, file name without the 2026-12-17_ prefix where unambiguous
+    "hackir_tiny.py:N": analysis/portable/c9/hackir_tiny.py, line N
+    "hackir_bridge.py:N": analysis/portable/c9/hackir_bridge.py, line N
+    "c9drv.py:N": analysis/portable/c9/c9drv.py, line N
+    "transport.py:N": analysis/hw/transport.py, line N
+    "cyphercon53.py:N": analysis/portable/cyphercon53.py, line N
+    "frame.py:N": analysis/proto/frame.py, line N
+    "hw/X.py:N": analysis/hw/X.py, line N (e.g. hw/timing.py, hw/badgectl.py)
+    "c9hw.py:N": analysis/portable/c9/c9hw.py, line N
+    "portable/c9/README.md n": section n of analysis/portable/c9/README.md
+    "capture X:N": a 2022 capture file named in PROTOCOL.md section 1, line N (also written "captures X:N")
+    "kicad/...": path under Cyphercon-5_3-2022/kicad/
+  hex: byte strings are lowercase hex without separators, first byte on the wire on the left. A single value written 0x.. is a number.
+  ids: 16-bit ids are written as 4 hex digits, high byte first (e.g. "02ff")
+  bits: bit 0 is the least significant bit
+  time_units: us = microseconds, ms = milliseconds, s = seconds
+  line_levels: >-
+    "low"/"high" refer to the logic level of a UART line. "mark" = carrier on (IR emitted), "space" = carrier off.
+  rule_keys: >-
+    Every rule carries source and status. A rule whose value differs between source and measurement gives both,
+    the measured one is normative.
+
+# ---------------------------------------------------------------------------------------------------------------
+constants:
+  - name: IR_BAUD
+    value: 3000
+    unit: bit/s
+    note: nominal; the badge's divider gives 2994 (see physical_layer.bit_rate)
+    source: "PROTOCOL.md 2.1; asm:2305-2313; HARDWARE.md 3; hw/runs/172603_timing_summary.txt"
+    status: measured
+  - name: IR_BIT_TIME_US
+    value: 333.3
+    note: cyphercon53.py uses the integer 333 (BIT_US)
+    source: "HARDWARE.md 3; PROTOCOL.md 2.1; cyphercon53.py:127"
+    status: measured
+  - name: IR_BYTE_TIME_MS
+    value: 3.333
+    note: 10 bit times per byte (start + 8 data + stop)
+    source: "HARDWARE.md 3; hw/runs/172603_timing_summary.txt (145-byte dump median 483.33 ms)"
+    status: measured
+  - name: CARRIER_HZ_NOMINAL
+    value: 38000
+    source: "PROTOCOL.md 2.1; asm:2291-2300"
+    status: source
+  - name: HOST_BAUD_HACKIR
+    value: 4800
+    note: actual divider value gives 4796 (see bridge_contract.hackir.host_side)
+    source: "PROTOCOL.md 2.4; irhack:284-294; test:1000; HARDWARE.md 1"
+    status: measured
+  - name: FRAME_OVERHEAD_BYTES
+    value: 11
+    note: 6 header + status + type + idH + idL + checksum; frame length = 11 + data length
+    source: "PROTOCOL.md 2.2, 3.1"
+    status: source
+  - name: GUARD_AFTER_BADGE_FRAME_S
+    value: 0.25
+    note: recommended quiet time after the last frame heard from another device before transmitting
+    source: "HARDWARE.md 3; transport.py:92-99, 115-121"
+    status: measured
+  - name: ECHO_RESEND_BACKOFF_S
+    value: 1.5
+    source: "HARDWARE.md 2; transport.py:34-57"
+    status: measured
+  - name: ECHO_RESEND_MAX
+    value: 2
+    note: resends after the first send, i.e. at most 3 transmissions
+    source: "HARDWARE.md 2; transport.py:35"
+    status: source
+  - name: RESYNC_ZERO_BYTES
+    value: 20
+    note: count of 0x00 bytes the designer's test tool sends to return any badge parser to its idle state
+    source: "PROTOCOL.md 3.6; test:134-136"
+    status: source
+
+data_length_by_type:
+  note: needed for air time and for splitting a byte stream into frames. Full frame semantics are outside this file.
+  source: "PROTOCOL.md 3.3; asm:558-668"
+  status: source
+  table:
+    - {type: "00", name: ping, data_bytes: 0, frame_bytes: 11}
+    - {type: "01", name: dump request, data_bytes: 0, frame_bytes: 11}
+    - {type: "02", name: dump, data_bytes: 134, frame_bytes: 145}
+    - {type: "03", name: spend request, data_bytes: 10, frame_bytes: 21}
+    - {type: "04", name: spend confirm, data_bytes: 10, frame_bytes: 21}
+    - {type: "05", name: Hyr0n set, data_bytes: 2, frame_bytes: 13}
+    - {type: "06", name: quest start, data_bytes: 2, frame_bytes: 13}
+    - {type: "07", name: food request, data_bytes: 3, frame_bytes: 14}
+    - {type: "08", name: food confirm, data_bytes: 1, frame_bytes: 12}
+    - {type: "09", name: egg clear, data_bytes: 4, frame_bytes: 15}
+    - {type: "0a", name: uber, data_bytes: 2, frame_bytes: 13}
+    - {type: "0b", name: quest done, data_bytes: 2, frame_bytes: 13}
+    - {type: "0c", name: mine, data_bytes: 0, frame_bytes: 11}
+    - {type: "de", name: reset, data_bytes: 4, frame_bytes: 15}
+  header: "536d6173683f"
+
+# ---------------------------------------------------------------------------------------------------------------
+physical_layer:
+  medium:
+    rule: >-
+      Broadcast infrared. Every device whose receiver sees the LED hears every frame. There is no addressing at
+      the link layer, no carrier sense and no collision detection. Two transmitters active at once garble each
+      other.
+    source: "HARDWARE.md 1; PROTOCOL.md 5.2 (every badge that hears a dump request answers)"
+    status: measured
+
+  bit_rate:
+    nominal_baud: 3000
+    badge_divider:
+      registers: {SP1BRGL: "a6", SP1BRGH: "00", TX1STA: "20", BAUD1CON: "00"}
+      fosc_hz: 32000000
+      formula: "fosc / (64 * (SP1BRG + 1)) = 32000000 / (64 * 167) = 2994.0 baud"
+      byte_time_ms: 3.340
+      source: "PROTOCOL.md 2.1; asm:2305-2313; asm:67"
+      status: source
+    measured:
+      byte_time_ms: 3.333
+      evidence: "145-byte dump on air: median 483.33 ms, min 482.93, max 483.61, n=104; 145 x 3.333 ms, no gaps between bytes"
+      source: "HARDWARE.md 3; hw/runs/172603_timing_summary.txt"
+      status: measured
+    rule: >-
+      Transmit at 3000 baud. Receivers must tolerate at least 2994 to 3000 baud (0.2 %); a standard UART
+      receiver does.
+    source: "PROTOCOL.md 2.1; HARDWARE.md 3"
+    status: measured
+    same_rate_devices:
+      rule: HackIR (IR side), IR button and start button use the same divider (3000 baud, -0.2 %)
+      source: "PROTOCOL.md 2.1; irhack:342-348; irbutton:433-438; irblaster:206-211"
+      status: source
+
+  framing:
+    format: 8N1
+    bits_per_byte: 10
+    order:
+      - {position: 0, bit: start, level: low}
+      - {position: 1, bit: "data bit 0 (LSB)"}
+      - {position: 2, bit: data bit 1}
+      - {position: 3, bit: data bit 2}
+      - {position: 4, bit: data bit 3}
+      - {position: 5, bit: data bit 4}
+      - {position: 6, bit: data bit 5}
+      - {position: 7, bit: data bit 6}
+      - {position: 8, bit: "data bit 7 (MSB)"}
+      - {position: 9, bit: stop, level: high}
+    parity: none
+    stop_bits: 1
+    source: "PROTOCOL.md 2.1; asm:2306-2313; captures Beard_Oil_flipper_research.md:7, cyphercon.ir"
+    status: measured
+    status_note: real badge 0x01b5 accepts frames sent this way and its replies decode this way (HARDWARE.md 2, 4)
+
+  modulation:
+    rule: >-
+      Carrier is emitted (mark) exactly while the UART line is low: start bit and every 0 data bit. No carrier
+      while idle, on 1 data bits, or on the stop bit.
+    source: "PROTOCOL.md 2.1; asm:2360-2380 (CLC3 gates PWM5 with TX1); captures decode only under this mapping"
+    status: measured
+    status_note: >-
+      Frames generated under this mapping (HackIR and Cyphercon 9 bridge) are accepted by the real badge, and the
+      Cyphercon 9 PIO receiver, which treats receiver-output low as carrier, decodes the badge's replies
+      (HARDWARE.md 2, 4, 5a).
+    examples:
+      - byte: "00"
+        waveform: "9 bit times mark (about 3.0 ms), then 1 bit time space"
+        source: "PROTOCOL.md 2.1; capture cyphercon.ir:8"
+        status: source
+      - byte: "ff"
+        waveform: "1 bit time mark (start bit), then 9 bit times space"
+        source: "derived from framing and modulation"
+        status: source
+
+  carrier:
+    badge:
+      frequency:
+        registers: {PR2: "d3", T2CLKCON: "01 (Fosc/4)", prescaler: "1:1"}
+        formula: "8000000 / (0xd3 + 1) = 8000000 / 212 = 37736 Hz"
+        source_comment: "38kHz period (37.9 something)"
+        source: "PROTOCOL.md 2.1; asm:2291-2300"
+        status: source
+      duty:
+        registers: {PWM5DCH: "15", PWM5DCL: "c0"}
+        formula: "((0x15 << 2) | (0xc0 >> 6)) / (4 * 212) = 87 / 848 = 10.3 %"
+        source: "PROTOCOL.md 2.1; asm:92; asm:2318-2324"
+        status: source
+      led_drive: >-
+        CLC3 output on RB7 drives the IR LED; CLC3POL = 0x8e with the output inverted ("direct driving a LED
+        from V+")
+      led_pin: RB7
+      receive_pin: RB6 (UART1 RX input)
+      mcu: PIC16F15345, 32 MHz internal oscillator (RSTOSC_HFINT32), 8 MHz instruction clock
+      source: "PROTOCOL.md 2.1; asm:64, 67; asm:2364-2380; asm:2393-2394; asm:2413-2414"
+      status: source
+      clc_decode:
+        registers: {CLC3SEL0: "13 (PWM5)", CLC3SEL1: "1f (TX1)", CLC3GLS0: "02", CLC3GLS1: "08", CLC3GLS2: "00", CLC3GLS3: "00", CLC3POL: "8e", CLC3CON: "82 (4-input AND)"}
+        logic: "pin RB7 = NOT( PWM5 AND (NOT TX1) AND 1 AND 1 ); the LED is wired from V+, so it lights while the pin is low, i.e. while PWM5 is high and TX1 is low"
+        note: >-
+          Decode rests on datasheet register semantics (gate 2 polarity bit set in CLC3POL); the source comment
+          ("inputs 1, 2 normal") does not match the value written. The decode agrees with the modulation rule
+          anchored on captures and on the real badge.
+        source: "PROTOCOL.md 2.1; asm:2360-2380"
+        status: source
+    other_2022_devices:
+      rule: HackIR, IR button and start button use the same Timer2 period and IR_PULSE_WIDTH = 0x15 (10 %)
+      source: "irhack:71, 303, 316; irbutton:66, 462; irblaster:71, 181"
+      status: source
+    cyphercon9_bridge:
+      frequency_hz: 38000
+      duty: 50 %
+      source: "PROTOCOL.md 2.1; HARDWARE.md 1, 2; hackir_tiny.py:16-23, 47 (see bridge_contract.cyphercon9_bridge.carrier_pio)"
+      status: source
+    accepted_by_badge:
+      rule: >-
+        A 38.0 kHz, 50 % duty carrier (Cyphercon 9 bridge) and the HackIR's 37.7 kHz, 10 % carrier are both
+        accepted by the real badge's receiver.
+      source: "HARDWARE.md 2, 5a; hw/runs/180432_perltool_c9, 171256_perltool_tigard"
+      status: measured
+    rule_for_new_transmitters: >-
+      Any carrier near 38 kHz gated on while the UART line is low. Duty is not critical between 10 % and 50 %
+      (both measured to work).
+    source: "PROTOCOL.md 2.1; HARDWARE.md 2"
+    status: measured
+
+  receiver_polarity:
+    rule: >-
+      A demodulating 38 kHz IR receiver module drives its output low while it sees carrier and high otherwise, so
+      its output is a non-inverted UART line (low = mark = logic 0) and can feed a UART RX directly.
+    source: "PROTOCOL.md 2.1; asm:2308 (badge UART not inverted); hackir_tiny.py:30 (PIO waits for low as start bit)"
+    status: measured
+    status_note: measured on the Cyphercon 9 badge's receiver module; the 2022 badge's module is not measured directly
+
+  inter_frame_gap:
+    rule: >-
+      No idle time is required between frames. A frame may follow the previous frame's checksum byte after one
+      stop bit. The badge parser is back in its idle state immediately after a checksum byte.
+    source: "PROTOCOL.md 2.1, 3.6 item 11; irbutton:642-668; asm:1716-1719; capture Beard_Oil_flipper_research.md:7"
+    status: source
+    caveat: >-
+      Back-to-back frames to the badge are accepted by its parser, but a request sent while the badge is
+      transmitting is ignored (see badge_transmitter.transmission_in_progress), and requests sent within
+      0.1 s of the badge's last frame were sometimes lost (see timing_rules.guard).
+
+  pulse_encoding:
+    purpose: for transmitters that take mark/space duration lists (RMT peripherals, lirc, raw IR files)
+    algorithm: |
+      def to_pulses(data, bit_us=333):
+          # returns [mark, space, mark, ...] in microseconds, starting with a mark
+          levels = []                       # 0 = mark (carrier on), 1 = space
+          for b in data:
+              levels.append(0)              # start bit
+              for i in range(8):            # LSB first
+                  levels.append((b >> i) & 1)
+              levels.append(1)              # stop bit
+          out, run, cur = [], 0, 0
+          for lv in levels:
+              if lv == cur:
+                  run += 1
+              else:
+                  out.append(run * bit_us)
+                  run, cur = 1, lv
+          if cur == 0:
+              out.append(run * bit_us)      # a trailing space is the idle line: not emitted
+          return out
+    decode_algorithm: |
+      def from_pulses(durations, bit_us=333):
+          bits, level = [], 0
+          for d in durations:
+              n = (d + bit_us // 2) // bit_us
+              bits.extend([level] * n)
+              level ^= 1
+          bits.extend([1] * 10)             # idle after the last mark
+          out, i = bytearray(), 0
+          while i + 10 <= len(bits):
+              if bits[i] == 1:
+                  i += 1; continue
+              v = 0
+              for k in range(8):
+                  v |= bits[i + 1 + k] << k
+              if bits[i + 9] == 1:          # valid stop bit
+                  out.append(v); i += 10
+              else:
+                  i += 1                    # bad stop bit: byte dropped
+          return bytes(out)
+    vectors:
+      - bytes: "00"
+        pulses_us: [2997]
+      - bytes: "536d6173683f000102ffc3"
+        note: dump request from 02ff
+        pulses_us: [333, 666, 666, 333, 333, 333, 333, 333, 333, 333, 333, 666, 333, 666, 333, 333, 333, 333, 1332, 666, 333, 333, 333, 666, 666, 999, 333, 333, 1332, 333, 333, 666, 333, 333, 333, 1998, 666, 333, 2997, 333, 333, 333, 2331, 333, 666, 333, 1998, 333, 333, 2997, 333, 666, 1332]
+    source: "PROTOCOL.md 2.1; cyphercon53.py:121-175 (to_pulses, from_pulses); vectors computed with that code and re-checked (to_pulses output equals pulses_us; from_pulses(pulses_us) returns the bytes)"
+    status: source
+    rounding_note: >-
+      bit_us = 333 is 0.33 us short of 1/3000 s: 3.3 us per byte, 0.1 % fast (3003 baud). Each start bit
+      resynchronises the receiver, so the error does not accumulate across bytes; it is inside the 2994 to 3000
+      baud tolerance window plus a standard UART's margin.
+    rounding_note_source: "PROTOCOL.md 2.1; arithmetic from cyphercon53.py:127 and physical_layer.bit_rate"
+    rounding_note_status: source
+
+# ---------------------------------------------------------------------------------------------------------------
+air_time:
+  formula: "air_ms = frame_bytes * 10 / baud * 1000; frame_bytes = 11 + data_bytes"
+  rule: bytes of one frame are sent back to back with no gaps (badge, HackIR drain, IR button, start button)
+  source: "PROTOCOL.md 2.2; HARDWARE.md 3; irblaster:380-395 (waits for TX2IF per byte)"
+  status: measured
+  per_byte_ms: {at_3000_baud: 3.333, at_2994_baud: 3.340}
+  per_frame:
+    - {types: ["00", "01", "0c"], frame_bytes: 11, ms_at_3000: 36.67, ms_at_2994: 36.74, status: source}
+    - {types: ["08"], frame_bytes: 12, ms_at_3000: 40.00, ms_at_2994: 40.08, status: source}
+    - {types: ["05", "06", "0a", "0b"], frame_bytes: 13, ms_at_3000: 43.33, ms_at_2994: 43.42, status: source}
+    - {types: ["07"], frame_bytes: 14, ms_at_3000: 46.67, ms_at_2994: 46.76, status: source}
+    - {types: ["09", "de"], frame_bytes: 15, ms_at_3000: 50.00, ms_at_2994: 50.10, status: source}
+    - {types: ["03", "04"], frame_bytes: 21, ms_at_3000: 70.00, ms_at_2994: 70.14, status: source}
+    - {types: ["02"], frame_bytes: 145, ms_at_3000: 483.33, ms_at_2994: 484.30, measured_ms: {median: 483.33, min: 482.93, max: 483.61, n: 104}, status: measured}
+  per_frame_source: "PROTOCOL.md 2.2 (table); HARDWARE.md 3 (dump measured)"
+  resync_burst:
+    bytes: "20 x 00"
+    ms_at_3000: 66.67
+    source: "PROTOCOL.md 3.6; test:134-136"
+    status: source
+
+# ---------------------------------------------------------------------------------------------------------------
+badge_transmitter:
+  pre_reply_delay:
+    definition: time from the end of the request's last stop bit on air to the start of the reply's first start bit
+    applies_to_reply_types: ["02", "04", "08"]
+    not_applied_to: ["00 (button ping)"]
+    measured:
+      reply_type: "02"
+      median_ms: 28.71
+      min_ms: 12.61
+      max_ms: 29.15
+      n: 104
+      method: >-
+        timestamp of the reply's first byte at the host minus timestamp of the request's last echo byte minus one
+        IR byte time (3.33 ms); both bytes reach the host through the same HackIR with the same lag
+      source: "HARDWARE.md 3; hw/runs/172603_timing_summary.txt; hw/timing.py:12-15, 89-100"
+      status: measured
+    mechanism:
+      rule: >-
+        Before the first byte of a type 02, 04 or 08 frame the badge's transmit interrupt runs a 256 x 256
+        iteration busy loop (about 197000 instruction cycles, 24.6 ms at 8 MHz). Selected by flag g_flags.3,
+        set where those three replies are armed and cleared after the loop.
+      source: "PROTOCOL.md 2.3; asm:1746-1757; asm:966; asm:1595; asm:6145"
+      status: source
+      starts: in the same interrupt that received the request's checksum byte (asm:1716-1720, 1723-1760)
+      loop_cycle_count: >-
+        inner loop decfsz+goto = 3 cycles x 256, outer decfsz+goto per pass, 256 passes: about 197000 cycles
+        = 24.6 ms at 8 MHz (both counters cleared to 0 before the loop, so each runs 256 times)
+      measured_vs_computed: >-
+        The measured median (28.7 ms) exceeds the computed loop (24.6 ms) by about 4.1 ms; the remainder is not
+        accounted for by the inputs (open question L14).
+      measured_vs_computed_source: "HARDWARE.md 3; PROTOCOL.md 2.3"
+      measured_vs_computed_status: measured
+    type_04_extra:
+      rule: >-
+        For a type 03 request the decryption, checks and encryption run inside that interrupt before the delay,
+        so the type 04 reply starts later than a type 02 reply. Source estimate: first byte of the reply 30 to
+        35 ms after the request's last byte.
+      source: "PROTOCOL.md 2.3, 10.7; asm:981-982; asm:6150-6155"
+      status: source
+    designer_intent: >-
+      Source comment: "check if this is a response to another packet if so delay a bit before starting so RX
+      path does not get confused" (asm:1746). Whose receive path is meant is not stated.
+    emulator_rule: >-
+      An implementation that answers like a badge should start type 02 and 08 replies about 25 to 29 ms after the
+      request ends (the reference emulator uses 25 ms) and type 04 replies no earlier.
+    emulator_rule_source: "PROTOCOL.md 2.3; HARDWARE.md 3; cyphercon53.py:580-590 (reply_delay_ms=25)"
+    emulator_rule_status: measured
+    emulator_rule_note: >-
+      The reference emulator sleeps 25 ms after its parser has the whole frame, which it polls with
+      transport.read(50); its real on-air gap is therefore 25 ms plus the read latency, not exactly 25 ms.
+    emulator_rule_note_source: "PROTOCOL.md 2.3; cyphercon53.py:580-590"
+    emulator_rule_note_status: source
+    reception_during_delay:
+      rule: >-
+        Interrupts are not serviced during the loop (7.4 byte times). Up to two bytes received meanwhile are held
+        by the UART and parsed afterwards. A third byte sets the overrun flag; the handler toggles CREN without
+        reading a byte and without changing the parser state.
+      source: "PROTOCOL.md 2.3; asm:464-468"
+      status: source
+
+  transmission_in_progress:
+    definition: the badge's transmit interrupt enable TX1IE is set
+    set_when: a frame is armed (asm:970, 1599, 4993, 6149)
+    cleared_when: >-
+      in the interrupt that loads the checksum byte into TX1REG (asm:2041-2050), i.e. up to two byte times
+      (about 6.7 ms) before the frame ends on air; an aborted transmission clears it at once (asm:1736-1738)
+    effect: >-
+      A dump request (01), spend request (03) or food request (07) whose checksum byte is processed while TX1IE
+      is set gets no reply and its handler changes nothing (once, spent, food unchanged); the frame's other
+      processing steps (PROTOCOL.md 6: con start, seen bit, sender-class effect) still run. A button press is
+      likewise not sent. The badge keeps receiving and parsing while it transmits.
+    source: "PROTOCOL.md 5.2; asm:956-957; asm:5648-5653; asm:1579-1580; asm:4980-4981"
+    status: source
+    post_con_mode: nothing is transmitted in post-con mode (asm:1736-1738)
+
+  reply_rule_for_requesters: >-
+    A requester must not send another request until the badge's reply has ended on air (dump: 28.7 ms + 483.3 ms
+    after the request). A request that arrives while the badge transmits is dropped silently.
+  reply_rule_source: "PROTOCOL.md 2.3, 5.2; HARDWARE.md 3"
+  reply_rule_status: source
+
+# ---------------------------------------------------------------------------------------------------------------
+receiver:
+  general_rule: >-
+    Use a demodulating ~38 kHz IR receiver module whose output feeds a 3000 baud 8N1 decoder. Always verify the
+    frame checksum (sum of all frame bytes mod 256 = 0) and the per-type length; expect bit errors in long runs
+    of 0x00.
+  source: "PROTOCOL.md 2.1, 2.6; HARDWARE.md 2"
+  status: measured
+
+  long_burst_shortening:
+    observation: >-
+      The IR receiver module ends long carrier bursts early. A 0x00 byte is 9 bit times of carrier; the
+      module's output returns high before the nominal end, by up to about half a bit. A receiver that samples
+      mid-bit (0.5 bit into each bit; PIC EUSART on the HackIR, RP2040 UART) then reads the last data bit(s) of
+      the burst as 1.
+    resulting_errors:
+      - {sent: "00", read: "80", fits_end_shortening: true}
+      - {sent: "08", read: "88", fits_end_shortening: true}
+      - {sent: "3a", read: "ba", fits_end_shortening: true}
+      - {sent: "01", read: "21", fits_end_shortening: false, note: "bit 5 lies inside the 7-bit burst of data bits 1 to 7, not at its end; mechanism not established (open question L13)"}
+      - "bytes dropped from long runs of 00"
+    where: mostly in the last 35 bytes of a 145-byte dump (offsets 97 to 144 in aligned 2022 captures)
+    source: "HARDWARE.md 2; PROTOCOL.md 2.6; hackir_bridge.py:11-18; hw/runs/c9scope_1.txt, c9bridge_rawdump, c9bridge_pio_rawdump, 170650_chancheck.json"
+    status: measured
+    comparison:
+      - {receiver: "RP2040 UART (mid-bit sampling), Cyphercon 9 badge", result: "22 bytes read as 80 in one dump run", source: "hw/runs/c9bridge_rawdump", status: measured}
+      - {receiver: "PIO receiver sampling 0.31 bit into each bit, same badge", result: "0 such errors", source: "hw/runs/c9bridge_pio_rawdump", status: measured}
+      - {receiver: "HackIR (PIC EUSART)", result: "frequent 00->80 and 01->21 flips, dropped bytes", source: "HARDWARE.md 2; hw/runs/170650_chancheck.json, 171256_perltool_tigard.json", status: measured}
+    offline_result: >-
+      Decoding the captured waveform offline, every sample offset from 0.10 to 0.45 bit into each bit decodes
+      the dump correctly; 0.50 gives the UART's 80 errors.
+    offline_source: "PROTOCOL.md 2.6; HARDWARE.md 2; hackir_bridge.py:14-16; hw/runs/c9scope_1.txt"
+    offline_status: measured
+
+  how_to_sample:
+    rule: >-
+      Detect the falling edge of the start bit. Reject the edge as noise if the line is high again 0.69 bit
+      after it. Sample data bit k (k = 0..7) at (1 + k + 0.31) bit times after the edge, i.e. 0.31 bit into each
+      bit, not mid-bit. Sample the stop bit at 9.31 bit times. Valid sample offsets measured: 0.10 to 0.45 bit.
+    noise_facts: >-
+      Real start bits measured 0.9 bit or longer. Noise on the Cyphercon 9 badge's receiver: low pulses of 0.3 to
+      0.7 bit, roughly 10 to 70 per second, which a UART delivers as ff, fb, fd, df and similar bytes.
+    algorithm: |
+      # line(t): receiver output, 1 = high (no carrier), 0 = low (carrier); t in bit times
+      def receive_byte():
+          while True:
+              t0 = wait_for_falling_edge()
+              if line(t0 + 0.69) == 1:
+                  continue                       # glitch shorter than 0.69 bit: not a start bit
+              v = 0
+              for k in range(8):
+                  v |= line(t0 + 1.31 + k) << k  # LSB first
+              stop_ok = line(t0 + 9.31) == 1
+              if not stop_ok:
+                  wait_until_line_high()         # framing error: resync on idle
+              return v, stop_ok
+    framing_error_policy:
+      - {device: "Cyphercon 9 bridge (hackir_tiny.py)", policy: "deliver the byte anyway, then wait for the line to go high"}
+      - {device: "HackIR IR side (irhack)", policy: byte discarded}
+      - {device: badge, policy: "byte discarded, parser state unchanged"}
+    source: "hackir_tiny.py:8-12, 26-43; hackir_bridge.py:11-18; HARDWARE.md 2; PROTOCOL.md 3.6 item 6; irhack:180-186; asm:459-462"
+    status: measured
+
+  idle_noise:
+    observation: stray ff, fd, df bytes while idle, never a valid frame
+    handling: the stream splitter ignores bytes outside a frame; the PIO receiver's 0.69-bit glitch filter removes most of them
+    source: "HARDWARE.md 2; hw/runs/passive60_raw.log; hw/runs/c9bridge_echo.log"
+    status: measured
+
+  checksum_cancellation_hazard:
+    observation: >-
+      Two 00->80 flips in one frame add 0x100 and cancel in the 8-bit checksum, so a damaged dump can pass the
+      checksum, with extra bits set (e.g. extra seen-bitmap bits). Every failure in the Tigard+HackIR full
+      test-tool run was this.
+    mitigation:
+      rule: >-
+        When exact dump contents matter, request two dumps and keep only the seen bits present in both (the
+        observed dump flips 00->80, 01->21, 08->88 only add bits). Keep the frame and once of the second read.
+        A dump with a bad checksum is requested again.
+      limit: >-
+        Not a guarantee: in one run 2 frames had substitutions only, one of them a spend confirm whose flips
+        removed bits. The AND removes added bits only.
+      limit_source: "HARDWARE.md 2 (Receive errors row)"
+      limit_status: measured
+      algorithm: |
+        def clean_dump(request_dump):
+            a = request_dump_until_checksum_ok()
+            b = request_dump_until_checksum_ok()
+            bitmap = bytes(x & y for x, y in zip(a.bitmap, b.bitmap))
+            return b with bitmap replaced by that AND
+      source: "HARDWARE.md 2; hw/badgectl.py:85-100 (request_dump(clean=True))"
+      status: measured
+    note: other dump fields (once, counters) change between dumps; only the bitmap AND is defined by the source
+    source: "HARDWARE.md 2; hw/runs/171256_perltool_tigard.json"
+    status: measured
+
+  stream_splitting:
+    purpose: a bridge delivers raw bytes; a host must cut them into frames
+    algorithm: |
+      HEADER = bytes.fromhex("536d6173683f")
+      def split_stream(buf):                       # returns (frames, leftover)
+          out, i = [], 0
+          while True:
+              j = buf.find(HEADER, i)
+              if j < 0:
+                  return out, buf[max(i, len(buf) - 5):]   # keep a possible partial header
+              if len(buf) < j + 8:
+                  return out, buf[j:]                      # type byte not yet received
+              n = DATA_LEN.get(buf[j + 7])                 # data_length_by_type
+              if n is None:
+                  i = j + 1; continue                      # unknown type: resync on next header
+              end = j + 10 + n + 1
+              if len(buf) < end:
+                  return out, buf[j:]                      # frame incomplete: wait for more bytes
+              raw = buf[j:end]
+              if sum(raw) & 0xff == 0:
+                  out.append(raw); i = end
+              else:
+                  i = j + 1                                # bad checksum: resync on next header
+    vectors: "vectors/protocol_vectors.json key streams (3 cases: back to back, garbage between, bad checksum skipped)"
+    note: >-
+      This is the host-side splitter. It differs from the badge's own parser (PROTOCOL.md 3.6), which does not
+      re-examine a mismatching header byte and has no inter-byte timeout.
+    source: "PROTOCOL.md 3.1-3.3; frame.py:59-86; vectors/protocol_vectors.json streams"
+    status: source
+
+  badge_parser_link_facts:
+    - rule: no inter-byte timeout; a truncated frame leaves the badge parser waiting and the next frame's bytes complete the broken one
+      source: "PROTOCOL.md 3.6 item 5; asm:471-727, 1718"
+      status: source
+    - rule: >-
+        20 bytes of 00 return the badge parser to idle from any state (a pending frame needs at most 13 more
+        bytes to reach its checksum byte, and 00 fails the header match). If the forced checksum happens to sum
+        to zero the completed frame is processed first.
+      source: "PROTOCOL.md 3.6; test:134-136"
+      status: source
+    - rule: overrun is cleared by toggling CREN; parser state unchanged
+      source: "PROTOCOL.md 3.6 item 7; asm:464-468"
+      status: source
+
+# ---------------------------------------------------------------------------------------------------------------
+echo_and_self_hearing:
+  badge:
+    rule: >-
+      The badge's parser abandons any frame whose sender id equals its own id, right after the idL byte; the
+      remaining bytes are fed to the idle state. This drops the badge's own transmissions if its receiver hears
+      its own LED.
+    source: "PROTOCOL.md 3.6 item 2; asm:690-699; proto/badge.py:159 (model of PROTOCOL.md 3.6)"
+    status: source
+    consequence: a frame forged with the target badge's own id as sender is ignored by that badge
+  bridges:
+    rule: >-
+      Every bridge in use hears its own transmissions: each byte the host sends comes back to the host after
+      it has been sent on IR (echo). The IR receiver is never disabled during transmit.
+    source: "PROTOCOL.md 2.4; HARDWARE.md 2; irhack:349-350; hackir_tiny.py:1-3, 68-75"
+    status: measured
+    echo_timing:
+      hackir_11_byte_request:
+        host_write_to_last_echo_byte_ms: {median: 44.68, min: 44.07, max: 56.54, n: 104}
+        source: "HARDWARE.md 3; hw/runs/172603_timing_summary.txt"
+        status: measured
+      per_byte: >-
+        The HackIR forwards each IR byte to the host when its stop bit ends; host-side arrival lags the air by
+        about one host byte time (2.1 ms).
+      per_byte_source: "HARDWARE.md 3; hw/timing.py:6"
+      per_byte_status: measured
+  host_echo_removal:
+    frame_level:
+      description: >-
+        Decode the stream into frames (receiver.stream_splitting). A frame equal to one of the last 8 frames sent
+        is our echo: it is struck from the sent list once and does not update last_heard. read_frames() still
+        returns it; exchange() (timing_rules.retries.echo_based_resend) uses its presence as the echo check and
+        removes it from what it hands back.
+      algorithm: |
+        sent = []                                   # last 8 frames we sent
+        last_heard = 0.0
+        def on_send(raw):
+            sent.append(raw); del sent[:-8]
+        def on_frame(f):                            # called for every frame split from the stream
+            global last_heard
+            if f in sent:
+                sent.remove(f)                      # our echo: does not restart the guard
+            else:
+                last_heard = now()                  # traffic from another device (used by the guard)
+            return f                                # read_frames() returns echoes too
+      source: "HARDWARE.md 2; PROTOCOL.md 2.4; transport.py:110-155"
+      status: source
+    byte_level:
+      description: >-
+        Used by the Cyphercon 9 app over its own UART. After writing a frame, match incoming bytes against it; drop
+        them only when the whole frame has been matched; on a mismatch release the held bytes as received data.
+        Wait air time + 20 ms for the echo, then give up and release what was held.
+      algorithm: |
+        def write(data):
+            pump()                                   # what arrived before is not echo
+            echo, held = data, 0
+            uart.write(data); flush()
+            air_ms = (len(data) * 10 + 2) // 3
+            t0 = now_ms(); mark = -1
+            while True:
+                pump()                               # pump matches bytes against echo[held]
+                d = now_ms() - t0
+                if mark < 0 and d >= air_ms:
+                    mark = len(inbuf)                # bytes before this point cannot answer this frame
+                if (echo is None and d >= air_ms) or d >= air_ms + 20:
+                    break
+                sleep_ms(1)
+            if echo is not None:                     # echo missing or incomplete
+                inbuf += echo[:held]; echo = None
+        def pump_byte(b):
+            if echo is None: inbuf.append(b); return
+            if b == echo[held]:
+                held += 1
+                if held == len(echo): echo = None    # whole echo matched: dropped
+                return
+            if held:
+                inbuf += echo[:held]                 # partial match was something else
+                held = 1 if b == echo[0] else 0
+                if held: return
+            inbuf.append(b)
+      echo_wait_reason: the RP2040 UART can hold the last 1 to 3 received bytes for 32 bit times (10.7 ms)
+      stale_rule: >-
+        Bytes that had arrived by the time the written frame had left the LED (index mark) cannot be an answer
+        to it; stale() hands them to the sniffer and read() returns only later bytes. A frame still arriving
+        at that moment is cut at mark (on air it would have collided with the request).
+      source: "PROTOCOL.md 2.4; HARDWARE.md 2; c9drv.py:106-199, 214-225; portable/c9/README.md 6"
+      status: source
+  echo_as_transmit_check:
+    rule: >-
+      An intact echo shows that the frame left the LED undamaged as far as the bridge's own receiver can tell. A
+      missing or damaged echo with no reply means the frame probably went out damaged; resend (timing_rules.retries).
+      A damaged echo can also be the bridge's own receive error on an intact transmission.
+    source: "HARDWARE.md 2; transport.py:39-57"
+    status: measured
+
+# ---------------------------------------------------------------------------------------------------------------
+timing_rules:
+  one_transmitter:
+    rule: only one bridge or transmitter may be active at a time; IR is a broadcast and simultaneous transmissions garble each other
+    source: "HARDWARE.md 1"
+    status: measured
+
+  guard:
+    rule: >-
+      Wait at least GUARD_AFTER_BADGE_FRAME_S (0.25 s) after the end of the last frame heard from another device
+      before transmitting. Own echoes do not restart the guard.
+    evidence: "requests sent less than 0.1 s after the badge's last frame: answered 23/30; 0.1 s to 1 s: 24/24"
+    algorithm: |
+      def send(raw):
+          wait = last_heard + 0.25 - now()
+          if wait > 0:
+              sleep(wait)
+          bridge.write(raw)
+          sleep(len(raw) * 10 / 3000 + 0.01)       # let the bridge drain before queueing more
+    source: "HARDWARE.md 3; transport.py:92-129; hw/runs/badgectl.log, once_after_spend.log, deaf_window.log"
+    status: measured
+
+  request_reply_windows:
+    - {request: "01 dump request", reply: "02", reply_starts_ms: 28.7, reply_air_ms: 483.3, reply_ends_ms: 512.0, status: measured, source: "HARDWARE.md 3"}
+    - {request: "03 spend request", reply: "04", reply_starts_ms: "30 to 35 (source estimate)", reply_air_ms: 70.0, status: source, source: "PROTOCOL.md 10.7"}
+    - {request: "07 food request", reply: "08", reply_starts_ms: "about 25 to 29 (same delay loop as 02)", reply_air_ms: 40.0, condition: "badge awake (no 08 while asleep, measured)", status: source, source: "PROTOCOL.md 2.3, 5.8; asm:1595; HARDWARE.md 4"}
+  multiple_badges:
+    rule: >-
+      A dump request carries no target: every badge in view that is not transmitting answers, each after the same
+      pre-reply delay, so two badges in view collide on air. Keep one badge in view; a host that decodes more
+      than one dump uses the first and should report it.
+    source: "PROTOCOL.md 5.2; HARDWARE.md 2; hw/badgectl.py:105-107"
+    status: source
+  listen_windows_used_by_tools:
+    status: source
+    items:
+      - {tool: "hw/transport.py exchange()", wait_s: 1.2, note: default, source: "HARDWARE.md 2; transport.py:39"}
+      - {tool: "hw/badgectl.py request_dump", wait_s: 1.5, asks: 3, sleep_between_s: 1.0, source: "HARDWARE.md 2; hw/badgectl.py:101-104"}
+      - {tool: "Cyphercon 9 app, dump", wait_s: 1.5, asks: 2, source: "PROTOCOL.md 10.7; portable/c9/README.md 6"}
+      - {tool: "Cyphercon 9 app, spend confirm", wait_s: 1.5, source: "PROTOCOL.md 10.7; portable/c9/README.md 6"}
+      - {tool: "cyphercon53.py vending machine", timeout_ms: 3000, source: "PROTOCOL.md 10.7; cyphercon53.py:625-651"}
+      - {tool: "Vendo_server.pl reply wait", wait_s: "2 to 3 (integer-second comparison)", source: "PROTOCOL.md 10.7; srv:475-478, 820-824"}
+
+  unanswered_requests:
+    rule: >-
+      The badge does not answer every valid request even with an intact echo. A requester must retry dump
+      requests; the badge gives no negative reply for anything.
+    evidence:
+      - >-
+        172603_timing.log, 120 dump requests through Tigard+HackIR: 104 clean echo + valid dump; 13 damaged or
+        missing echo, no reply; 3 clean echo without a valid dump, of which 2 got no reply byte at all and 1 got
+        a reply whose first byte (53) was lost at the receiver (re-decoded from the log's TX/RXB lines)
+      - >-
+        171826_perltool_c9, test-tool key r (logged by the tool as lost): the three requests (t 1797549511.089,
+        1797549512.350, 1797549514.823) were each answered; the raw bytes hold each dump, damaged on receive
+      - >-
+        all logs (hardware.json corpus.dump_request_outcomes): of the 1007 dump requests with a clean echo and raw
+        bytes logged, 101 hold a damaged dump from the badge (81 recognised by frame offsets 5-9, 20 damaged in
+        those bytes) and 26 hold nothing from the badge
+      - >-
+        idle_preamble.log (16:33, before the first Cyphercon 9 bridge log at 16:40; channel not recorded): after
+        2 s idle 8/10 answered without and 8/10 with a 3 x 00 preamble; 0.3 s after the previous dump 10/10. In
+        all 4 misses the request's own echo was not decoded either (no intact echo frame logged), so these misses
+        are not shown to be the badge's; in one of them the badge sent a type 00 ping (status 03) instead
+    source: "HARDWARE.md 4; PROTOCOL.md 10.7; hw/runs/172603_timing.log, 172603_timing_summary.txt, idle_preamble.log, 171826_perltool_c9.log; vectors/hardware.json corpus.dump_request_outcomes"
+    status: measured
+
+  retries:
+    dump_request:
+      rule: >-
+        Resend if no valid dump arrives within the listen window. Side effects of each answered dump request:
+        the badge's once changes (every dump actually sent), and on an awake, con-started badge the first frame
+        from 02ff sets 02ff's seen bit (count + 1, flash save); later ones change nothing else. A dump requested
+        between the dump whose once a spend will use and that spend's type 03 makes the spend fail; finish dump
+        retries before building the type 03.
+      server_behaviour: up to 10 attempts per scan, 1 s sleep after each failed attempt
+      source: "HARDWARE.md 4; PROTOCOL.md 5.2, 6 (step 11, note 10), 10.4 (item 5), 10.7; srv:797-897"
+      status: measured
+    echo_based_resend:
+      rule: >-
+        After sending, if the echo is missing or damaged and no other frame arrived, wait ECHO_RESEND_BACKOFF_S
+        (1.5 s) and send the same frame again, at most ECHO_RESEND_MAX (2) times.
+      algorithm: |
+        def exchange(raw, wait=1.2):
+            for attempt in range(3):
+                send(raw)
+                frames = read_frames(wait)
+                others = [f for f in frames if f != raw]
+                if len(others) < len(frames) or others:
+                    return others               # echo intact, or a reply arrived anyway
+                sleep(1.5)
+            return []
+      reason: Tigard+HackIR transmit-damage spells (bridge_contract.hackir.measured.transmit_damage) last 1 to 2 s
+      source: "HARDWARE.md 2; transport.py:34-57"
+      status: measured
+    spend_request:
+      rule: >-
+        Resending an identical type 03 is safe: if the badge accepted the first copy its once low byte has
+        changed and it refuses the copy silently; if it did not, the copy may be accepted.
+      server_behaviour: the server sends one type 03 per purchase attempt and never retries it
+      lost_confirm: >-
+        Safe against a double debit only. If the badge accepted the first copy and its type 04 was lost, the
+        copy is refused silently and no confirm ever arrives while the badge stays debited; detect this from the
+        spent field of the next dump.
+      lost_confirm_source: "PROTOCOL.md 10.4 (item 3), 10.7 (badge stays debited)"
+      lost_confirm_status: source
+      source: "HARDWARE.md 2; PROTOCOL.md 10.4 item 3, 10.7; srv:467"
+      status: measured
+    never_resend:
+      - frame: "0a uber"
+        reason: >-
+          A second intact uber frame hangs the badge (the handler loops inside the interrupt; the watchdog is
+          off). The uber flag is kept in flash, so this holds after a power cycle too. A damaged echo can be the
+          bridge's own receive error on an intact transmission, so echo-based resending is not safe for uber.
+        source: "HARDWARE.md 2, 4; PROTOCOL.md 5.11, 16 (D1); asm:1065-1068, 1089-1090"
+        status: source
+        status_note: >-
+          The hang is read from the firmware; on the real badge a second intact uber was deliberately not sent
+          (HARDWARE.md 4). Measured: one intact uber set the flag, and the bench tool's earlier resends of uber
+          went out after damaged echoes (171256_perltool_tigard).
+    frames_without_echo_check: >-
+      Frames sent with plain send() (irtool keys, badgectl pings, reset, uber, the vending bench) are not checked
+      or resent by the bench tools.
+    frames_without_echo_check_source: "HARDWARE.md 2"
+    frames_without_echo_check_status: measured
+
+  post_spend:
+    observations:
+      - text: >-
+          The server's first rescan after the sale in 180810_vendo_c9 (t 1797552501.892, 0.256 s after the
+          confirm, clean echo, Cyphercon 9 channel) was answered: the raw bytes hold a 145-byte dump from 01b5 with
+          an intact header and a bad checksum (byte sum fe), received damaged. The server's retry got a valid dump.
+        source: "HARDWARE.md 5a; hw/runs/180810_vendo_c9.log t 1797552501.892"
+        status: measured
+      - text: >-
+          First request with a clean echo sent within 1 s after a confirmed spend, all logs (67): 58 valid replies;
+          4 replies damaged on receive (170532_channels_tx-c9 t 1797548756.257, 170758_channels_tx-tigard
+          t 1797548905.475, 180810_vendo_c9 t 1797552501.892, 170450_channels_tx-tigard t 1797548726.3); 1
+          silence with raw bytes (171826_perltool_c9 t 1797549607.745, 0.255 s after the confirm); 4 without a
+          valid reply and without raw bytes (badgectl t 1797546663.769 and 1797546667.375, awake
+          t 1797546907.995, 0.029 to 0.055 s after the confirm; 164725_irtool t 1797547650.19, 0.283 s). One
+          silence in 36 cases with raw bytes is not more than dump requests in general (26 of 1007).
+        source: "HARDWARE.md 5a; hw/runs/ (each log named); vectors/hardware.json corpus.dump_request_outcomes"
+        status: measured
+      - text: >-
+          a second spend request sent 0.0 to 0.8 s after the first spend's confirm was answered in 13 of 13
+          cases (delays 0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.5, 0.8 s)
+        source: "hw/runs/deaf_window.log"
+        status: measured
+    rule: >-
+      No post-spend rule beyond the guard and the ordinary dump-request retry (unanswered_requests, retries): the
+      raw bytes show no window after an accepted spend in which the badge misses requests. The one chained spend
+      without a confirm (hardware.json examples.spend_chained_no_reply, no raw bytes) is open question L7.
+    source: "HARDWARE.md 5a"
+    status: measured
+
+  post_reset:
+    observations:
+      - text: >-
+          The first dump request after the reset frame in 171826_perltool_c9 (t 1797549621.543, 1.3 s after the
+          reset, clean echo) was answered: the dump arrived with its first byte 53 heard as 02; with 53 restored
+          the checksum holds and the dump is the wiped state (hardware.json examples.factory_reset,
+          damaged_badge_frames[0].repaired). A parser that needs the whole header sees no reply.
+        source: "HARDWARE.md 4; hw/runs/171826_perltool_c9.log t 1797549621.543"
+        status: measured
+      - text: >-
+          In founder_wake the first three dump requests after the reset frame (t 1797549691.284, 1797549694.375,
+          1797549697.500) had damaged echoes and nothing from the badge in the raw bytes; the first with a clean
+          echo (t 1797549701.624) was answered, the dump received with its first seven bytes heard as 5358eb.
+        source: "HARDWARE.md 4; hw/runs/founder_wake.log"
+        status: measured
+    rule: >-
+      No reset-specific rule: the badge answers dump requests right after a reset frame. Retry as for any dump
+      request (unanswered_requests); with raw bytes available, a reply with only its first byte damaged can be
+      repaired (frames.yaml) instead of retried.
+    source: "HARDWARE.md 4"
+    status: measured
+
+  recovery_sequence:
+    rule: escalate one step at a time and check with a dump request after each step
+    steps:
+      - "send 20 x 00"
+      - "one reset frame and one con-start ping"
+      - "a second reset only if still silent"
+      - "button press, then farm pings to restore the seen list (a sleeping badge logs no pings)"
+    source: "HARDWARE.md 6"
+    status: measured
+
+# ---------------------------------------------------------------------------------------------------------------
+bridge_contract:
+  generic:
+    rule:
+      - "byte-transparent: every host byte goes out on IR unchanged and in order; nothing added, nothing removed, no framing"
+      - every byte the IR receiver decodes goes to the host unchanged, in order of reception
+      - the bridge's own transmissions come back to the host (echo)
+      - the bridge sends nothing on IR by itself and has no own id
+    source: "PROTOCOL.md 2.4; HARDWARE.md 2; irhack:436-437; hackir_tiny.py:1-3"
+    status: measured
+    host_obligations:
+      - write whole frames; do not exceed the bridge's buffer (HackIR ring 255 bytes)
+      - remove the echo (echo_and_self_hearing.host_echo_removal)
+      - split the received stream into frames and verify checksums (receiver.stream_splitting)
+      - apply the guard (timing_rules.guard)
+
+  hackir:
+    identity: "2022 HackIR, firmware IRhack, PIC16F15324 at 32 MHz internal oscillator (RSTOSC_HFINT32)"
+    source: "PROTOCOL.md 2.4; irhack:48-52"
+    status: source
+    host_side:
+      uart: UART1
+      baud_nominal: 4800
+      divider: {BAUD1CON: "08 (BRG16)", SP1BRGH: "01", SP1BRGL: "a0", TX1STA: "20", RC1STA: "90"}
+      formula: "32000000 / (16 * (0x01a0 + 1)) = 32000000 / 6672 = 4796 baud"
+      framing: 8N1
+      flow_control: none
+      pins: {host_rx_input: RC1, host_tx_output: RC0}
+      connector: "J2: 1 V+ (3.3 to 5 V), 2 HackIR TX -> host RX, 3 host TX -> HackIR RX, 4 GND"
+      source: "irhack:284-294, 391-393, 411; HARDWARE.md 1; kicad/tymkrs_Cyphercon_2020_IRhack/HackIR.txt:3"
+      status: measured
+    ir_side:
+      uart: UART2
+      baud: 3000 (SP2BRGL a6, BAUD2CON 00; 2994 nominal)
+      pins: {ir_led: "RA5 (CLC3 output: PWM5 gated by TX2, output inverted)", ir_receiver_input: RA4}
+      carrier: 37.7 kHz, 10 % duty (same registers as the badge)
+      receiver_always_enabled: true
+      source: "irhack:303-321, 342-376, 391, 407; PROTOCOL.md 2.4"
+      status: source
+    indicator_leds: {red_RC4: "mirrors TX2 (IR transmit line)", green_RC5: "mirrors TX1 (host transmit line, i.e. bytes heard on IR going to the host)"}
+    indicator_source: "irhack:409, 413"
+    indicator_status: source
+    host_to_ir:
+      buffer: ring of 256 bytes on RAM page 0x21, 8-bit head and tail indices, capacity 255
+      algorithm: |
+        # UART1 (host) receive interrupt
+        on_host_rx():
+            if FERR:
+                read RC1REG and discard; return      # framing error: byte dropped
+            if OERR:
+                toggle CREN; return                  # overrun cleared, no byte read
+            if (head + 1) & 0xff == tail:
+                read RC1REG and discard; return      # ring full: byte dropped
+            ring[head] = RC1REG
+            head = (head + 1) & 0xff
+            enable TX2 interrupt
+        # UART2 (IR) transmit interrupt, while enabled and TX2REG empty
+        on_ir_tx_empty():
+            TX2REG = ring[tail]
+            tail = (tail + 1) & 0xff
+            if tail == head:
+                disable TX2 interrupt                # ring empty
+      source: "irhack:130-170, 207-238; PROTOCOL.md 2.4"
+      status: source
+      overflow: >-
+        Host side 480 bytes/s against IR drain 299 bytes/s: a continuous host burst longer than about 680 bytes
+        overflows the ring and the excess bytes are dropped silently. Arithmetic only.
+      overflow_source: "PROTOCOL.md 2.4"
+      overflow_status: source
+    ir_to_host:
+      algorithm: |
+        # UART2 (IR) receive interrupt
+        on_ir_rx():
+            if FERR:
+                read RC2REG and discard; return      # framing error: byte dropped
+            if OERR:
+                toggle CREN; return
+            TX1REG = RC2REG                          # straight to the host, no buffer
+      note: the host link is faster than the IR link, so no buffer is needed
+      source: "irhack:172-205"
+      status: source
+    main_loop: empty; the bridge has no own traffic and no own id
+    main_loop_source: "irhack:436-437"
+    main_loop_status: source
+    measured:
+      echo: yes; last echo byte of an 11-byte request arrives about 44.7 ms after the host write
+      receive_errors: >-
+        frequent: 00 read as 80, 01 as 21, bytes dropped in long runs of 00; double flips can pass the checksum
+      transmit_damage: >-
+        periodic spells in which its frames go out garbled (echo shows bytes turned to 00, i.e. solid carrier)
+        and the badge ignores them: about every 32 s, each spell spoiling 2 to 3 sends (13 of 120 requests;
+        spells at 2, 33, 65, 99, 130, 160 s). Cause not found; suspected HackIR or its supply from the Tigard.
+      noise: stray ff, fd, df bytes while idle
+      source: "HARDWARE.md 2, 3; hw/runs/172603_timing_summary.txt, 170650_chancheck.json, passive60_raw.log"
+      status: measured
+
+  cyphercon9_bridge:
+    identity: >-
+      Cyphercon 9 badge (Raspberry Pi Pico / RP2040, MicroPython) running portable/c9/hackir_tiny.py from RAM;
+      the badge's flash stays stock. An older variant, hackir_bridge.py, runs from flash with helper files and
+      uses the same receiver program.
+    source: "PROTOCOL.md 2.4; hackir_tiny.py:1-12; HARDWARE.md 1; hackir_bridge.py:1-35"
+    status: measured
+    host_side:
+      transport: USB CDC serial (VID 2e8a, PID 0005); the baud rate set by the host is ignored
+      direction_host_to_ir: >-
+        each main-loop pass reads up to 64 waiting bytes from USB and writes them to UART0 (TX buffer 256 bytes);
+        bytes arriving in the first 1000 ms after start are discarded (they are the loader's exit bytes)
+      direction_ir_to_host: each pass moves up to 256 bytes from the PIO receiver FIFO to USB
+      keyboard_interrupt: disabled (micropython.kbd_intr(-1)); 03 is ordinary data
+      exit: hold the red button (GP1, pull-up, low = pressed) for more than 2000 ms -> machine.reset(), stock firmware boots; or power-cycle
+      warning: >-
+        REPL commands sent while the bridge runs go out on IR as bytes. The bench tools' liveness probe writes
+        03 03 0d to the port; with the bridge running these three bytes go out on IR (not a frame).
+      source: "PROTOCOL.md 2.4; hackir_tiny.py:46-81; HARDWARE.md 1; transport.py:61-65, 197-227"
+      status: source
+    hackir_bridge_variant:
+      rule: >-
+        hackir_bridge.py (flash variant, used up to 18:08) is byte-transparent except for one reserved host
+        sequence, 1b1b4841434b49522d455849541b1b1b1b (17 bytes: 1b 1b "HACKIR-EXIT" 1b 1b 1b 1b; the source
+        comment says 16), which is never sent on IR and resets the badge; a partial prefix not completed within
+        50 ms is sent on unchanged. Its carrier comes from c9hw.py (same PIO program, 38 kHz, 50 %, started by
+        the first write). Holding red at start prevents it from starting.
+      source: "PROTOCOL.md 2.4; hackir_bridge.py:23-50, 77-80, 145-185; c9hw.py:7-16, 25-54; HARDWARE.md 1; length computed from the EXIT literal"
+      status: source
+    pins:
+      - {gpio: 16, function: "UART0 TX, 3000 baud 8N1; also the carrier PIO's jmp_pin (gate input)"}
+      - {gpio: 17, function: "IR receiver module output; PIO receiver input (UART0 RX is also attached here, its bytes are read and discarded)"}
+      - {gpio: 18, function: "IR LED, driven by the carrier PIO (set pin), initial low"}
+      - {gpio: 1, function: "red button, input with pull-up"}
+    pins_source: "HARDWARE.md 1; hackir_tiny.py:46-50"
+    pins_status: source
+    carrier_pio:
+      state_machine: 0
+      clock_hz: 152000
+      program: |
+        .wrap_target
+        l:  set pins, 0          ; LED off
+            jmp pin, l           ; GP16 high (UART idle / 1 bit): stay off
+            set pins, 1 [1]      ; GP16 low: LED on for 2 cycles
+        .wrap                    ; back to l: LED off for 2 cycles (set + jmp)
+      behaviour: >-
+        While GP16 is low the LED toggles with period 4 cycles = 38.0 kHz, 50 % duty (2 cycles on, 2 off). While
+        GP16 is high the LED is off. Gate latency is at most one carrier period (about 26 us).
+      source: "PROTOCOL.md 2.1; HARDWARE.md 1; hackir_tiny.py:16-23, 47"
+      status: source
+    receiver_pio:
+      state_machine: 4 (PIO1 SM0)
+      clock_hz: 48000
+      cycles_per_bit: 16
+      config: {in_base: GP17, jmp_pin: GP17, in_shiftdir: right, autopush: false, fifo_join: rx (8-word RX FIFO)}
+      program: |
+        .wrap_target
+        start:
+            wait 0 pin 0         ; cycle 0: line low (start-bit edge)
+            nop [9]              ; cycles 1..10
+            jmp pin, start       ; cycle 11 = 0.69 bit: line high again -> glitch, restart
+            set x, 7 [8]         ; cycles 12..20
+        bit:
+            in pins, 1           ; cycle 21 + 16k = 1.31 + k bit times: data bit k
+            jmp x--, bit [14]
+            jmp pin, good        ; cycle 149 = 9.31 bit times: stop bit
+            push block           ; framing error: deliver the byte anyway
+            wait 1 pin 0         ; then wait for idle
+            jmp start
+        good:
+            push block
+        .wrap
+      byte_extraction: "byte = sm.get() >> 24  (8 bits shifted right into the 32-bit ISR, LSB first)"
+      timing_table:
+        - {event: glitch check, cycle: 11, bit_times_after_edge: 0.6875}
+        - {event: "data bit k sample", cycle: "21 + 16k", bit_times_after_edge: "1.3125 + k", offset_into_bit: 0.3125}
+        - {event: stop bit sample, cycle: 149, bit_times_after_edge: 9.3125}
+      source: "PROTOCOL.md 2.1, 2.6; HARDWARE.md 2; hackir_tiny.py:26-43, 48, 71-73; hackir_bridge.py:52-67"
+      status: source
+    measured:
+      echo: yes (20/20 first-try sends, no transmit damage seen)
+      receive: >-
+        In a 20 s window 34 of 35 frames were identical to the HackIR's copies; one arrived with 3 wrong bytes
+        (offsets 142 to 144, bad checksum). 22 of 303 frame starts in one long run did not decode (bit errors).
+        With UART0's own receiver instead of the PIO receiver, 22 bytes of one dump read as 80; with the PIO
+        receiver 0.
+      functional: badge test-tool cases, vending purchase, uber, reset and con-start all worked through this bridge
+      source: "HARDWARE.md 2, 5a; hw/runs/c9_passive_vs_tigard.log, timing_150.log, 180432_perltool_c9, c9bridge_rawdump.log, c9bridge_pio_rawdump.log, 181841_perltool_c9, 180810_vendo_c9.log"
+      status: measured
+
+  vending_controller:
+    role: the vending machine's IR endpoint, id 02ff; it builds frames from the server's commands and returns received frames to the server
+    link_facts:
+      - rule: frames it sends carry status 00 and sender id 02ff; the three captured type 03 frames match
+        source: "PROTOCOL.md 13.5; captures decoded_credit_spent:15, maybe_debit.txt:1-21, go_drand48_oracle_scan/example.txt:2"
+        status: assumed
+      - rule: whether it answers the server's IR-send command with Done before or after the frame has left the LED is not known
+        source: "PROTOCOL.md 13.5"
+        status: assumed
+      - rule: it validates header and checksum, drops invalid frames, and passes only types 02, 04, 08 to the server
+        source: "PROTOCOL.md 13.6 (workbook Vendo coms)"
+        status: assumed
+      - rule: whether it needs the badge's pre-reply gap, or accepts replies that start earlier, is not known
+        source: "PROTOCOL.md 2.3"
+        status: assumed
+    note: the server-side serial protocol of the controller is outside this file
+    emulation_measured: >-
+      On the bench the controller was emulated and its IR went out through a bridge; real purchases completed
+      (HARDWARE.md 5, 5a).
+
+# ---------------------------------------------------------------------------------------------------------------
+transmit_only_devices:
+  ir_button:
+    used_for: seed bags, outhouses, snake oil, quest items
+    frame: "536d6173683f <status> 00 <idH> <idL> <checksum>  (type 00 ping)"
+    status_byte: "build constant status_byte, 00 in the published source"
+    id: read from the User ID word at start-up; source default 02c0
+    repeat: >-
+      each trigger sends the frame twice; the second starts immediately after the first (one stop bit between,
+      seen in captures)
+    receiver: none used (UART receiver enabled, no receive interrupt)
+    mcu: PIC16F15313, 32 MHz internal oscillator, UART1 at 3000 baud (same divider as the badge)
+    source: "PROTOCOL.md 2.5; irbutton:43-47, 66-73, 307, 373-382, 433-440, 499-519, 642-668; captures raw0.txt:98, Beard_Oil_flipper_research.md:7"
+    status: source
+    button_build:
+      rule: >-
+        after sending, wait for the button input (RA3) to return high, then a cooldown of 15 timer ticks that
+        restarts while the input is low. At power-up the same release wait and cooldown run before the first
+        trigger can be taken.
+      tick: >-
+        TMR0 on LFINTOSC 31 kHz, 1:128 prescaler, 8-bit period 0xf2 -> about 1.0 s per tick (source comment
+        "~1s delay"); cooldown about 15 s
+      source: "irbutton:72, 157-171, 473-480, 599-602, 675-690"
+      status: source
+    outhouse_build:
+      rule: input must stay low for OUTHOUSE_DOOR_DELAY = 5 ticks (about 5 s), then the frame is sent twice; then wait for release
+      workbook: 10 s
+      source: "irbutton:67, 693-757; PROTOCOL.md 2.5"
+      status: source
+  start_button:
+    firmware: IRblaster
+    frame_hex: "536d6173683f010002fec4"
+    meaning: type 00 ping, status 01 (con start), id 02fe
+    mcu: PIC16F15324, 32 MHz internal oscillator; IR on UART2 at 3000 baud (same divider as the badge)
+    behaviour: >-
+      Main loop: key switch input RA0 high -> motor down, no transmission. RA0 low -> motor up; once the motor
+      end stop input RA1 reads low and the big green button input RA4 reads low, send the frame, run a
+      software delay, and then send again for as long as RA0 stays low (the button and end stop are not checked
+      again); RA0 high returns to the main loop. Bytes are written back to back (TX2REG write, then wait for
+      TX2IF per byte).
+    algorithm: |
+      while True:
+          if RA0 == 1: motor_down(); continue
+          motor_up()
+          if RA1 == 1: continue                # end stop not reached
+          blink_button_led()
+          if RA4 == 1: continue                # big green button not pressed
+          while True:
+              for b in bytes.fromhex("536d6173683f010002fec4"):
+                  TX2REG = b; wait_until(TX2IF)
+              software_delay()                 # about 0.852 s, see repeat_period
+              if RA0 == 1: break
+    repeat_period:
+      software_delay_cycles: 6817283
+      software_delay_s: 0.852
+      frame_start_to_start_s: about 0.886 (delay starts when the checksum byte moves to the shift register, about 10 byte times = 33.3 ms after the first start bit)
+      method: >-
+        cycle count of _delay/_delay0/_delay1 (256 x 256 x 32 nested loops; delay and delay0 are 0 at entry,
+        delay1 is loaded with 0x20; call/return/goto 2 cycles, decfsz 1 or 2) at 8 MHz instruction clock
+      source: "irblaster:76-78, 148-158, 378-427; irblaster:52"
+      status: source
+    receiver: disabled (RC2STA = 80, CREN off)
+    led_drive: CLC3 output not inverted (CLC3POL = 0e, "driving a control line")
+    source: "PROTOCOL.md 2.5; irblaster:48-52, 206-213, 239, 299-371, 378-395"
+    status: source
+  badge_button_ping:
+    rule: >-
+      one type 00 frame per debounced button press, only when the con is started and the badge is alive; sent
+      without the pre-reply delay; not sent if a transmission is in progress. There is no periodic beacon.
+    capture: two pings from the same badge 57 ms apart
+    source: "PROTOCOL.md 2.3, 2.5, 5.1; asm:4721-4734, 4944-4993; capture raw0.txt:74"
+    status: source
+
+# ---------------------------------------------------------------------------------------------------------------
+open_questions:
+  - id: L1
+    question: The 2022 badge's own carrier frequency (computed 37.74 kHz) and duty (computed 10.3 %) were not measured on the badge's LED.
+    source: "PROTOCOL.md 2.1"
+  - id: L2
+    question: >-
+      The type 04 reply delay was not measured (timing logs lack per-byte times for spend exchanges); only the
+      source estimate of 30 to 35 ms exists.
+    source: "PROTOCOL.md 10.7; HARDWARE.md 3"
+  - id: L3
+    question: >-
+      The pre-reply delay ranged 12.6 to 29.2 ms (median 28.7); the cause of the short outliers and the full
+      distribution were not saved (summary only).
+    source: "HARDWARE.md 3; hw/runs/172603_timing_summary.txt"
+  - id: L4
+    question: Whether the vending controller needs the badge's pre-reply gap, or accepts replies that start earlier, is not known (controller firmware unpublished).
+    source: "PROTOCOL.md 2.3"
+  - id: L5
+    question: Whether the two bytes the badge's UART holds during the 24.6 ms delay loop survive the CREN toggle on a third byte (datasheet behaviour) is not measured.
+    source: "PROTOCOL.md 2.3"
+  - id: L6
+    question: Cause of the HackIR transmit-damage spells (about every 32 s) not found.
+    source: "HARDWARE.md 2"
+  - id: L7
+    question: >-
+      Why did the chained spend at t 1797546667.375 in badgectl.log (hardware.json
+      examples.spend_chained_no_reply; once 00:~L, within credits, 0.055 s after the previous confirm, clean
+      echo) get no confirm, when five chained spends at the same spacing were confirmed? No raw bytes were
+      logged, so a confirm lost on receive is not excluded. The claims that the badge misses requests after an
+      accepted spend or after a reset are withdrawn: the requests they rested on were answered (timing_rules.
+      post_spend, post_reset). The 2 s idle misses (idle_preamble, 2 of 10 each way) all lacked an intact echo,
+      so they may be transmit or receive damage on the bridge rather than the badge; the channel used is not
+      recorded in that log.
+    source: "HARDWARE.md 4, 5a; hw/runs/badgectl.log, deaf_window.log, idle_preamble.log, 180810_vendo_c9.log, 171826_perltool_c9.log"
+  - id: L8
+    question: >-
+      How often the 2022 badge's own receiver (PIC EUSART, mid-bit sampling) misreads frames sent to it, e.g.
+      long runs of 00 in spend requests, is not measured.
+    source: "HARDWARE.md 2 (measured only for bridge receivers)"
+  - id: L9
+    question: >-
+      The IRblaster's repeat delay is computed from the source (0.852 s, transmit_only_devices.start_button.
+      repeat_period) but not measured.
+    source: "irblaster:398-427"
+  - id: L10
+    question: The sample rate of the waveform in hw/runs/c9scope_1.txt is not recorded in the file; the half-bit shortening figure rests on the bridge's source comment.
+    source: "PROTOCOL.md 2.6; HARDWARE.md 2; hw/runs/c9scope_1.txt; hackir_bridge.py:12-17"
+  - id: L11
+    question: Whether the 2022 badge's receiver hears its own LED (self-echo) is not measured; the own-id drop would discard it either way.
+    source: "PROTOCOL.md 3.6 item 2"
+  - id: L12
+    question: Air times of frames other than the 145-byte dump are computed, not measured.
+    source: "PROTOCOL.md 2.2"
+  - id: L13
+    question: >-
+      The HackIR's 01 -> 21 misread sets bit 5, which lies inside the carrier burst of data bits 1 to 7, not at
+      its end; early end of long bursts does not explain it. Mechanism unknown.
+    source: "HARDWARE.md 2"
+  - id: L14
+    question: >-
+      The measured pre-reply delay (median 28.7 ms) is about 4.1 ms longer than the computed busy loop (24.6 ms);
+      what fills the difference (interrupt entry, frame processing before the transmit section, clock) is not
+      established.
+    source: "HARDWARE.md 3; PROTOCOL.md 2.3"
+  - id: L15
+    question: >-
+      Whether the vending controller answers the IR-send command with Done before or after the frame has left
+      its LED, and so how long after Done a host may expect the badge's reply, is not known.
+    source: "PROTOCOL.md 13.5"
+  - id: L16
+    question: >-
+      The source comment of hackir_bridge.py calls its reserved EXIT sequence 16 bytes; the literal is 17 bytes.
+      The code acts on the literal (17).
+    source: "HARDWARE.md 1; hackir_bridge.py:26, 44, 149-153"

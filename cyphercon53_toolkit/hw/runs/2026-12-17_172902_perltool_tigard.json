@@ -1,0 +1,132 @@
+[
+ {
+  "key": "t",
+  "label": "send clear egg based off last dump return",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "0f",
+   "spent": 25,
+   "seen": 687,
+   "mode": "active",
+   "food": 228,
+   "poop": 7
+  },
+  "after": {
+   "flags": "07",
+   "spent": 25,
+   "seen": 687,
+   "mode": "active",
+   "food": 228,
+   "poop": 7
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "e",
+  "label": "send social ping from ID 0x0200 with clear status start of speaker",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "07",
+   "spent": 25,
+   "seen": 687,
+   "mode": "active",
+   "food": 228,
+   "poop": 7
+  },
+  "after": {
+   "flags": "0f",
+   "spent": 25,
+   "seen": 687,
+   "mode": "active",
+   "food": 228,
+   "poop": 7
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "t",
+  "label": "send clear egg based off last dump return",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "0f",
+   "spent": 25,
+   "seen": 687,
+   "mode": "active",
+   "food": 228,
+   "poop": 7
+  },
+  "after": {
+   "flags": "07",
+   "spent": 25,
+   "seen": 687,
+   "mode": "active",
+   "food": 228,
+   "poop": 7
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "k",
+  "label": "send social ping from ID 0x02A0 with clear status start of outhouse",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "07",
+   "spent": 25,
+   "seen": 687,
+   "mode": "active",
+   "food": 228,
+   "poop": 7
+  },
+  "after": {
+   "flags": "07",
+   "spent": 25,
+   "seen": 687,
+   "mode": "active",
+   "food": 228,
+   "poop": 0
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "l",
+  "label": "send social ping from ID 0x02BF with clear status end of outhouse",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "07",
+   "spent": 25,
+   "seen": 687,
+   "mode": "active",
+   "food": 228,
+   "poop": 0
+  },
+  "after": {
+   "flags": "07",
+   "spent": 25,
+   "seen": 687,
+   "mode": "active",
+   "food": 228,
+   "poop": 0
+  },
+  "status": "PASS",
+  "detail": ""
+ }
+]

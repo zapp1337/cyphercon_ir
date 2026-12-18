@@ -1,0 +1,1034 @@
+spec: badge.yaml
+version: "1.0"
+scope: >-
+  The Cyphercon 5.3 (2022) badge as a state machine: the persistent 128-byte store and its polarity, the volatile
+  RAM state (including the seen-count that a factory reset does not clear), key and own id, the type 02 dump byte by
+  byte, the four badge states and every transition with their timers, the main-loop pass, the game tick (food,
+  poop, death, undead ids), the flags, the seen bitmap and count, boot, factory reset, post-con mode, flash writes,
+  the social button, and credits as the badge computes them. Frame grammar, checksum, the parser, the cipher and the
+  vending server are outside this file; where this file needs them it names the rule it depends on. Behaviour
+  measured on a real badge (HARDWARE.md section 4 and 4a) is included with status measured and overrides source
+  reading where they differ.
+
+conventions:
+  citations:
+    format: "<document> <section>; asm:<line or range>; srv:<line>; hw/runs/<file>"
+    asm: Cyphercon-5_3-2022/mplab/Tymkrs_Cyphercon_2020_badge/Tymkrs_Cyphercon_2020_badge.X/Tymkrs_Cyphercon_2020_badge.asm
+    srv: Cyphercon-5_3-2022/perl/Vendo_server.pl
+    test: Cyphercon-5_3-2022/perl/Cyphercon_2020_test.pl
+    keys: Cyphercon-5_3-2022/perl/Tymkrs_Cyphercon_2020_keys.txt
+    wb: design workbook Cyphercon 2020.xlsx, named sheet (as cited in PROTOCOL.md 1)
+    capture: a third-party capture file in cyphercon_ir/ recorded on real hardware (decoded copies in vectors/captures.json)
+    hw_runs: analysis/hw/runs/ (file names start with 2026-12-17_)
+  status_values:
+    measured: "seen on a real badge: badge 0x01b5 on 2026-12-17 (HARDWARE.md, hw/runs/), or a capture recorded on real hardware (named in source)"
+    source: read from firmware or server code; not contradicted by measurement
+    assumed: not evidenced
+  unverified_on_hardware: >-
+    a rule with unverified_on_hardware true is derived from source constants with datasheet semantics or
+    arithmetic (timings, instruction semantics) and was not measured
+  numbers:
+    hex_values: quoted strings with 0x prefix, lowercase, e.g. "0x02ff"
+    byte_strings: lowercase hex without separators or prefix, first byte sent on the left, e.g. "536d6173683f"
+    decimal: plain YAML integers
+  bits: bit 0 is the least significant bit
+  endianness: every multi-byte field in the store and the dump is big-endian (high byte first) in wire polarity
+  ids: >-
+    16-bit; idH = high byte, idL = low byte. Accepted sender ids on receive are 0x0000-0x02ff (range check on idH
+    only). Vendo id is 0x02ff.
+  polarity:
+    wire: the value as transmitted in a dump; the value the vending server sees
+    stored: the value in the badge's RAM and flash for the persistent store; bitwise complement of wire, all 128 bytes
+    rule: >-
+      All field semantics in this file are in wire polarity unless the word "stored" is used. An implementation may
+      keep wire values directly; it needs the complement only to read or write a real badge's flash image.
+  offsets:
+    store_offset: byte index in the 128-byte persistent store
+    data_index: index of a data byte in a frame (frame offset - 10); equals store_offset for 0..127 of a dump
+    frame_offset: index from the first header byte (0x53) of a frame
+    server_index: frame_offset - 6 (index in the vending server's parsed array; srv:906)
+  pseudo_code: Python-like; integers unbounded unless masked; "sat" means saturating
+  terms:
+    count: the firmware's 16-bit RAM counter countH:countL (not the popcount)
+    popcount: number of 1 bits in the 96-byte seen bitmap as transmitted
+    tx_in_progress: >-
+      the badge's transmit interrupt enable TX1IE is set; set when a frame is armed, held through the pre-reply delay
+      and every byte, cleared when the checksum byte is loaded into the UART (up to about 6.7 ms before the frame
+      ends on air) or at once when a transmission is aborted (PROTOCOL.md 5.2; asm:2041-2050, asm:1736-1738)
+    flash_save_flag: g_flags bit 0; when set the next main-loop pass writes the whole store to flash
+    main_loop_pass: one iteration of the firmware's foreground loop (order in main_loop_pass below)
+    awake: con started, alive, mode 2 or 3
+    mode: >-
+      in pseudo-code, mode means mode_byte AND 0x03; assigning mode writes bits 0-1 of mode_byte and keeps bits 2-7.
+      Assigning mode_byte writes the whole byte.
+    arm: >-
+      arm(type, delay, data) in pseudo-code: start sending a frame of that type (status byte, own id, data, checksum)
+      and set tx_in_progress; delay=True selects the pre-reply busy loop (tx_delay_flag). A type 02 is built byte by
+      byte while it is sent (dump.generation_pseudo_code).
+
+constants:
+  - {name: hyper_to_active, value: 300, unit: s, meaning: mode timer loaded by a button press (mode 3), source: "PROTOCOL.md 7.4; asm:169", status: source}
+  - {name: active_to_sleep, value: 600, unit: s, meaning: mode timer loaded on the 3 -> 2 transition, source: "PROTOCOL.md 7.4; asm:170", status: source}
+  - {name: game_tick_time, value: 45, unit: s, meaning: game tick reload value, source: "PROTOCOL.md 7.5; asm:171", status: source, note: "one tick per about 43 s measured, see hardware_observations"}
+  - {name: food_hyper, value: 4, unit: food per tick, source: "asm:172", status: source}
+  - {name: food_active, value: 1, unit: food per tick, source: "asm:173", status: source}
+  - {name: food_hyper_sick, value: 6, unit: food per tick, source: "asm:174", status: measured, evidence: "HARDWARE.md 4a; hw/runs/2026-12-17_174840_quest.log"}
+  - {name: food_active_sick, value: 2, unit: food per tick, source: "asm:175", status: source}
+  - {name: food_startup, value: 255, meaning: food at boot, con start and revival, source: "asm:176", status: source}
+  - {name: poo_startup, value: 0, meaning: poop at boot, source: "asm:177", status: source}
+  - {name: food_warn, value: 81, meaning: "stomach LED blinks while food < 81; type 07 requires food >= 81 AND amount < food - 81 (so food >= 82 before and after an accepted request)", source: "asm:178, asm:1554-1566, asm:4607-4610; PROTOCOL.md 5.8", status: measured, evidence: "HARDWARE.md 4a (amount 167 accepted at food 249 -> 82)"}
+  - {name: poo_warn, value: 128, meaning: poop LED blinks while poop >= 128, source: "asm:179", status: source}
+  - {name: food2poop, value: 3, meaning: food units consumed per poop unit, source: "asm:180", status: source}
+  - {name: pink_eye_limit, value: 50, meaning: "self pink eye when (count AND 0xff) > 50", source: "asm:151", status: source}
+  - {name: postcon_mode_time, value: 255, unit: s, meaning: "interval of the post-con randomiser (reloads game_tick, which the timer interrupt decrements once per second; the asm comment's '1/4s' unit does not match the code)", source: "PROTOCOL.md 7.9; asm:188, asm:392-396, asm:3954-3955", status: source}
+  - {name: tx_reply_delay_loop, value: "256 x 256 iterations", meaning: "busy loop in the transmit interrupt before the first byte of a type 02, 04 or 08 reply (g_flags.3); about 24.6 ms at 8 MHz by arithmetic", source: "PROTOCOL.md 2.3; asm:1746-1757", status: measured, evidence: "HARDWARE.md 3 (pre-reply delay median 28.7 ms, range 12.6-29.2 ms)"}
+  - {name: button_debounce, value: 64, unit: main-loop passes, meaning: debounce counter reload (0x40), source: "asm:4940, asm:4949, asm:5019, asm:5028", status: source}
+  - {name: undead_threshold, value: "0x0240", meaning: an own id >= this never dies, source: "PROTOCOL.md 7.3; asm:2259-2271", status: source}
+  - {name: vendo_id, value: "0x02ff", source: "PROTOCOL.md 4; asm:162", status: source}
+  - {name: start_button_constant, value: "0x02ef", meaning: "defined, never referenced; the start button sends id 0x02fe", source: "PROTOCOL.md 16 D14; asm:161", status: source}
+
+persistent_store:
+  size_bytes: 128
+  ram_address_range: ["0x2370", "0x23ef"]
+  flash:
+    words: ["0x1f80", "0x1fff"]
+    layout: one store byte in the low 8 bits of each program word; upper bits written as 0x3f
+    rows: "4 rows of 32 words. Row 0 = store offsets 0-31; rows 1-3 = seen bitmap (store offsets 32-127)"
+    source: "PROTOCOL.md 7.1, 7.11; asm:104-105, asm:2720-2724, asm:2685-2748"
+    status: source
+  polarity:
+    rule: stored = wire XOR 0xff for every one of the 128 bytes
+    erased_flash: stored 0xff = wire 0x00 (all fields zero, all flags clear, nothing seen)
+    dump_conversion: the dump complements each store byte as it is loaded for transmission
+    source: "PROTOCOL.md 7.1; asm:1991-2005"
+    status: source
+  fields:
+    - {offset: 0, size: 1, name: flags, firmware_name: ram_status, ram: "0x2370", meaning: "bit table in flags_byte", source: "PROTOCOL.md 7.1; asm:865", status: source}
+    - {offset: 1, size: 2, name: spent, firmware_name: ram_spent, ram: "0x2371", meaning: credits spent, written_by: [accepted type 03 (spent += requested), factory reset], source: "asm:5735-5743", status: measured, evidence: "HARDWARE.md 4 (spent rises by the amount)"}
+    - {offset: 3, size: 2, name: sick_from, firmware_name: ram_sickID, ram: "0x2373", meaning: "id that gave pink eye; own id if self-inflicted; 0x0000 if never", written_by: [rx seen-bit step (own id), rx infection step (sender id), factory reset], source: "asm:1380-1391, asm:1450-1458", status: measured, evidence: "HARDWARE.md 4 (sick_from = own id after reset + con start)"}
+    - {offset: 5, size: 2, name: egg_from, firmware_name: ram_eggID, ram: "0x2375", meaning: "id that gave the egg; 0x02ff after an egg clear; 0x0000 if never", written_by: [speaker-class sender, type 09 egg clear, factory reset], source: "asm:1617-1625, asm:1054-1062", status: measured, evidence: "HARDWARE.md 4 (egg_from = sender)"}
+    - {offset: 7, size: 3, name: clicks, firmware_name: ram_button, ram: "0x2377", counter: true, meaning: button presses, written_by: [button press, factory reset], source: "asm:4959-4965", status: measured, evidence: "HARDWARE.md 4 (button press: clicks + 1)"}
+    - {offset: 10, size: 3, name: sleep_time, firmware_name: ram_sleep, ram: "0x237a", counter: true, unit: s, meaning: seconds in mode 1, source: "asm:4678-4689", status: source}
+    - {offset: 13, size: 3, name: active_time, firmware_name: ram_active, ram: "0x237d", counter: true, unit: s, meaning: seconds in mode 2, source: "asm:4691-4701", status: source}
+    - {offset: 16, size: 3, name: hyper_time, firmware_name: ram_hyper, ram: "0x2380", counter: true, unit: s, meaning: seconds in mode 3, source: "asm:4703-4713", status: source}
+    - {offset: 19, size: 3, name: prego_time, firmware_name: ram_prego, ram: "0x2383", counter: true, unit: s, meaning: seconds with the egg flag set (also while dead), source: "asm:4668-4676", status: source}
+    - {offset: 22, size: 2, name: died, firmware_name: ram_died, ram: "0x2386", counter: true, meaning: deaths, source: "asm:4902-4907", status: measured, evidence: "HARDWARE.md 4a (died + 1 on death)"}
+    - {offset: 24, size: 2, name: ate, firmware_name: ram_food, ram: "0x2388", counter: true, meaning: feeds from vendor-class senders, source: "asm:1666-1670", status: source}
+    - {offset: 26, size: 2, name: pooped, firmware_name: ram_poops, ram: "0x238a", counter: true, meaning: outhouse-class frames received, source: "asm:1684-1689", status: measured, evidence: "HARDWARE.md 4 (outhouse: pooped + 1)"}
+    - {offset: 28, size: 2, name: knocked_up, firmware_name: ram_knocked, ram: "0x238c", counter: true, meaning: eggs received, source: "asm:1626-1631", status: source}
+    - {offset: 30, size: 2, name: quest_id, firmware_name: ram_questID, ram: "0x238e", meaning: "founder id recorded as quest token; 0x0000 if none", written_by: [dead-badge revival by founder with quest started and not done, factory reset, post-con randomiser (RAM only)], source: "asm:1185-1193", status: measured, evidence: "HARDWARE.md 4a (quest_id = 0x0240)"}
+    - {offset: 32, size: 96, name: seen_bitmap, firmware_name: start_buffer_objs, ram: "0x2390", meaning: "id n is byte n >> 3, bit n AND 7; 1 = seen (wire)", source: "asm:1396-1431, asm:2181-2215", status: source}
+  counters:
+    rule: >-
+      Fields marked counter are stored as down-counters starting at stored all-ones. Adding k on the wire is
+      subtracting k in stored polarity. A counter stops at stored zero, so wire values saturate at 0xffff (2-byte)
+      or 0xffffff (3-byte).
+    pseudo_code: |
+      def counter_add(value, k, size):          # wire polarity
+          return min(value + k, (1 << (8 * size)) - 1)
+    source: "PROTOCOL.md 7.1; asm:2659-2680, asm:3585-3619"
+    status: source
+    defect: >-
+      The 3-byte subtract routine uses the shared byte g_temp as operand; an interrupt-side LFSR call can change it,
+      so clicks and time counters can be changed by a wrong amount (PROTOCOL.md 16 D11; asm:3586, asm:3600).
+      unverified_on_hardware true.
+  flags_byte:
+    store_offset: 0
+    stored_polarity: inverted (stored bit 0 = flag set)
+    bits:
+      - {bit: 0, mask: "0x01", name: con_started}
+      - {bit: 1, mask: "0x02", name: pink_eye, meaning: has or had pink eye}
+      - {bit: 2, mask: "0x04", name: cured}
+      - {bit: 3, mask: "0x08", name: egg, meaning: has an egg}
+      - {bit: 4, mask: "0x10", name: quest_started}
+      - {bit: 5, mask: "0x20", name: quest_done}
+      - {bit: 6, mask: "0x40", name: uber}
+      - {bit: 7, mask: "0x80", name: dead}
+    source: "PROTOCOL.md 7.1; asm:865; srv:1006-1030"
+    status: source
+
+key_and_own_id:
+  key:
+    size_bytes: 10
+    flash_words: ["0x1f70", "0x1f79"]
+    layout: one key byte in the low 8 bits of each word; the other six words of the 16-word half-row 0x1f70-0x1f7f are 0xff
+    polarity: not complemented
+    read: through linear address 0x9f70 on every type 03 received from 0x02ff
+    transmitted: never
+    default_key: "0102030405f0e0d0c0a0"
+    note: the key row is the flash row immediately below the persistent store
+    source: "PROTOCOL.md 7.2; asm:97-100, asm:5095-5110"
+    status: source
+    measured:
+      - {observation: "badge 0x01b5 accepts spends encrypted under its published key (keys:556), so a programmed badge uses the per-badge key, not default_key", source: "HARDWARE.md 4", status: measured}
+  own_id:
+    location: User ID word at flash 0x8000; low byte = idL, high bits = idH
+    default_in_source: "0x0000"
+    read_at: boot only
+    uses: [sender id of every frame sent, own-bit at boot, own-id drop in the parser, target checks, LFSR seed, undead flag]
+    range_check: none (an own id >= 0x0300 is accepted; see boot step 5 edge case)
+    source: "PROTOCOL.md 7.2; asm:93-95, asm:2147-2180; PROTOCOL.md 16 D12"
+    status: source
+
+volatile_state:
+  rule: >-
+    None of these is stored in flash. All are set at boot (boot section). "Reset frame" says what the factory reset
+    does to each; the factory reset writes only the 128-byte store, four RAM bytes (mode byte, food, poop, poop
+    remainder) and the flash_save flag.
+  source: "PROTOCOL.md 7.3, 5.14; asm:776-795, asm:2080-2134"
+  status: source
+  items:
+    - {name: mode_byte, firmware_name: badge_status, size: 1, boot: "1 if con started and alive, else 0 (whole byte)", reset_frame: "0x00 (whole byte)", in_dump: data index 130, source: "PROTOCOL.md 7.3; asm:210, asm:2244-2253, asm:792", status: source}
+    - {name: ctrl_byte, firmware_name: badge_ctrl, size: 1, boot: "0, then bit 0 set by the first timer interrupt; bit 2 sampled from pin RC7", reset_frame: unchanged, in_dump: data index 131, source: "PROTOCOL.md 7.3; asm:223, asm:379, asm:2476-2478", status: source}
+    - {name: food, firmware_name: food_cnt, size: 1, range: "0-255", boot: 255, reset_frame: 0, in_dump: data index 128, source: "asm:2130-2132, asm:793", status: measured, evidence: "HARDWARE.md 4 (factory reset: food zero)"}
+    - {name: poop, firmware_name: poo_cnt, size: 1, range: "0-255 (saturating)", boot: 0, reset_frame: 0, in_dump: data index 129, source: "asm:2133-2134, asm:794", status: measured, evidence: "HARDWARE.md 4 (factory reset: poop zero)"}
+    - {name: poop_remainder, firmware_name: poo_temp, size: 1, boot: 0, reset_frame: 0, in_dump: false, source: "asm:2082-2092, asm:795", status: source}
+    - name: count
+      firmware_name: countH:countL
+      size: 2
+      boot: popcount of the seen bitmap after the own bit is set
+      reset_frame: UNCHANGED
+      in_dump: false
+      rule: see seen_bitmap_and_count
+      source: "PROTOCOL.md 7.3, 9.2, 16 D3; asm:2218-2242, asm:776-795"
+      status: measured
+      evidence: "HARDWARE.md 4 (spend after factory reset accepted beyond the dump's credits; pink eye right after reset + con start); hw/runs/2026-12-17_171826_perltool_c9.log key D"
+    - {name: once, firmware_name: "onceH:onceL", size: 2, boot: "0x0000", reset_frame: unchanged, in_dump: data index 132-133, writers: see once_lifecycle, source: "PROTOCOL.md 10.4; asm:2094-2105, asm:295-296", status: measured, evidence: "HARDWARE.md 4 (once changes on every dump; 00:~L after a spend)"}
+    - {name: hyron_id, firmware_name: "Hyr0nH:Hyr0nL", size: 2, boot: cleared, reset_frame: unchanged, set_by: "type 05 from any in-range sender (data = id to store)", source: "PROTOCOL.md 5.6; asm:816-829, asm:2094-2105", status: source}
+    - {name: hyron_set, firmware_name: g_flags.4, size: bit, boot: 0, reset_frame: unchanged, source: "asm:821-829, asm:2080", status: source}
+    - {name: lfsr, firmware_name: "LFSR_3..LFSR_0", size: 4, boot: seeded from own id (see lfsr), reset_frame: unchanged, source: "PROTOCOL.md 10.5; asm:2155-2180", status: source}
+    - {name: mode_timer, firmware_name: "delay_downH:delay_downL", size: 2, unit: s, boot: 0, reset_frame: unchanged, source: "asm:2082-2092, asm:399-412", status: source}
+    - {name: game_tick, firmware_name: game_tick, size: 1, unit: s, boot: 0, reset_frame: unchanged, source: "asm:2082-2092, asm:392-396", status: source}
+    - {name: time_passed, firmware_name: time_passed, size: 1, unit: s, boot: 0, meaning: seconds elapsed since the main loop last accounted time, source: "asm:390, asm:4577-4582", status: source}
+    - {name: time_phase, firmware_name: time_phase, size: 1, boot: 1, meaning: "Timer0 interrupts left in the current second (reload 4); boot value 1 makes the first second end at the first interrupt", source: "asm:381-387, asm:2127-2129", status: source}
+    - {name: undead, firmware_name: g_flags.5, size: bit, boot: "1 if own id >= 0x0240", reset_frame: unchanged, source: "asm:2259-2271", status: source}
+    - {name: flash_save, firmware_name: g_flags.0, size: bit, boot: 0, reset_frame: "set", source: "asm:2080, asm:788", status: source}
+    - {name: button_debounce, firmware_name: button_up, size: 1, unit: main-loop passes, boot: 0, source: "asm:4933-4951", status: source}
+    - {name: tx_delay_flag, firmware_name: g_flags.3, size: bit, boot: 0, reset_frame: unchanged, meaning: "selects the pre-reply busy loop for the next frame sent; set where a type 02, 08 or 04 reply is armed, never for the button ping; cleared when the first header byte is loaded", source: "PROTOCOL.md 2.3; asm:966, asm:1595, asm:6145, asm:1746-1757, asm:4980-4993", status: source}
+    - {name: led_force_flags, firmware_name: "g_flags.1, g_flags.2", size: 2 bits, boot: 0, meaning: "display only: force the stomach / poop LED off on the next main-loop pass; set by revival, vendor (bit 1), outhouse (bit 2), post-con randomiser; never change mode byte bit 3 or ctrl byte bit 1", source: "asm:899-900, asm:1260-1261, asm:1648, asm:1680, asm:3877-3878, asm:4552-4574", status: source}
+  mode_byte_bits:
+    - {bits: "0-1", name: mode, values: {0: dead or pre-con, 1: asleep, 2: active, 3: hyper}, source: "asm:210", status: source}
+    - {bit: 2, name: egg_led_state, rule: "set on each main-loop pass while the egg flag is set; cleared on the first pass after it clears", source: "asm:4020-4024, asm:4056-4065", status: source}
+    - {bit: 3, name: stomach_led_state, rule: "toggles once per main-loop pass that accounts elapsed time (about once per second) while food < 81 and (con started and alive, or post-con mode regardless of flags); otherwise keeps its value", source: "asm:4577-4630", status: source}
+    - {bits: "4-7", name: logo_direction, rule: display only, source: "asm:210", status: source}
+    - {note: "con start, Hyr0n revival and founder/necrollamacon revival write the whole byte with 0x02; reset frame writes 0x00; death clears bits 0-1 only; button ORs 0x03; 3 -> 2 clears bit 0; 2 -> 1 clears bit 1 and sets bit 0; post-con randomiser replaces bits 0-1", source: "PROTOCOL.md 16 D15; asm:884-885, asm:919-920, asm:1245-1246, asm:792, asm:4900-4901, asm:4953, asm:4753, asm:4768-4769, asm:3946-3951", status: source}
+  ctrl_byte_bits:
+    - {bit: 0, name: logo_tick, rule: "set by every Timer0 interrupt; cleared only in the logo path taken when quest started, not done and quest_id != 0", source: "asm:379, asm:4074-4098", status: source}
+    - {bit: 1, name: poop_led, rule: "toggles once per main-loop pass that accounts elapsed time (about once per second) while poop >= 128 and (con started and alive, or post-con mode regardless of flags); otherwise keeps its value", source: "asm:4577-4600, asm:4633-4657", status: source}
+    - {bit: 2, name: postcon_mode, rule: "sampled once at boot from pin RC7 (pin high = post-con)", source: "asm:2476-2478", status: source}
+    - {bit: 3, name: egg_direction, rule: "written only while the egg flag is set; keeps its last value after", source: "asm:4020-4047", status: source}
+    - {note: "a normal dump shows ctrl 0x01, plus 0x08 with the egg direction bit, plus 0x02 while the poop LED is lit; real dumps show 01 or 09", source: "PROTOCOL.md 7.3", status: measured, evidence: "hw/runs/2026-12-17_founder_wake.log (ctrl 0x01)"}
+  status_byte_of_sent_frames:
+    rule: rebuilt for every frame the badge sends, at the moment the byte is loaded
+    pseudo_code: |
+      def tx_status():
+          s = 0
+          if flags.con_started: s |= 0x01
+          if flags.pink_eye and not flags.cured: s |= 0x02
+          return s                       # bits 2-7 always 0
+    source: "PROTOCOL.md 3.5; asm:1816-1834"
+    status: source
+  lfsr:
+    width_bits: 32
+    bytes: "LFSR_3:LFSR_2:LFSR_1:LFSR_0, LFSR_0 least significant"
+    seed: "LFSR_0 = idL | 0x10; LFSR_1 = idH; LFSR_2 = idL; LFSR_3 = idH"
+    pseudo_code: |
+      def lfsr_clock(state, n):
+          for _ in range(n):
+              fb = (state ^ (state >> 2) ^ (state >> 6) ^ (state >> 7)) & 1
+              state = (state >> 1) | (fb << 31)
+          return state                     # caller reads LFSR_0 = state & 0xff
+    example: {own_id: "0x0123", seed: "0x01230133", after_8: "0x79012301", after_16: "0x0b790123"}
+    clocked_by:
+      - {by: every main-loop pass, clocks: 8}
+      - {by: "LED sparkle, display sequence pick, post-con randomiser", clocks: 8 per call, source: "asm:4511-4540, asm:6976, asm:3865-3949"}
+      - {by: "dump, at data index 132", clocks: 16, source: "asm:1963"}
+      - {by: accepted spend, clocks: "8 then 8", source: "asm:5785, asm:5798"}
+    equivalences:
+      - "8 clocks shift the register down one byte: LFSR_0 after 16 clocks = LFSR_2 before them (example: seed 0x01230133 gives once high 0x23)"
+      - "the two spend-confirm bytes are LFSR_1 and LFSR_2 at interrupt entry (each + 1 if equal to the matching once byte; content of the type 04 is in frames.yaml)"
+    note: >-
+      Main loop and interrupts clock the same LFSR without locking; a once is not a fixed function of id and event
+      count (PROTOCOL.md 16 D11).
+    shared_counter_defect: >-
+      The clock loop counter LFSR_count and the feedback scratch byte g_temp are shared between the main-loop and
+      interrupt callers. An interrupt-side call (dump byte 132, accepted spend) that lands inside a main-loop call
+      runs its own loop to LFSR_count = 0; the main-loop loop then decrements 0 to 0xff and clocks 255 more times
+      (PROTOCOL.md 16 D11; asm:3625-3626, asm:3635-3636, asm:3662-3663). unverified_on_hardware true.
+    source: "PROTOCOL.md 10.5; asm:3624-3665, asm:2155-2180, asm:4422-4423, asm:1963, asm:5785, asm:5798"
+    status: source
+  once_lifecycle:
+    - {event: power-up, once: "0x0000", source: "asm:2094-2105", status: source}
+    - {event: each dump actually sent, once: "high = LFSR_0 after 16 clocks when data index 132 is loaded; low = LFSR_1 when data index 133 is loaded (one byte time later)", source: "asm:1955-1990", status: measured, evidence: "HARDWARE.md 4 (once changes on every dump)"}
+    - {event: accepted type 03, once: "high = 0x00; low = previous low XOR 0xff", source: "asm:5746-5748", status: measured, evidence: "HARDWARE.md 4; hw/runs/2026-12-17_once_after_spend.log"}
+    - {event: rejected type 03, once: unchanged, source: "asm:6150-6155", status: source}
+    - {event: reset frame, once: unchanged, source: "asm:776-801", status: source}
+    - {event: "dump request ignored (tx in progress or post-con abort)", once: unchanged, source: "asm:956-957, asm:1736-1738", status: source}
+    - {rule: "these are the only writers of onceH:onceL", source: "PROTOCOL.md 10.4; asm:1968, asm:1985, asm:5747, asm:5748", status: source}
+    - {rule: "a type 03 must carry the once of the most recent dump; or 0x0000 if no dump was sent since power-up; or 00:~L after an accepted spend whose once low byte was L", source: "PROTOCOL.md 10.4", status: measured, evidence: "HARDWARE.md 4 (once after an accepted spend is 00:~L; a second spend with it is accepted)"}
+    - {rule: "repeated accepted spends without a dump alternate the once 00:~L, 00:L, 00:~L, ...; from boot without dumps 0x0000, 0x00ff, 0x0000, ...; an immediate replay of an accepted type 03 is refused (low byte changed)", source: "PROTOCOL.md 10.4; asm:5746-5748", status: source}
+    - {rule: "the badge keeps no list of used onces; a dump requested by anyone between the server's dump and its type 03 changes the once and makes the type 03 fail", source: "PROTOCOL.md 10.4, 16 D6", status: source}
+
+dump:
+  type: "0x02"
+  total_bytes: 145
+  data_bytes: 134
+  source: "PROTOCOL.md 8, 5.2; asm:948-970, asm:1742-2043; srv:906-939"
+  status: measured
+  evidence: "every layout offset decodes real dumps: worked_example (capture) and the badge 0x01b5 dumps in hw/runs/2026-12-17_founder_wake.log (valid checksum, own id, flags, sick_from, mode, ctrl, once)"
+  sent_when: "a type 01 (data length 0, no target) from sender exactly 0x02ff was received and no transmission was in progress (TX1IE clear); not in post-con mode (armed, then aborted)"
+  states: [pre-con, dead, asleep, awake]
+  reply_delay:
+    rule: "the pre-reply busy loop (tx_delay_flag) runs before the first byte"
+    measured: "median 28.7 ms, range 12.6 to 29.2 ms, from the end of the request on air to the first reply byte; dump air time median 483.3 ms (145 x 3.333 ms, no gaps)"
+    source: "PROTOCOL.md 2.3; asm:966, asm:1746-1757; HARDWARE.md 3; hw/runs/2026-12-17_172603_timing_summary.txt"
+    status: measured
+  layout:
+    - {frame_offset: 0, size: 6, field: header, value: "536d6173683f", source: "asm:1742-1809"}
+    - {frame_offset: 6, server_index: 0, size: 1, field: status, value: "tx_status() at load time", source: "asm:1810-1835"}
+    - {frame_offset: 7, server_index: 1, size: 1, field: type, value: "02", source: "asm:1836-1847"}
+    - {frame_offset: 8, server_index: 2, size: 2, field: own_id, value: "idH idL", source: "asm:1848-1868"}
+    - {frame_offset: 10, data_index: 0, server_index: 4, size: 1, field: flags, value: "wire = stored XOR 0xff", source: "asm:1991-2005; srv:910"}
+    - {frame_offset: 11, data_index: 1, server_index: 5, size: 2, field: spent, source: "srv:911"}
+    - {frame_offset: 13, data_index: 3, server_index: 7, size: 2, field: sick_from, source: "srv:912"}
+    - {frame_offset: 15, data_index: 5, server_index: 9, size: 2, field: egg_from, source: "srv:913"}
+    - {frame_offset: 17, data_index: 7, server_index: 11, size: 3, field: clicks, source: "srv:914"}
+    - {frame_offset: 20, data_index: 10, server_index: 14, size: 3, field: sleep_time, unit: s, source: "srv:915"}
+    - {frame_offset: 23, data_index: 13, server_index: 17, size: 3, field: active_time, unit: s, source: "srv:916"}
+    - {frame_offset: 26, data_index: 16, server_index: 20, size: 3, field: hyper_time, unit: s, source: "srv:917"}
+    - {frame_offset: 29, data_index: 19, server_index: 23, size: 3, field: prego_time, unit: s, source: "srv:918"}
+    - {frame_offset: 32, data_index: 22, server_index: 26, size: 2, field: died, source: "srv:919"}
+    - {frame_offset: 34, data_index: 24, server_index: 28, size: 2, field: ate, source: "srv:920"}
+    - {frame_offset: 36, data_index: 26, server_index: 30, size: 2, field: pooped, source: "srv:921"}
+    - {frame_offset: 38, data_index: 28, server_index: 32, size: 2, field: knocked_up, source: "srv:922"}
+    - {frame_offset: 40, data_index: 30, server_index: 34, size: 2, field: quest_id, source: "srv:923"}
+    - {frame_offset: 42, data_index: 32, server_index: 36, size: 96, field: seen_bitmap, value: "id n at frame offset 42 + (n >> 3), bit n AND 7; 1 = seen", source: "srv:924-934"}
+    - {frame_offset: 138, data_index: 128, server_index: 132, size: 1, field: food, value: "food_cnt, raw (not complemented)", source: "asm:1891-1906; srv:936"}
+    - {frame_offset: 139, data_index: 129, server_index: 133, size: 1, field: poop, value: "poo_cnt, raw", source: "asm:1907-1922; srv:937"}
+    - {frame_offset: 140, data_index: 130, server_index: 134, size: 1, field: mode_byte, value: "badge_status, raw", source: "asm:1923-1938; srv:938"}
+    - {frame_offset: 141, data_index: 131, server_index: 135, size: 1, field: ctrl_byte, value: "badge_ctrl, raw", source: "asm:1939-1954; srv:938"}
+    - {frame_offset: 142, data_index: 132, server_index: 136, size: 1, field: once_high, value: "LFSR_0 after 16 clocks; stored as the new once high", source: "asm:1955-1972; srv:939"}
+    - {frame_offset: 143, data_index: 133, server_index: 137, size: 1, field: once_low, value: "LFSR_1 one transmit interrupt later; stored as the new once low", source: "asm:1973-1990; srv:939"}
+    - {frame_offset: 144, size: 1, field: checksum, value: "makes the sum of all 145 bytes 0 mod 256", source: "asm:2036-2043"}
+  server_names: {"130-131": "state (mode_byte << 8 | ctrl_byte)", "132-133": "once (big-endian)"}
+  generation_pseudo_code: |
+    def build_dump():
+        # Each byte is read from RAM when it is loaded for transmission (about 3.33 ms apart):
+        # not a snapshot; the receive interrupt can change RAM between bytes.
+        out = bytes.fromhex("536d6173683f") + bytes([tx_status(), 0x02, own_id >> 8, own_id & 0xff])
+        out += bytes(b ^ 0xff for b in stored_store[0:128])      # == wire_store[0:128]
+        out += bytes([food, poop, mode_byte, ctrl_byte])
+        lfsr = lfsr_clock(lfsr, 16); once_hi = lfsr & 0xff         # data index 132
+        # (main-loop LFSR clocks may happen here)
+        once_lo = (lfsr >> 8) & 0xff                               # data index 133
+        once = (once_hi << 8) | once_lo
+        out += bytes([once_hi, once_lo])
+        out += bytes([(-sum(out)) & 0xff])
+        return out
+  properties:
+    - {rule: "every completed dump changes the once", source: "PROTOCOL.md 8; asm:1955-1990", status: measured, evidence: "HARDWARE.md 4"}
+    - {rule: "a dump from an awake badge always has the bit of 0x02ff set (frame offset 137, bit 7) because the request set it in the seen-bit step; from a pre-con, dead or asleep badge only if set earlier", source: "PROTOCOL.md 8; asm:1310-1434", status: source}
+    - {rule: "the dump shows the effects of the request frame itself (steps con start through sender-class), because type 01 only arms the transmitter", source: "PROTOCOL.md 5.2, 6 note 8", status: source}
+    - {rule: "after any boot the own bit is set", source: "asm:2181-2215", status: measured, evidence: "HARDWARE.md 4 (own bit clear after reset until next power-up)"}
+    - {rule: "answered in every mode (pre-con, dead, asleep, awake)", source: "HARDWARE.md 4", status: measured, evidence: "hw/runs/2026-12-17_171256_perltool_tigard.log, 2026-12-17_171826_perltool_c9.log"}
+    - {rule: "not every request is answered; some get no reply at all; a requester must retry", source: "HARDWARE.md 4", status: measured, evidence: "hw/runs/2026-12-17_171826_perltool_c9.log, 2026-12-17_172603_timing.log"}
+    - {rule: "in post-con mode no dump is sent and the once is unchanged", source: "PROTOCOL.md 7.9; asm:1736-1738", status: source}
+  vectors_cross_check:
+    file: vectors/protocol_vectors.json
+    key: dump_layout
+    entries_as_data_index_size: "flags 0 1; spent 1 2; sick_from 3 2; egg_from 5 2; clicks 7 3; sleep_time 10 3; active_time 13 3; hyper_time 16 3; prego_time 19 3; died 22 2; ate 24 2; pooped 26 2; knocked_up 28 2; quest_id 30 2; bitmap 32 96; food 128 1; poop 129 1; state 130 2; once 132 2"
+    result: identical to layout above (state = mode_byte, ctrl_byte as one big-endian 16-bit value)
+    other_keys: ["dumps (generated dumps with decoded fields, seen_count, server_credits, frame)"]
+  worked_example:
+    source: "PROTOCOL.md 8; capture badge_notes.txt:183-189 (record C029)"
+    status: measured
+    note: captured on real hardware in 2022 by others; checksum valid
+    frame: "536d6173683f0102020d07004b013b02ff0001600009ec00152800279f000b2600020026000a000700000004c0d20440300118000000000000000000020000022002000042220000000109010400000c81080201030081024216032e44000001c01a0004000000000000012000083a00000004b5080000000008012b00001a00000002000000000000c0cc1302097b9da5"
+    decoded:
+      status: "0x01 (con started)"
+      own_id: "0x020d"
+      flags: "0x07 (con started, pink eye, cured)"
+      spent: 75
+      sick_from: "0x013b"
+      egg_from: "0x02ff (egg cleared by the vendo)"
+      clicks: 352
+      sleep_time: 2540
+      active_time: 5416
+      hyper_time: 10143
+      prego_time: 2854
+      died: 2
+      ate: 38
+      pooped: 10
+      knocked_up: 7
+      quest_id: "0x0000"
+      popcount: 85
+      bit_0x02ff: 1
+      food: 204
+      poop: 19
+      mode_byte: "0x02 (mode 2 active)"
+      ctrl_byte: "0x09 (bits 0 and 3)"
+      once: "0x7b9d"
+      server_credits: 10
+
+states:
+  definitions:
+    - {state: pre-con, condition: con_started flag clear}
+    - {state: dead, condition: dead flag set}
+    - {state: asleep, condition: "con started, alive, mode 1"}
+    - {state: awake, condition: "con started, alive, mode 2 (active) or mode 3 (hyper)"}
+    - {note: "mode 0 is the mode of a dead badge and of a badge that booted pre-con"}
+  source: "PROTOCOL.md 7.4; asm:210, asm:2244-2253"
+  status: source
+  transitions:
+    - {from: any, event: power-up, to: "asleep (mode 1) if con started and alive; otherwise mode 0", details: boot, source: "asm:2244-2253", status: source}
+    - from: pre-con
+      event: any accepted frame (in-range sender, any type) with status bit 0 set
+      to: "con started; mode byte = 0x02; mode timer = 0; food = 255; poop = 0; poop remainder = 0; flash save flagged"
+      note: "does not test the dead flag or the frame type"
+      source: "PROTOCOL.md 6 step 5; asm:906-934"
+      status: measured
+      evidence: "HARDWARE.md 4 (con-start ping from 0x02fe after reset: con started, badge asleep)"
+    - {from: "mode 2 with mode timer 0", event: next main-loop pass, to: "asleep (mode 1); flash save flagged", note: "this is how con start and revival end: awake for one frame only", source: "asm:4741-4746, asm:4762-4771", status: measured, evidence: "HARDWARE.md 4 (con start then asleep; founder ping revives for one frame)"}
+    - {from: "asleep or awake (con started, alive)", event: button press, to: "mode 3 (hyper); mode timer = 300", also: "clicks + 1; ping (type 00) sent if no transmission in progress", source: "asm:4944-4993, asm:169", status: measured, evidence: "HARDWARE.md 4 (button press: mode hyper, clicks + 1)"}
+    - {from: mode 3, event: mode timer reaches 0, to: "mode 2; mode timer = 600", source: "asm:4747-4757, asm:170", status: measured, evidence: "HARDWARE.md 5a (hyper -> active on schedule, hw/runs/2026-12-17_180432_perltool_c9.log)"}
+    - {from: mode 2, event: mode timer reaches 0, to: "asleep (mode 1); flash save flagged", source: "asm:4762-4771", status: source}
+    - {from: "awake, own id < 0x0240", event: game tick whose food subtraction borrows, to: "dead; mode 0; food 0; died + 1; flash save flagged", source: "PROTOCOL.md 7.5; asm:4868-4912", status: measured, evidence: "HARDWARE.md 4a; hw/runs/2026-12-17_174840_quest.log"}
+    - from: dead
+      event: "accepted frame from the Hyr0n id (if set), from 0x0240-0x027f, or from 0x02e0-0x02fe"
+      to: "dead flag clear; mode byte = 0x02; mode timer = 0; food 255; poop 0; poop remainder 0; flash save flagged (then asleep at the next main-loop pass)"
+      note: "revival does not require the con to be started; a founder sender also records the quest token first if quest started and not done"
+      source: "PROTOCOL.md 6 steps 4 and 7; asm:865-900, asm:1141-1261"
+      status: measured
+      evidence: "HARDWARE.md 4a (founder 0x0240 ping while dead: quest_id recorded, revived food 255 poop 0 asleep)"
+    - {from: any, event: reset frame, to: "pre-con, alive, mode 0, food 0, poop 0", details: factory_reset, source: "asm:776-795", status: measured, evidence: "HARDWARE.md 4 (factory reset)"}
+  rules:
+    - {rule: "Con start and revival leave the badge awake for one frame only: they set mode 2 with timer 0, and the next main-loop pass moves it to asleep. Whether a second frame can arrive before that pass is not measured; a capture after reset + one con-start frame shows mode 1 and exactly one seen id.", source: "PROTOCOL.md 7.4 rule 1; asm:919; capture zapp_reset_state.txt:12-156", status: measured, evidence: "HARDWARE.md 4 (con-start and founder pings: then asleep)"}
+    - {rule: "The button is the only lasting wake source; nothing else writes mode 3 or a non-zero mode timer. After a press the badge is awake 300 s (hyper) + 600 s (active) unless pressed again.", source: "PROTOCOL.md 7.4 rule 2; asm:4753-4757, asm:4953-4957", status: measured, evidence: "HARDWARE.md 4 and 6 (a sleeping badge logs no pings; farm only after a button press)"}
+    - {rule: "The button changes state only when con started and alive. Pre-con it only starts a display animation. Dead: nothing.", source: "PROTOCOL.md 7.4 rule 3; asm:4721-4734, asm:5010-5039", status: source}
+    - {rule: "Pre-con the main loop does not run the mode-timer transition; a badge revived while pre-con keeps mode 2, but gate 1 (con not started or dead) still stops the seen-bit, infection and sender-class steps.", source: "PROTOCOL.md 7.4 rule 5; asm:4726-4729, asm:1268-1281", status: source}
+    - {rule: "Pre-con and dead together occur only via the post-con randomiser or a modified flash image; then gate 1 stops on either flag and the main loop takes the pre-con branch first.", source: "PROTOCOL.md 7.4 rule 5; asm:3909-3914", status: source}
+  gates_on_received_frames:
+    note: >-
+      The receive steps that read or write badge state, in order (full per-frame order is PROTOCOL.md 6). Every
+      frame here has passed the parser (header, known type, sender != own id, checksum).
+    steps:
+      - {step: 1, what: reset frame check, runs_in: all states, effect: factory_reset, source: "asm:742-800"}
+      - {step: 2, what: range check, effect: "stop if sender idH >= 3", source: "asm:805-811"}
+      - {step: 3, what: "type 05 Hyr0n set", runs_in: all states, effect: "hyron_id = data, hyron_set = 1", source: "asm:816-829"}
+      - {step: 4, what: Hyr0n match, runs_in: all states, effect: "if hyron_set and sender == hyron_id: animation 13; if dead: revive", source: "asm:833-902"}
+      - {step: 5, what: con start, runs_in: all states, effect: "if status bit 0 and not con_started: con start (transitions)", source: "asm:906-934"}
+      - {step: 6, what: "vendo-only handlers (sender 0x02ff): types 01, 03, 06, 09, 0a, 0b", runs_in: all states, effect: "PROTOCOL.md 5 and flags table", source: "asm:937-1135"}
+      - {step: 7, what: dead-badge revival, runs_in: dead, effect: "founder 0x0240-0x027f: quest token if quest started and not done, then revive; 0x02e0-0x02fe: revive", source: "asm:1141-1264"}
+      - {step: 8, what: gate 1, effect: "stop if con not started or dead", source: "asm:1268-1281"}
+      - {step: 9, what: "type 0c mine", runs_in: "asleep, awake", effect: display animation only, source: "asm:1283-1308"}
+      - {step: 10, what: gate 2, effect: "stop if mode == 1 (asleep)", source: "asm:1310-1321", status: measured, evidence: "HARDWARE.md 4 (767-ping farm logged 0 ids asleep)"}
+      - {step: 11, what: seen bit, runs_in: awake, effect: seen_bitmap_and_count.on_new_sender, source: "asm:1327-1435"}
+      - {step: 12, what: infection, runs_in: awake, effect: "if status bit 1 and not pink_eye: pink_eye = 1, sick_from = sender, flash save", source: "asm:1437-1461"}
+      - {step: 13, what: sender-class effect, runs_in: awake, effect: sender_class_effects, source: "asm:1463-1711"}
+    order_consequences:
+      - "steps 4, 5 and 7 set mode 2 before gate 2, so the frame that starts the con or revives the badge also passes gate 2 (seen bit set, class effect applied if the con is started)"
+      - "a type 03 (step 6) is checked against count as it was before this frame's seen-bit step"
+      - "step 11 has no type filter: any accepted type from any in-range sender sets the bit"
+      - "steps 3 and 4 run on the same frame: a type 05 whose data equals its own sender id sets the Hyr0n id and matches at once, so any in-range sender can revive a dead badge with one type 05 frame (example 536d6173683f000500050005b6)"
+      - "a dead badge that is pre-con is impossible in normal play (see rules); a dead, con-started badge revived by step 4 or 7 is awake for this frame only"
+    receive_pseudo_code: |
+      # Called once per frame that passed the parser (header, type in {00 01 03 05 06 07 09 0a 0b 0c de} with its
+      # data length, sender != own id, checksum). st = status byte, t = type, sid = sender id, data = data bytes in
+      # wire order. All fields wire polarity. revive() = clear dead; mode_byte = 0x02; mode_timer = 0; food = 255;
+      # poop = 0; poop_remainder = 0; flash_save = True.
+      def on_frame(st, t, sid, data):
+          # 1 reset
+          if t == 0xde and sid == 0xadbe and data == bytes.fromhex("ef29d6a2"):
+              on_reset_frame()                       # factory_reset.pseudo_code
+          # 2 range check
+          if (sid >> 8) >= 3: return
+          # 3, 4 Hyr0n
+          if t == 0x05: hyron_id = (data[0] << 8) | data[1]; hyron_set = True
+          if hyron_set and sid == hyron_id:
+              start_animation(13)
+              if flags.dead: revive()
+          # 5 con start (dead flag not tested)
+          if st & 0x01 and not flags.con_started:
+              flags.con_started = True
+              mode_byte = 0x02; mode_timer = 0; food = 255; poop = 0; poop_remainder = 0; flash_save = True
+          # 6 vendo-only handlers, every state
+          if sid == 0x02ff:
+              tgt = (data[0] << 8) | data[1] if len(data) >= 2 else None
+              if t == 0x01 and not tx_in_progress: arm(0x02, delay=True)          # dump, built when sent
+              if t == 0x03: spend(data)                                            # credits.badge_view
+              if t == 0x06 and tgt == own_id and not flags.quest_started:
+                  flags.quest_started = True; flash_save = True
+              if t == 0x09 and ((data[2] << 8) | data[3]) == egg_from and tgt == own_id and flags.egg:
+                  flags.egg = False; egg_from = 0x02ff; flash_save = True
+              if t == 0x0a and tgt == own_id:
+                  if flags.uber: hang_forever()          # D1: interrupt never returns; power-off only
+                  flags.uber = True; flash_save = True
+              if t == 0x0b and tgt == own_id and (quest_id >> 8) == 0x02 and (quest_id & 0xff) != 0 \
+                      and not flags.quest_done:
+                  flags.quest_done = True; flash_save = True
+          # 7 dead-badge revival
+          if flags.dead:
+              if 0x0240 <= sid <= 0x027f:
+                  if flags.quest_started and not flags.quest_done:
+                      quest_id = sid; flash_save = True
+                  revive()
+              elif 0x02e0 <= sid <= 0x02fe:
+                  revive()
+          # 8 gate 1
+          if not flags.con_started or flags.dead: return
+          # 9 mine
+          if t == 0x0c: start_animation(0x0c)
+          # 10 gate 2
+          if (mode_byte & 0x03) == 1: return
+          # 11 seen bit (seen_bitmap_and_count.on_new_sender_pseudo_code)
+          on_new_sender(sid)
+          # 12 infection
+          if st & 0x02 and not flags.pink_eye:
+              flags.pink_eye = True; sick_from = sid; flash_save = True
+          # 13 sender class (sender_class_effects)
+          sender_class_effect(st, t, sid, data)
+    receive_pseudo_code_check: "an implementation of this pseudo-code with the counter, dump and spend rules of this file reproduces all 31 steps of vectors/protocol_vectors.json badge_scenarios (state after each step and every transmitted frame byte for byte)"
+    source: "PROTOCOL.md 6, 5.1-5.14; asm:742-1711"
+    status: source
+  sender_class_effects:
+    source: "PROTOCOL.md 6 step 13, 4; asm:1463-1711"
+    status: source
+    classes:
+      - {range: ["0x0000", "0x01ff"], name: standard, effect: none, flash_save: false, status: source}
+      - {range: ["0x0200", "0x023f"], name: speaker, effect: "if egg clear: egg = 1, egg_from = sender, knocked_up + 1", flash_save: true, status: measured, evidence: "HARDWARE.md 4 (0x0200, 0x023f while awake; not taken while asleep)"}
+      - {range: ["0x0240", "0x027f"], name: founder, effect: none (awake), flash_save: false, status: source}
+      - {range: ["0x0280", "0x029f"], name: vendor, effect: "food = 255 - poop; animation 0x0c; ate + 1", flash_save: false, status: measured, evidence: "HARDWARE.md 4 (vendor ping: food = 255 - poop)"}
+      - {range: ["0x02a0", "0x02bf"], name: outhouse, effect: "poop = 0; poop remainder = 0; pooped + 1", flash_save: false, status: measured, evidence: "HARDWARE.md 4 (outhouse: poop -> 0, pooped + 1)"}
+      - {range: ["0x02c0", "0x02df"], name: snake_oil, effect: "if pink_eye and not cured: cured = 1", flash_save: true, status: measured, evidence: "HARDWARE.md 4 (snake-oil ids during a farm: cured flag set)"}
+      - {range: ["0x02e0", "0x02ff"], name: "necrollamacon / start button / vendo", effect: "type 07 food request handled (any sender in this range, defect D2); otherwise none", flash_save: false, status: measured, evidence: "HARDWARE.md 4 (food request while awake: type 08, food minus amount; while asleep: no reply)"}
+    pseudo_code: |
+      def sender_class_effect(st, t, sid, data):          # step 13; awake only
+          if 0x0200 <= sid <= 0x023f:                      # speaker
+              if not flags.egg:
+                  flags.egg = True; egg_from = sid
+                  knocked_up = counter_add(knocked_up, 1, 2); flash_save = True
+          elif 0x0240 <= sid <= 0x027f:                    # founder
+              pass
+          elif 0x0280 <= sid <= 0x029f:                    # vendor
+              food = 255 - poop; start_animation(0x0c); ate = counter_add(ate, 1, 2)
+          elif 0x02a0 <= sid <= 0x02bf:                    # outhouse
+              poop = 0; poop_remainder = 0; pooped = counter_add(pooped, 1, 2)
+          elif 0x02c0 <= sid <= 0x02df:                    # snake oil
+              if flags.pink_eye and not flags.cured:
+                  flags.cured = True; flash_save = True
+          elif 0x02e0 <= sid <= 0x02ff and t == 0x07:      # food request; data = tH tL amount
+              target = (data[0] << 8) | data[1]; amount = data[2]
+              if food < 81: return                         # checks in this order
+              if amount >= food - 81: return
+              if target != own_id: return
+              if tx_in_progress: return                    # no food change, no reply
+              food = food - amount                         # food stays >= 82
+              arm(0x08, delay=True)                        # data byte = rx buffer index 0 at send time (frames.yaml)
+    food_request_source: "PROTOCOL.md 5.8, 16 D2; asm:1534-1604"
+    food_request_status: measured
+    food_request_evidence: "HARDWARE.md 4 (244 -> 116 -> 100, type 08 replies; asleep: no reply), 4a (amount 167 at food 249 -> 82)"
+
+timers:
+  second:
+    definition: "4 Timer0 interrupts; Timer0 = 31 kHz oscillator / 32, period 0xf2: about 0.251 s per interrupt, about 1.003 s per second"
+    source: "PROTOCOL.md 7.4 rule 4; asm:381-387, asm:2329-2336"
+    status: source
+    unverified_on_hardware: true
+  per_interrupt_pseudo_code: |
+    # every Timer0 interrupt (about 0.25 s), in every state
+    ctrl_byte |= 0x01
+    time_phase -= 1
+    if time_phase == 0:
+        time_phase = 4
+        time_passed += 1                  # consumed by the main loop (time_counters)
+        if game_tick != 0: game_tick -= 1
+        if mode_timer != 0: mode_timer -= 1
+  source: "asm:370-412"
+  status: source
+  notes:
+    - "mode_timer and game_tick count down in every state, including asleep, dead and pre-con; game_tick is therefore usually 0 when a sleeping badge is woken"
+    - "game tick measured at about 43 s per tick (source constant 45 s)"
+  measured:
+    - {observation: "one game tick per about 43 s", source: "HARDWARE.md 4a; hw/runs/2026-12-17_174840_quest.log", status: measured}
+
+main_loop_pass:
+  order:
+    - {n: 1, work: "flash save if flash_save flag set and not post-con (post-con: run the randomiser check instead)", source: "asm:2637-2650"}
+    - {n: 2, work: "display and LED work, including 8 LFSR clocks", source: "asm:3958-4575, asm:4422-4423"}
+    - {n: 3, work: "time counters, if time_passed != 0", source: "asm:4577-4717", ref: time_counters}
+    - {n: 4, work: "if con not started: button debounce/animation only, end pass. Else if dead: end pass", source: "asm:4726-4734, asm:5010-5039"}
+    - {n: 5, work: mode-timer transition, source: "asm:4740-4776", ref: mode_timer_transition}
+    - {n: 6, work: game tick, source: "asm:4778-4931", ref: game_tick}
+    - {n: 7, work: button, source: "asm:4933-4993", ref: button}
+  post_con_variation: "step 1 is replaced by the randomiser (post_con_mode); a pass with time_passed != 0 ends after the warning LEDs, before step 4"
+  source: "PROTOCOL.md 7.4; asm:2630-2650, asm:4584-4586, asm:4663-4665"
+  status: source
+  mode_timer_transition:
+    pseudo_code: |
+      # step 5; con started and alive only
+      if mode_timer == 0:
+          if mode == 3:
+              mode = 2; mode_timer = 600
+          elif mode == 2:
+              mode = 1; flash_save = True
+    source: "asm:4740-4776"
+    status: source
+
+game_tick:
+  runs_when: con started and alive (main-loop step 6)
+  tick_condition: "game_tick == 0 and mode != 1"
+  sick: "pink_eye and not cured"
+  rates:
+    - {mode: 3, not_sick: 4, sick: 6}
+    - {mode: "other (0 or 2)", not_sick: 1, sick: 2}
+  pseudo_code: |
+    def game_tick_step():                       # main-loop step 6, after the mode-timer transition
+        if game_tick != 0 or mode == 1:
+            return
+        game_tick = 45
+        sick = flags.pink_eye and not flags.cured
+        if mode == 3: rate = 6 if sick else 4
+        else:         rate = 2 if sick else 1
+        if food >= rate:                        # no borrow (food reaching exactly 0 is alive)
+            food -= rate
+            poop_remainder += rate
+        else:                                   # borrow
+            food = (food - rate) & 0xff         # wraps
+            if not undead:                      # own id < 0x0240
+                food = 0
+                flags.dead = True
+                mode = 0                        # bits 0-1 of mode byte cleared
+                died = counter_add(died, 1, 2)
+                flash_save = True
+                # death animation; heart, stomach, poop LEDs off
+            # undead: no death, food keeps the wrapped value, poop_remainder NOT increased this tick
+        while poop_remainder >= 3:
+            poop_remainder -= 3
+            poop = min(poop + 1, 255)
+  ordering:
+    - "mode 2 set by con start or revival is turned into mode 1 by the mode-timer step in the same pass, before the tick test, so it does not tick"
+    - "a button press sets mode 3 in step 7; the first tick is on the next pass, at the hyper rate"
+    - "when the 3 -> 2 transition and a tick fall in the same pass, the active rate applies"
+  consequences:
+    - "a sleeping badge does not tick and cannot starve; the only way to die is starvation while awake"
+    - "undead ids (own id >= 0x0240: founder, vendor, outhouse, snake oil, necrollamacon, start button, vendo) never die"
+  other_writers_of_food_and_poop:
+    - {writer: "con start, revival", food: 255, poop: 0}
+    - {writer: vendor-class sender (awake), food: "255 - poop"}
+    - {writer: outhouse-class sender (awake), poop: 0}
+    - {writer: "type 07 accepted (awake)", food: "food - amount"}
+    - {writer: reset frame, food: 0, poop: 0}
+    - {writer: power-up, food: 255, poop: 0}
+    - {writer: post-con randomiser, food: "0xff or 0", poop: "0xff or 0"}
+  source: "PROTOCOL.md 7.5; asm:171-180, asm:4778-4931, asm:792-795, asm:888-892, asm:923-927, asm:1249-1253, asm:1586, asm:1645-1647, asm:1678-1679, asm:2130-2134"
+  status: measured
+  evidence: "HARDWARE.md 4a: sick + hyper food -6 per tick, poop +2 per tick, 82 -> 4 in 13 ticks, next tick borrows: dead flag, mode 0, food 0, died + 1 (hw/runs/2026-12-17_174840_quest.log)"
+
+time_counters:
+  pseudo_code: |
+    # main-loop step 3
+    if time_passed == 0: return
+    elapsed = time_passed; time_passed = 0
+    if postcon_mode:
+        warning_leds(); end_pass()                    # no counters, no transitions this pass
+    if not flags.con_started: return
+    if not flags.dead:
+        warning_leds()        # mode byte bit 3 toggles if food < 81; ctrl bit 1 toggles if poop >= 128
+    if flags.egg:  prego_time  = counter_add(prego_time,  elapsed, 3)   # also while dead
+    if mode == 1:  sleep_time  = counter_add(sleep_time,  elapsed, 3)
+    if mode == 2:  active_time = counter_add(active_time, elapsed, 3)
+    if mode == 3:  hyper_time  = counter_add(hyper_time,  elapsed, 3)
+  flash_save: not flagged; values reach flash with the next save
+  source: "PROTOCOL.md 7.6; asm:4577-4717"
+  status: source
+
+flags:
+  - {flag: con_started, set_by: "con start (status bit 0 of any accepted in-range frame); post-con randomiser (RAM)", cleared_by: "reset frame; post-con randomiser (RAM)", effect: "gate 1; status bit 0 of sent frames; enables button, mode timer, game tick", source: "PROTOCOL.md 7.7; asm:906-934", status: measured, evidence: "HARDWARE.md 4"}
+  - {flag: pink_eye, set_by: "seen-bit step: (count AND 0xff) > 50 after increment, sick_from = own id; or infection step: status bit 1 from an awake-gated sender, sick_from = sender", cleared_by: reset frame, effect: "with cured clear: status bit 1 of sent frames, sick food rates. Once set, never set again (sick_from not overwritten)", source: "PROTOCOL.md 7.7; asm:1355-1391, asm:1437-1461", status: measured, evidence: "HARDWARE.md 4 (pink eye right after reset + con start, sick_from = own id)"}
+  - {flag: cured, set_by: "snake-oil-class sender while awake, if pink_eye set", cleared_by: reset frame, effect: ends the sick condition, source: "asm:1693-1709", status: measured, evidence: "HARDWARE.md 4 (wake_farm then flags 07)"}
+  - {flag: egg, set_by: "speaker-class sender while awake, if egg clear", cleared_by: "type 09 (egg_from match, target match, egg set): egg_from = 0x02ff; reset frame; post-con randomiser (RAM)", effect: "prego_time runs; vending server counts it", source: "asm:1606-1634, asm:1020-1064", status: measured, evidence: "HARDWARE.md 4 (egg set; type 09 clears, flags 0f -> 07)"}
+  - {flag: quest_started, set_by: "type 06 from 0x02ff targeting own id, in any state (dead not tested)", cleared_by: "reset frame; post-con randomiser (RAM)", effect: enables quest-token recording on revival by a founder, source: "asm:991-1011", status: measured, evidence: "HARDWARE.md 4, 4a (works asleep)"}
+  - {flag: quest_done, set_by: "type 0b from 0x02ff targeting own id, if quest_id high byte == 0x02 and quest_id low byte != 0x00 and quest_done clear (quest_started not tested)", cleared_by: "reset frame; post-con randomiser (RAM)", effect: "vending server gate for item 30", source: "asm:1102-1134", status: measured, evidence: "HARDWARE.md 4 (without token: no change), 4a (with token: set)"}
+  - {flag: uber, set_by: "type 0a from 0x02ff targeting own id, if uber clear", cleared_by: "reset frame; post-con randomiser (RAM)", effect: "LED speed only. A second type 0a while set hangs the badge until power-off (and again after power-up, since the flag is in flash)", source: "asm:1073-1093, asm:1065-1068, asm:4158-4164; PROTOCOL.md 16 D1", status: measured, evidence: "HARDWARE.md 4 (uber set once; the hanging second frame was not sent)"}
+  - {flag: dead, set_by: "game tick borrow, own id < 0x0240", cleared_by: "revival (Hyr0n match; founder 0x0240-0x027f; 0x02e0-0x02fe); reset frame", effect: "gate 1; mode 0; main loop skips button, mode timer, tick", source: "asm:4868-4912, asm:865-900, asm:1141-1261", status: measured, evidence: "HARDWARE.md 4a"}
+quest_token:
+  rule: "quest_id = sender id only when: badge dead, sender in 0x0240-0x027f, quest_started set, quest_done clear; then flash save; then revive"
+  source: "PROTOCOL.md 7.7; asm:1176-1195"
+  status: measured
+  evidence: "HARDWARE.md 4a"
+
+seen_bitmap_and_count:
+  bitmap:
+    bits: 768
+    index: "for id = (idH AND 3) << 8 | idL: byte = id >> 3, bit = id AND 7"
+    set_only_by: ["receive seen-bit step (awake only)", "own bit at boot"]
+    never_cleared_except: reset frame (whole bitmap, including own bit)
+    source: "PROTOCOL.md 7.8; asm:1328-1354, asm:1396-1431, asm:2181-2215"
+    status: source
+  own_bit:
+    rule: "set at every boot from the own id; cannot be set over IR (own-id frames are dropped by the parser); setting it does not flag a flash save; cleared by the reset frame until the next boot"
+    source: "PROTOCOL.md 7.8; asm:2181-2215, asm:690-699"
+    status: measured
+    evidence: "HARDWARE.md 4 (own seen bit clear after a reset until the next power-up; hw/runs/2026-12-17_c9tiny.log)"
+  count:
+    width_bits: 16
+    boot: popcount after the own bit is set (empty flash boots with count 1)
+    increment: "+1 (mod 65536) each time the seen-bit step finds the sender's bit not yet set"
+    never: "decremented; cleared by the reset frame; recomputed except at boot; transmitted"
+    source: "PROTOCOL.md 9.2; asm:204-205, asm:1355-1362, asm:2218-2242"
+    status: measured
+    evidence: "HARDWARE.md 4 (spend after factory reset accepted beyond the dump's credits)"
+  on_new_sender_pseudo_code: |
+    # receive step 11; con started, alive, mode != 1; sender in 0x0000-0x02ff, sender != own id; any frame type
+    if not seen(sender):
+        count = (count + 1) & 0xffff
+        if not flags.pink_eye and (count & 0xff) > 50:     # low byte only
+            flags.pink_eye = True
+            sick_from = own_id
+        set_seen(sender)
+        flash_save = True
+  pink_eye_threshold_consequences:
+    - "a badge that boots with count 1 infects itself when it records its 50th other id"
+    - "test false whenever (count AND 0xff) <= 50: e.g. 256-306, 512-562, 768-818 (PROTOCOL.md 16 D5)"
+    - "after a reset frame count is stale, so the first newly seen id infects the badge whenever ((count + 1) AND 0xff) > 50 (PROTOCOL.md 16 D3)"
+  count_vs_popcount:
+    - {situation: "since the last boot, no reset frame", count: equals popcount, popcount: equals count}
+    - {situation: "after a reset frame, before the next boot", count: "unchanged by the reset; grows with each newly seen id", popcount: "restarts from 0; own bit absent"}
+    - {situation: after the next boot, count: recomputed popcount including own bit, popcount: same}
+  source: "PROTOCOL.md 9.3"
+  status: measured
+  evidence: "HARDWARE.md 4 (after reset and a 1-credit spend the dump showed seen 1, spent 1, credits 0; a 2-credit spend was then confirmed; key D in hw/runs/2026-12-17_171826_perltool_c9.log)"
+
+boot:
+  order:
+    - {n: 1, action: "clear g_flags, RAM 0x20-0x6f and 0x120-0x16f: parser, once, Hyr0n id, count, mode byte, timers", source: "asm:2080-2105"}
+    - {n: 2, action: copy the 128 store bytes from flash to RAM, source: "asm:2107-2124"}
+    - {n: 3, action: "time_phase = 1; food = 255; poop = 0 (poop remainder already 0)", source: "asm:2127-2134"}
+    - {n: 4, action: read own id from the User ID word; seed the LFSR, source: "asm:2147-2180"}
+    - {n: 5, action: "set the own bit in the seen bitmap (no flash save)", source: "asm:2181-2215"}
+    - {n: 6, action: count = popcount of the seen bitmap, source: "asm:2218-2242"}
+    - {n: 7, action: "mode = 1 if con started and alive, else 0", source: "asm:2244-2253"}
+    - {n: 8, action: "undead = (own id >= 0x0240)", source: "asm:2259-2271"}
+    - {n: 9, action: "configure timers, UART, carrier, interrupts", source: "asm:2274-2455"}
+    - {n: 10, action: "postcon_mode = pin RC7 (ctrl byte bit 2)", source: "asm:2476-2478"}
+  pseudo_code: |
+    def boot():
+        clear_volatile()                     # once=0, hyron unset, count=0, mode_byte=0, ctrl_byte=0,
+                                             # mode_timer=0, game_tick=0, time_passed=0, poop_remainder=0,
+                                             # flash_save=0, button_debounce=0, parser state 0
+        wire_store = [b ^ 0xff for b in flash_store]
+        time_phase = 1
+        food, poop = 255, 0
+        own_id = read_user_id()
+        lfsr = seed(own_id)
+        set_seen(own_id)                     # byte = ((idH & 3) << 5) | (idL >> 3), bit = idL & 7.
+                                             # idH bits 2-7 are ignored: own id 0x0401 sets the bit of 0x0001.
+                                             # edge (D12): idH & 3 == 3 gives byte 96-127, RAM address
+                                             # 0x2300 | ((0x90 + byte) & 0xff), i.e. 0x23f0-0x23ff or 0x2300-0x230f,
+                                             # outside the bitmap; popcount below then does not include it
+        count = popcount(seen_bitmap)
+        mode = 1 if (flags.con_started and not flags.dead) else 0
+        undead = own_id >= 0x0240
+        postcon_mode = read_pin_rc7()
+  power_cycle_effects: "refills food, clears poop, zeroes the once, forgets the Hyr0n id, puts a live con-started badge to sleep, makes count equal the popcount, restores the own bit; keeps every store field that had reached flash"
+  source: "PROTOCOL.md 7.10; asm:2059-2478"
+  status: source
+
+factory_reset:
+  frame: "536d6173683f00deadbeef29d6a2ec"
+  match_exact: {type: "0xde", id_field: "0xadbe", data_wire_order: "ef29d6a2"}
+  status_byte: "ignored: the frame is dropped by the range check right after the wipe, so status bit 0 does not start the con (536d6173683f01deadbeef29d6a2eb resets but does not start the con)"
+  states: all (pre-con, dead, asleep, awake)
+  target_check: none (every badge in view)
+  effects:
+    - "all 128 store bytes in RAM = stored 0xff (wire 0x00): flags 0, spent 0, every id field and counter 0, seen bitmap empty including own bit"
+    - "flash save flagged"
+    - "mode byte = 0x00 (whole byte); food = 0; poop = 0; poop remainder = 0"
+  unchanged: [count, once, Hyr0n id and flag, LFSR, mode timer, game_tick, ctrl byte, undead flag, own id, key]
+  resulting_state: "pre-con, alive, mode 0"
+  other_de_frames:
+    - "type 0xde, id 0xadbe, other data: wipes nothing, dropped by the range check"
+    - "type 0xde with an in-range sender id: wipes nothing; processed as an ordinary frame with 4 data bytes"
+  pseudo_code: |
+    def on_reset_frame():
+        wire_store = [0x00] * 128
+        flash_save = True
+        mode_byte = 0; food = 0; poop = 0; poop_remainder = 0
+        # count, once, hyron, lfsr, mode_timer, game_tick, ctrl_byte untouched
+        # frame then dropped (id 0xadbe fails the range check)
+  source: "PROTOCOL.md 5.14, 16 D3, D4; asm:742-811, asm:776-795"
+  status: measured
+  evidence: "HARDWARE.md 4: flags, spent, seen bitmap, mode, food, poop all zero; own bit clear until next power-up; count survives (spend beyond credits, pink eye on next new id)"
+  measured_after_effects:
+    - {observation: "the first dump request after the reset (t 1797549621.543, 1.3 s after it, clean echo) was answered: the dump arrived with its first byte 53 heard as 02; with 53 restored the checksum holds and the dump shows the wiped state (flags 00, spent 0, bitmap empty, food 0, poop 0, mode byte 00, ctrl 01, died 0)", source: "HARDWARE.md 4; hw/runs/2026-12-17_171826_perltool_c9.log t 1797549621.543; vectors/hardware.json examples.factory_reset", status: measured}
+    - {observation: "con-start ping from 0x02fe after reset: con started, badge asleep", source: "HARDWARE.md 4", status: measured}
+    - {observation: "in founder_wake the dumps between the reset (t 1797549690.593) and the founder ping show flags 80 (dead), died 1, food 0, poop 0, mode byte 00: the badge was dead before the ping (open question Q4). The founder 0x0240 ping (t 1797549705.943) then revived it and started the con: flags 03, sick_from = own id, died 1, food 255, 0x0240 seen, mode byte 01 (asleep)", source: "HARDWARE.md 4; hw/runs/2026-12-17_founder_wake.log (requests t 1797549701.624, 1797549704.245 before the ping; 1797549706.422, 1797549709.046, 1797549711.665 after)", status: measured}
+    - {observation: "pink eye set at once after reset + con start, sick_from = own id", source: "HARDWARE.md 4", status: measured}
+
+post_con_mode:
+  entry: "ctrl byte bit 2 sampled from pin RC7 once at boot; cannot change until the next boot"
+  effects:
+    - {rule: "nothing is transmitted: every armed transmission is aborted before the first byte (tx_in_progress cleared at once)", source: "asm:1736-1738, asm:2046-2050", status: source}
+    - {rule: "flash is never written", source: "asm:2637-2639", status: source}
+    - {rule: "time counters are not advanced; a pass with time_passed != 0 ends after the warning LEDs", source: "asm:4584-4586, asm:4663-4665", status: source}
+    - {rule: "the receive path runs unchanged and changes RAM", source: "PROTOCOL.md 7.9", status: source}
+    - {rule: "an accepted type 03 adds to spent, changes the once and flags a save; the type 04 is aborted and the save never happens, so the debit lasts until power-off", source: "asm:5735-5748, asm:1736-1738, asm:2637-2639", status: source}
+    - {rule: "a type 01 arms and is aborted before the once is redrawn", source: "PROTOCOL.md 7.9", status: source}
+    - {rule: "warning LEDs (mode byte bit 3, ctrl byte bit 1) toggle on every pass with time_passed != 0, regardless of the con-started and dead flags", source: "asm:4584-4586, asm:4606-4657", status: source}
+    - {rule: "a pass with time_passed == 0 skips step 3 and runs steps 4-7 as in normal mode (pre-con / dead branch, mode-timer transition, game tick, button) on the flags and mode the randomiser left", source: "asm:4577-4580, asm:4717-4995", status: source}
+  randomiser:
+    interval: "every 255 s (game_tick reloaded with 255 and used as the post-con timer)"
+    runs: "at main-loop step 1 when game_tick == 0"
+    pseudo_code: |
+      # each lfsr8() clocks the LFSR 8 times and returns LFSR_0; values in wire polarity
+      def postcon_randomise():
+          while True:
+              anim = lfsr8() & 0x0f
+              if anim <= 12: break            # never picks the Hyr0n animation 13-15
+          food = 0 if lfsr8() <= 0x20 else 0xff
+          poop = 0 if lfsr8() <= 0xe0 else 0xff
+          flags.egg         = lfsr8() <= 0x10
+          flags.con_started = not (lfsr8() <= 0x08)
+          flags.uber        = lfsr8() <= 0x10
+          flags.quest_started = False
+          flags.quest_done    = False
+          if lfsr8() <= 0x10:
+              flags.quest_started = True
+              quest_id = 0x0000
+              if lfsr8() > 0x80: quest_id = 0x00ff
+          mode = lfsr8() & 0x03               # mode byte bits 0-1; bits 2-7 kept
+          game_tick = 255
+    not_touched: "dead flag and all other store fields (dead + pre-con can result)"
+    source: "PROTOCOL.md 7.9; asm:3856-3955"
+    status: source
+
+flash_writes:
+  trigger: "main-loop step 1: flash_save flag set and not post-con"
+  procedure_pseudo_code: |
+    def update_flash():
+        flash_save = False                      # cleared first
+        for row in range(4):                    # words 0x1f80 + 32*row
+            erase_row(row)
+            for i in range(32):
+                load_latch(i, 0x3f00 | stored_store[32*row + i])
+            write_row(row)
+  rows: "row 0 = store offsets 0-31 (flags, spent, ids, counters, quest_id); rows 1-3 = seen bitmap"
+  flagged_by:
+    - {event: reset frame, source: "asm:788"}
+    - {event: Hyr0n revival, source: "asm:898"}
+    - {event: con start, source: "asm:933"}
+    - {event: quest start, source: "asm:1011"}
+    - {event: egg clear, source: "asm:1064"}
+    - {event: uber, source: "asm:1093"}
+    - {event: quest done, source: "asm:1134"}
+    - {event: quest token, source: "asm:1195"}
+    - {event: revival, source: "asm:1259"}
+    - {event: new seen id, source: "asm:1434"}
+    - {event: infection, source: "asm:1460"}
+    - {event: egg received, source: "asm:1633"}
+    - {event: cure, source: "asm:1709"}
+    - {event: active to asleep, source: "asm:4771"}
+    - {event: death, source: "asm:4909"}
+    - {event: accepted spend, source: "asm:5745"}
+  changed_without_flagging: [ate, pooped, clicks, time counters, own bit set at boot]
+  never_stored: [food, poop, poop remainder, mode byte, ctrl byte, count, once, Hyr0n id, LFSR]
+  defects:
+    - {id: D13, rule: "not atomic: each row erased then rewritten; row 0 before the bitmap rows", source: "asm:2685-2748"}
+    - {id: D11, rule: "row offset kept in shared g_temp with interrupts enabled (re-enabled after each unlock); an interrupt-side LFSR call (dump byte 132, accepted spend) on every clock overwrites g_temp bit 0 and complements the whole byte 0-3 times. Erase and write address = 0x1f80 + g_temp as an 8-bit add on the low address byte, so a complemented offset 0x00 (0xfe or 0xff) gives 0x1f7e or 0x1f7f, inside the 32-word row 0x1f60-0x1f7f that holds the key; the erase command there is a row erase (asm comment 'erase row of flash (32 words)')", source: "PROTOCOL.md 16 D11; asm:2689-2744, asm:2696-2700, asm:2712-2716, asm:2755-2761, asm:3637-3655", status: source, unverified_on_hardware: true}
+  source: "PROTOCOL.md 7.11; asm:2630-2650, asm:2685-2748"
+  status: source
+  measured:
+    - {observation: "no request lost to a flash save is shown. After an accepted spend (which flags a save) the next request was answered: the server's first rescan after a sale (180810_vendo_c9 t 1797552501.892) got a dump received with a bad checksum; of 67 first clean-echo requests within 1 s after a confirm, 58 got a valid reply, 4 a damaged one, 1 silence with raw bytes (171826_perltool_c9 t 1797549607.745) and 4 no reply without raw bytes (3 of them 0.029 to 0.055 s after the confirm: badgectl t 1797546663.769, 1797546667.375, awake t 1797546907.995). After a reset frame (which flags a save) the first dump request was answered (factory_reset.measured_after_effects)", source: "HARDWARE.md 4, 5a; hw/runs/2026-12-17_180810_vendo_c9.log, 2026-12-17_171826_perltool_c9.log, 2026-12-17_badgectl.log, 2026-12-17_awake.log", status: measured}
+
+button:
+  input: social button on PORTA bit 3, active low
+  debounce: "button_debounce counter in main-loop passes, reload 64; while non-zero it is decremented each pass and reloaded to 64 if the pin is low; a press is detected only when the counter is 0 and the pin is low"
+  pseudo_code: |
+    # main-loop step 7 (con started, alive); pre-con uses the same debounce in step 4
+    def button_step():
+        if button_debounce != 0:
+            button_debounce -= 1
+            if pin_low(): button_debounce = 64
+            return
+        if not pin_low():
+            return
+        button_debounce = 64
+        if not flags.con_started:
+            start_wake_animation(); return     # pre-con: display only
+        mode_byte |= 0x03                      # mode 3 (hyper) from 1 or 2
+        mode_timer = 300
+        clicks = counter_add(clicks, 1, 3)
+        start_hyper_animation()
+        if not tx_in_progress:
+            arm(0x00, delay=False)             # ping: tx_status(), own id, no data; NO pre-reply delay
+  dead: "no button handling (main loop ends the pass before step 7)"
+  ping_frame_example: {own_id: "0x0123", con_started: true, frame: "536d6173683f01000123a0"}
+  no_periodic_beacon: "the badge transmits only a ping on a button press and replies 02, 04, 08; tx_type is written only at asm:965, 1594, 4988, 6144"
+  source: "PROTOCOL.md 5.1, 7.4; asm:4933-5039"
+  status: measured
+  evidence: "HARDWARE.md 4 (button press: mode hyper, clicks + 1, food and poop tick on; hw/runs/2026-12-17_awake.log)"
+
+credits:
+  badge_view:
+    quantity: "available = count - spent (16-bit unsigned with borrow detection)"
+    honour_type_03_when: "count >= spent and (count - spent) >= requested"
+    pseudo_code: |
+      def spend_allowed(requested):              # PROTOCOL.md 10.3 steps 5-6, after id, once and checksum checks
+          if count < spent: return False
+          return (count - spent) >= requested
+      def apply_spend(requested):
+          spent = spent + requested              # cannot wrap: spent + requested <= count <= 65535
+          flash_save = True
+          once = ((once & 0xff) ^ 0xff)          # high = 0x00, low = complement
+      def spend(block):                          # type 03 from 0x02ff, any state; block = 10 data bytes, wire order
+          p = decrypt(key, block)                # always first (cipher: outside this file)
+          if tx_in_progress: return              # every failure: silent, no state change
+          if p[0] != own_id >> 8 or p[1] != own_id & 0xff: return
+          if p[2] != once >> 8 or p[3] != once & 0xff: return
+          if sum(p[0:10]) & 0xff != 0: return
+          requested = (p[4] << 8) | p[5]
+          if not spend_allowed(requested): return
+          old_once = once
+          apply_spend(requested)
+          lfsr = lfsr_clock(lfsr, 8); n0 = lfsr & 0xff
+          if n0 == old_once >> 8: n0 = (n0 + 1) & 0xff
+          lfsr = lfsr_clock(lfsr, 8); n1 = lfsr & 0xff
+          if n1 == old_once & 0xff: n1 = (n1 + 1) & 0xff
+          arm(0x04, delay=True, data=encrypt(key, confirm_plain(own_id, p[6:9], requested, n0, n1)))
+          # confirm_plain layout and the cipher are in frames.yaml; after spend() the frame continues at step 7
+    notes:
+      - "a request for 0 passes, leaves spent unchanged, flags a save, changes the once and produces a normal type 04"
+      - "a request equal to count - spent is accepted"
+      - "the check is independent of pre-con, dead, asleep, awake"
+      - "the badge never computes a popcount after boot and never sends count"
+    source: "PROTOCOL.md 9.2, 10.3, 10.5; asm:5070-5653, asm:5659-5748, asm:5782-5807, asm:6140-6155"
+    status: measured
+    evidence: "HARDWARE.md 4 (spend for more than available: silence, spent unchanged; spent rises by the amount; spend after factory reset accepted beyond the dump's credits)"
+  server_view_for_contrast:
+    formula: "credits = popcount(dump data index 32..127) - spent (signed)"
+    source: "PROTOCOL.md 9.1; srv:924-935"
+    status: source
+  divergence: "after a reset frame (without a power cycle) available can exceed server credits; each refill of the bitmap after a reset grows count by up to 767"
+  workbook: "a badge starts with 1 credit for seeing itself (the own bit)"
+  divergence_source: "PROTOCOL.md 9.3; wb:crypto and credits"
+  divergence_status: measured
+
+hardware_observations:
+  badge: "0x01b5 (published key, keys:556), 2026-12-17"
+  items:
+    - {observation: "dump request from 0x02ff: 145-byte dump, valid checksum, in every mode; some requests get no valid reply: of 1007 with a clean echo and raw bytes logged, 101 hold a dump damaged on receive and 26 nothing from the badge", source: "HARDWARE.md 4; vectors/hardware.json corpus.dump_request_outcomes; hw/runs/2026-12-17_171826_perltool_c9.log, 2026-12-17_172603_timing.log", status: measured}
+    - {observation: "dump request from 0x0012: no dump", source: "HARDWARE.md 4", status: measured}
+    - {observation: "once changes on every dump", source: "HARDWARE.md 4", status: measured}
+    - {observation: "spend (03/04) with the published key confirmed; spent rises by the amount", source: "HARDWARE.md 4", status: measured}
+    - {observation: "spend with a wrong once: silence", source: "HARDWARE.md 4", status: measured}
+    - {observation: "spend for more than available: silence, spent unchanged", source: "HARDWARE.md 4", status: measured}
+    - {observation: "once after an accepted spend is 00:~L; a second spend with it and no dump in between is accepted", source: "HARDWARE.md 4; hw/runs/2026-12-17_once_after_spend.log", status: measured}
+    - {observation: "spend after a factory reset accepted beyond the dump's credits (RAM count survives the reset): after reset and a 1-credit spend the dump showed seen 1, spent 1, credits 0; a 2-credit spend was then confirmed", source: "HARDWARE.md 4; hw/runs/2026-12-17_171826_perltool_c9.log key D", status: measured}
+    - {observation: "pink eye set at once after reset + con start, sick_from = own id", source: "HARDWARE.md 4", status: measured}
+    - {observation: "own seen bit clear after a reset until the next power-up", source: "HARDWARE.md 4; hw/runs/2026-12-17_c9tiny.log", status: measured}
+    - {observation: "button press: mode hyper, clicks + 1, food and poop tick on", source: "HARDWARE.md 4; hw/runs/2026-12-17_awake.log", status: measured}
+    - {observation: "sleeping badges log no pings: a 767-ping farm logged 0 ids while asleep, 686 ids while awake (hyper) after one button press; a speaker egg (0x0200) is not taken while asleep", source: "HARDWARE.md 4; hw/runs/2026-12-17_171256_perltool_tigard.log, 2026-12-17_wake_farm.log", status: measured}
+    - {observation: "food request while asleep: no type 08", source: "HARDWARE.md 4", status: measured}
+    - {observation: "food request while awake: type 08 reply, food minus the amount (244 -> 116 -> 100)", source: "HARDWARE.md 4; hw/runs/2026-12-17_180432_perltool_c9.log", status: measured}
+    - {observation: "speaker ping (0x0200, 0x023f) while awake: egg flag set, egg_from = sender", source: "HARDWARE.md 4; hw/runs/2026-12-17_172902_perltool_tigard.log, 2026-12-17_180432_perltool_c9.log", status: measured}
+    - {observation: "egg clear (type 09) with the dump's egg_from: egg flag cleared (flags 0f -> 07)", source: "HARDWARE.md 4; hw/runs/2026-12-17_172902_perltool_tigard.log", status: measured}
+    - {observation: "vendor-class ping while awake: food = 255 - poop", source: "HARDWARE.md 4; hw/runs/2026-12-17_180432_perltool_c9.log", status: measured}
+    - {observation: "outhouse ping (0x02a0, 0x02bf) while awake: poop -> 0, pooped + 1", source: "HARDWARE.md 4; hw/runs/2026-12-17_172902_perltool_tigard.log", status: measured}
+    - {observation: "snake-oil ids while awake (farm): cured flag set (flags 07)", source: "HARDWARE.md 4; hw/runs/2026-12-17_wake_farm.log", status: measured}
+    - {observation: "quest start (type 06): quest-started flag set, also while asleep", source: "HARDWARE.md 4, 4a", status: measured}
+    - {observation: "quest done (type 0b) without a quest token: no change", source: "HARDWARE.md 4", status: measured}
+    - {observation: "uber (type 0a) once: uber flag set; a second intact uber was deliberately not sent", source: "HARDWARE.md 4, 2", status: measured}
+    - {observation: "factory reset: flags, spent, seen bitmap, mode, food, poop all zero", source: "HARDWARE.md 4", status: measured}
+    - {observation: "first dump request right after the reset answered; the reply was received with its first byte 53 heard as 02 and is otherwise intact (checksum holds with 53 restored)", source: "HARDWARE.md 4; hw/runs/2026-12-17_171826_perltool_c9.log t 1797549621.543", status: measured}
+    - {observation: "con-start ping from 0x02fe after reset: con started, badge asleep", source: "HARDWARE.md 4", status: measured}
+    - {observation: "founder_wake: after the reset the dumps already show flags 80 (dead), died 1, food 0, mode byte 00 (two dumps, both received damaged); the con-start ping from founder 0x0240 then revived the badge and started the con: flags 03, died 1, sick_from = own id, food 255, 0x0240 seen, asleep (three dumps, the last valid). died = 1 comes from before the ping (Q4)", source: "HARDWARE.md 4; hw/runs/2026-12-17_founder_wake.log", status: measured}
+    - {observation: "same ping to a con-started, asleep badge: no change", source: "HARDWARE.md 4", status: measured}
+    - {observation: "quest run: type 07 amount 167 took food 249 -> 82 with a type 08 reply; starving sick + hyper: food -6 and poop +2 per tick, one tick per about 43 s, 82 -> 4 in 13 ticks; next tick borrowed: dead, mode 0, food 0, died + 1; founder 0x0240 ping while dead: quest_id = 0x0240, revived (food 255, poop 0, asleep); type 0b: quest done", source: "HARDWARE.md 4a; hw/runs/2026-12-17_174840_quest.log", status: measured}
+    - {observation: "hyper -> active transition on schedule during a test run", source: "HARDWARE.md 5a; hw/runs/2026-12-17_180432_perltool_c9.log", status: measured}
+    - {observation: "after an accepted spend the next request is answered as any other (flash_writes.measured); the server's first rescan after a sale got a dump received with a bad checksum, not silence", source: "HARDWARE.md 5a; hw/runs/2026-12-17_180810_vendo_c9.log t 1797552501.892", status: measured}
+    - {observation: "recovery: 20 bytes of 0x00 resynchronise the parser; then reset frame + con-start ping; then button press and a farm to refill the seen list (farm only after the button press)", source: "HARDWARE.md 6; test:134-136", status: measured}
+
+test_vectors:
+  file: vectors/protocol_vectors.json
+  keys:
+    - {key: dump_layout, use: dump field offsets and sizes (data index)}
+    - {key: dumps, use: "encode/decode dumps; seen_count and server_credits per dump"}
+    - key: badge_scenarios
+      use: "rx frames, expected tx frames and state after each step (flags, spent, seen_count, firmware_count, mode, once, food, poop, egg_from, sick_from, quest_id)"
+      scenarios:
+        - "pings set seen bits; own id and out-of-range ids are ignored"
+        - "a sleeping badge ignores pings but still answers a dump request"
+        - sender classes
+        - "reset, then con-start wakes for one frame only"
+        - uber twice hangs the firmware
+        - "quest: start, die elsewhere, founder ping revives and records the token, done"
+        - spend handshake on the firmware model
+      naming_mismatch:
+        rule: >-
+          badge_scenarios[5] is named "quest: start, die elsewhere, founder ping revives and records the token,
+          done" but has 2 steps: type 06 quest start (quest_started set) and type 0b quest done with no token
+          (ignored, quest_id 0). Death, the founder ping, the token and the accepted quest done are not in it. The
+          full run is in vectors/hardware.json examples quest_start, quest_token and quest_done (measured) and in
+          quest_token and states of this file.
+        source: "tools/gen_vectors.py section 7 (the scenario's step list); vectors:badge_scenarios[5]"
+        status: source
+      stepping_model:
+        rule: >-
+          How the steps were generated (tools/gen_vectors.py section 7 driving proto/badge.py, the firmware model of
+          PROTOCOL.md 6 and 7). An implementation reproduces the vectors only if it steps the same way. No time
+          passes between steps: no seconds are accounted, so time counters never change, the game tick never runs
+          and the mode timer never counts down.
+        initial_state:
+          description: "'con started, alive, active, has seen only itself' (the spend scenario: 'has seen ids 1..40 and itself')"
+          store: "flags 0x01 (con_started only); spent 0; sick_from, egg_from, quest_id 0; clicks, time counters, died, ate, pooped, knocked_up 0; seen bitmap: own id only (spend scenario: ids 1..40 and own id, set by 40 status-01 pings fed to the model before the first recorded step)"
+          volatile: "mode byte 0x02 (mode 2 active, LED bits 0); ctrl byte 0x01; mode timer running (non-zero, never reaches 0 during the scenario); count = popcount of the bitmap (1; spend scenario 41); food 255; poop 0; poop remainder 0; once 0x0000; LFSR = boot seed of the own id, not clocked; no Hyr0n id; transmitter idle"
+        steps:
+          rx: >-
+            One main-loop pass, then the frame. The pass does only main_loop_pass step 5 (mode_timer_transition):
+            with the mode timer at 0 and mode 2 the badge goes to sleep (mode 1). The mode timer is 0 only after con
+            start or revival (states), so "awake for one frame" ends before the next rx step; in the initial active
+            state and after a button step the timer is running and the pass changes nothing. Then the frame is
+            processed (processing_order) and the frames the badge sends are listed in tx. Every transmission
+            completes before the next step: the transmitter is never busy when a frame arrives.
+          button: >-
+            One main-loop pass as for rx, then the button action (button) on a con-started, alive badge: mode 3
+            (hyper) with a running timer, clicks + 1. The button's own ping is not listed (the step has no tx key).
+          timers_expire: >-
+            The mode timer runs out with no time accounted: mode 3 or 2 becomes 1 (asleep); nothing else changes
+            (no time counters, game tick, LFSR clocks or flash effects).
+          power_cycle: "boot (boot): own bit set, count = popcount, once 0x0000, LFSR reseeded, Hyr0n id cleared, food 255, poop 0, ctrl byte 0x01, mode 1 if con started and alive else 0"
+          hung: "a step with hung true is a frame after which the firmware never returns from its interrupt (type 0a to an uber badge); it has no after state"
+        lfsr: "clocked only by dumps (16 clocks) and accepted spends (8 + 8); no main-loop clocks. Every other byte is independent of this choice (README section 4)"
+        source: "tools/gen_vectors.py section 7 (scenario, snap); proto/badge.py Badge.__init__, _boot, on_ir (_nap), wake, sleep, power_cycle; PROTOCOL.md 6, 7.4, 7.10"
+        status: source
+  note: "badge_scenarios were generated from the firmware model of PROTOCOL.md 6 and 7 (proto/badge.py), not captured; firmware_count is the RAM count"
+
+open_questions:
+  - {id: Q1, question: "Can a second frame be processed between con start / revival (mode 2, timer 0) and the main-loop pass that drops the badge to asleep?", evidence: "source says next pass; capture and HARDWARE.md 4 show asleep afterwards; not timed", status: assumed}
+  - {id: Q2, question: "Why does the game tick measure about 43 s instead of 45 x 1.003 s?", evidence: "HARDWARE.md 4a vs asm:171, asm:2329-2336", status: assumed}
+  - {id: Q3, question: "Does a flash save (interrupts disabled around each unlock) make the badge miss a frame that arrives during it? Not shown on hardware: the first dump request after a reset and the first rescan after an accepted spend, both of which follow a flagged save, were answered (received damaged); the one chained spend without a confirm (vectors/hardware.json examples.spend_chained_no_reply) has no raw bytes.", evidence: "HARDWARE.md 4, 5a; asm:2685-2761; hw/runs/2026-12-17_171826_perltool_c9.log t 1797549621.543, 2026-12-17_180810_vendo_c9.log t 1797552501.892, 2026-12-17_badgectl.log t 1797546667.375", status: assumed}
+  - {id: Q10, question: "In post-con mode the randomiser (step 1) and the game tick (step 6) share game_tick; a timer interrupt between steps 3 and 6 of one pass could let step 6 see 0 and reload 45. Effect not analysed or measured.", evidence: "asm:3856-3955, asm:4778-4790", status: assumed}
+  - id: Q4
+    question: >-
+      Why was the badge dead (flags 80, died 1, food 0, mode byte 00) after the reset frame in founder_wake? The
+      reset clears died and the dead flag, and with the con not started the main loop skips the game tick, so no
+      path through the rules of this file kills a reset badge. Candidate, not confirmed: main-loop step 4 reads the
+      con-started and dead flags once per pass (asm:4720-4734) and steps 5-6 do not re-read them; a reset frame
+      handled by the receive interrupt after that test, in a pass where game_tick is 0 (usual for a sleeping badge,
+      timers.notes), lets step 6 tick on the wiped state: mode 0 is not 1, food 0 < rate 1, borrow, so dead, mode 0,
+      food 0, died + 1 (asm:4778-4912). The same reset in 171826_perltool_c9 left died 0 and flags 00 (repaired
+      dump t 1797549621.543).
+    evidence: >-
+      hw/runs/2026-12-17_founder_wake.log: reset frame t 1797549690.593; dump requests t 1797549701.624 (first
+      seven bytes heard as 5358eb) and 1797549704.245 (header intact, byte sum 80 = three 00->80 flips in the
+      bitmap) both decode flags 80, died 0001, spent 0, sick_from 0000, food 00, poop 00, mode byte 00, ctrl 01;
+      founder ping t 1797549705.943; requests t 1797549706.422, 1797549709.046 (damaged) and 1797549711.665
+      (valid) decode flags 03, died 0001, sick_from 01b5, food ff, mode byte 01, seen 0x0240 (the valid dump also
+      shows 0x018f and 0x019f, two 00->80 flips that cancel in the checksum). died 0001 is in all five dumps,
+      received independently; 00 -> 01 is not one of the receive errors described in HARDWARE.md 2 (00 -> 80, 01 -> 21).
+    status: assumed
+  - {id: Q5, question: "Real duration of the 64-pass button debounce (main-loop pass time is not specified or measured).", status: assumed}
+  - {id: Q6, question: "Do the two UART-held bytes survive an overrun during the pre-reply delay, and how does this affect state changes from frames arriving during a reply?", evidence: "PROTOCOL.md 2.3, unverified on hardware", status: assumed}
+  - {id: Q7, question: "Effects of the shared g_temp / LFSR_count hazard (D11) on counters and flash rows on real hardware.", status: assumed}
+  - {id: Q8, question: "Post-con mode was not exercised on hardware (pin RC7); the randomiser and transmit abort are source-only.", status: assumed}
+  - {id: Q9, question: "Behaviour for an own id >= 0x0300 (own bit written outside the bitmap, D12) is not specified beyond the index computation.", status: assumed}

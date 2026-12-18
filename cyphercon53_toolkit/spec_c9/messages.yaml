@@ -1,0 +1,914 @@
+spec: cyphercon9-messages
+version: "1.0"
+scope: >-
+  Every event (message) type the Cyphercon 9 (2026) badge stock firmware sends or handles over IR: page,
+  announce, broadcast, the receive-only "origin broadcast", command, chat, the echo path and all other event ids.
+  For each: body layout, meaning, the receiver's checks and actions (state, files, display, LEDs, vibration),
+  what it transmits in reply (relays), and the user actions that cause it to be sent. Also the formats of the
+  files the firmware keeps on flash (serial, social_memory, alias_memory, inbox_memory), the in-RAM relay
+  queue, and the known defects (NathanFrasier/pager README plus defects found in the same code).
+  Physical layer (3000 baud UART, 38 kHz carrier) and framing are summarised in frame_recap only, as far as
+  this file needs them.
+
+conventions:
+  source_file: >-
+    main.py = the stock firmware, 83112 bytes, sha256 2045be0ba96cc6cb029fed3ee9144df5fcb477ff2a50310eab2014ebdb2075a9,
+    backed up from a badge. Its git blob id 9ced912030cb0c68e1b0589b21f9f59057c63d5c equals that of
+    SomewhatParticular/cyphercon2026 base-badge/main.py, so every "main.py:<line>" below is also valid for the public file.
+  public_sources:
+    - "SomewhatParticular/cyphercon2026 base-badge/main.py (identical to main.py), base-badge/README.md (controls)"
+    - "NathanFrasier/pager README.md (two vulnerabilities); commits 13cb624cc199c2c71c21aaa1c92f082adc66afc4 (command/chat fix) and af096616d8a9d97198d32bf99aaca0c63cdb921c (alias index fix)"
+  status_values:
+    source: read from the firmware (or the named public file)
+    measured: observed (on the badge backup's MANIFEST.txt, on the bench per HARDWARE.md, or by running the stock functions under unix MicroPython 1.29, as stated per rule; those runs exec main.py unchanged up to line 2094 with stub machine/rp2/utime modules, a UART stub that records writes and serves received bytes, real files in a scratch directory, init() once per simulated badge, and DEBUG set to False after loading to quiet output)
+    assumed: inferred, not read and not measured
+  privacy: >-
+    Every badge index, alias and text in the "measured" evidence (5, 258, 300, 301, 400, 500, 1234 hex, bytes
+    41..50 / 61..70, "T") is a synthetic test value chosen for the runs. The badge backup's alias_memory,
+    social_memory, inbox_memory and serial files were not opened; only their sizes from MANIFEST.txt are used.
+  hex: lowercase hex digits, no 0x prefix, no separators (e.g. sync = 16161616). Decimal numbers are written as plain integers and labelled decimal where ambiguous.
+  byte_order_on_flash: big-endian (all to_bytes/from_bytes calls in the file drivers use 'big')
+  byte_order_on_air: >-
+    the transmit buffer is built big-endian and then sent last byte first, so every multi-byte header field
+    arrives least significant byte first, and the body arrives in reverse order (see frame_recap)
+  indices: >-
+    "serial", "index", "from_index", "to_index" all mean the same 16-bit badge number (0..65535 on the air,
+    0..675 meaningful). body offsets are offsets into the body as delivered to the handlers (body[0] = first byte of the
+    body in the buffer = the LAST body byte on the air).
+  glyphs: >-
+    text and alias bytes are glyph indices 0..255 into the firmware's own 8x13 font (tymkrscii_map, main.py:40-297,
+    256 glyphs x 16 bytes); 32..126 match ASCII shapes. Every byte value 0..255 has a glyph, so no byte value is invalid.
+
+frame_recap:
+  note: Summary only, enough to build or parse every message in this file.
+  constants:
+    sync_byte: {value_hex: "16", count: 4, source: "main.py:1046, main.py:935", status: source}
+    body_length_max_accepted: {value: 32, source: "main.py:943", status: source}
+    body_length_sent: {value: 32, note: every frame the stock firmware sends has a 32-byte body, source: "main.py:1010, main.py:1017, main.py:1021, main.py:1025", status: source}
+    frame_length_sent: {value: 47, note: 15 header/trailer bytes + 32 body bytes, source: "main.py:693", status: source}
+  tx_buffer_layout:
+    description: built by write_packet (main.py:1027-1072); fields are big-endian inside the buffer
+    fields:
+      - {offset: 0, size: 4, name: sync, value_hex: "16161616", source: "main.py:1046", status: source}
+      - {offset: 4, size: 4, name: checksum, encoding: uint32 big-endian, source: "main.py:1070", status: source}
+      - {offset: 8, size: 2, name: body_length, encoding: uint16 big-endian, source: "main.py:1050", status: source}
+      - {offset: 10, size: 1, name: event_id, source: "main.py:1054", status: source}
+      - {offset: 11, size: 2, name: from_index, encoding: uint16 big-endian, source: "main.py:1058", status: source}
+      - {offset: 13, size: 2, name: to_index, encoding: uint16 big-endian, source: "main.py:1062", status: source}
+      - {offset: 15, size: body_length, name: body, source: "main.py:1066", status: source}
+  transmission_order:
+    rule: >-
+      tx(body_len) writes tx_buffer[14 + body_len] first and tx_buffer[0] last, one byte per uart0.write followed
+      by uart0.flush() (main.py:690-698). With body_len 32 the on-air order is: body[31], body[30], ..., body[0],
+      to_lo, to_hi, from_lo, from_hi, event_id, len_lo, len_hi, cs0 (least significant), cs1, cs2, cs3, 16, 16, 16, 16.
+    status: source
+    source: "main.py:690-698"
+  on_air_layout_32_byte_body:
+    - {air_offset: 0, size: 32, field: "body reversed (air byte k = body[31-k]); air 0..15 = text reversed, air 16..31 = alias reversed"}
+    - {air_offset: 32, size: 2, field: to_index little-endian}
+    - {air_offset: 34, size: 2, field: from_index little-endian}
+    - {air_offset: 36, size: 1, field: event_id}
+    - {air_offset: 37, size: 2, field: "body_length little-endian (2000 on the air for 32)"}
+    - {air_offset: 39, size: 4, field: checksum little-endian}
+    - {air_offset: 43, size: 4, field: sync 16161616}
+  checksum:
+    rule: >-
+      32-bit unsigned sum (no modulus is ever applied; the largest value a frame with body_length <= 32 can carry
+      is 9467 decimal = 24fb hex, for event ff, ids ffff and a body of 32 x ff: vectors tx-009) of the bytes
+      body_length(2) + event_id(1) + from_index(2) + to_index(2) + body(body_length), i.e. tx_buffer[8 .. 14+body_length].
+      Sync bytes and the checksum itself are not summed. Byte order inside each field does not matter for a byte sum.
+    pseudo_code: |
+      def checksum(event_id, from_index, to_index, body):
+          n = len(body)
+          s = (n >> 8) + (n & 0xff) + event_id
+          s += (from_index >> 8) + (from_index & 0xff) + (to_index >> 8) + (to_index & 0xff)
+          s += sum(body)
+          return s            # sent as 4 bytes, least significant first
+    source: "main.py:1080-1088 (tx), main.py:965-970 (rx), main.py:955-961 (rx read)"
+    status: source
+  build_frame_pseudo_code: |
+    def build_frame(event_id, to_index, from_index, alias16, text16):
+        body = bytes(alias16[:16]) + bytes(text16[:16])           # 32 bytes, alias first
+        buf  = b'\x16' * 4
+        buf += checksum(event_id, from_index, to_index, body).to_bytes(4, 'big')
+        buf += len(body).to_bytes(2, 'big') + bytes([event_id])
+        buf += from_index.to_bytes(2, 'big') + to_index.to_bytes(2, 'big') + body
+        return buf[::-1]                                          # bytes in the order they go on the air
+  build_frame_verified:
+    status: measured
+    evidence: >-
+      unix MicroPython 1.29, stock main.py executed unchanged under stand-ins (machine/rp2/utime stubs, UART
+      write recorder): for event 3, to_index 1234 hex (4660 decimal), from_index 0102 hex (258 decimal),
+      alias = bytes 41..50 hex, text = bytes 61..70 hex, build_frame equals the 47 bytes the stock tx_page
+      (main.py:1009-1017) writes to the UART in tx() order, and the stock receive functions (main.py:918-1003)
+      parse it back (sync ok, checksum ok, fields and body equal). Header tail on the air for that frame
+      (air offsets 32..46): 341202010320007c0b000016161616 (checksum 0b7c hex = 2940 decimal). The same equality
+      holds for every tx vector in vectors/c9_vectors.json (e.g. tx-002: to 258, from 513, checksum 1630).
+      tx_page with to_index 0 puts event_id 04 on the air (air offset 36), to bytes 0000.
+
+receiver_pipeline:
+  description: >-
+    What happens to received bytes, in order. One pass per main-loop iteration (main.py:2097-2102: gc.collect,
+    ui_handler, mode_handler incl. a full LCD redraw, network_step, then queue_step with probability 1/4).
+  debug_flag:
+    rule: >-
+      DEBUG = True in the stock file (set at main.py:2093, before init()). Every "if DEBUG == True: print(...)" in the
+      receive, handler and queue code runs, e.g. the whole rx_buffer is printed for every frame that passes R3 and R4.
+      Output goes to the USB serial console. It changes no protocol decision (no DEBUG branch alters state); it only
+      lengthens each main-loop pass. print("ghosts are not real") in note_alias is unconditional.
+    source: "main.py:2093, main.py:711-722, main.py:861"
+    status: source
+  steps:
+    - id: R1
+      rule: >-
+        rx() drains every byte uart0.any() reports into a 48-byte circular buffer (rx_buffer), advancing the
+        write position before each store, so the position always points at the newest byte. Returns True if at
+        least one byte was read.
+      source: "main.py:700-705, main.py:744-766, main.py:1122-1133"
+      status: source
+    - id: R2
+      rule: >-
+        Only the position of the newest byte is examined, once per drain. A frame is recognised only if its
+        last byte (the 4th sync byte) is the last byte of a drain. A frame followed, within the same drain, by any
+        further byte (start of the next frame, noise) is never examined and is lost.
+      source: "main.py:707-710, main.py:927-938"
+      status: source
+    - id: R3
+      rule: "peek(-3), peek(-2), peek(-1), peek(0) must all equal 16 (the last four bytes received)."
+      source: "main.py:920, main.py:931-938"
+      status: source
+    - id: R4
+      rule: >-
+        body_length = peek(-9) + 256*peek(-8). If body_length > 32 the frame is dropped. Otherwise the checksum
+        field (peek(-7) + 256*peek(-6) + 65536*peek(-5) + 16777216*peek(-4)) must equal the sum of peek(-8) down to
+        peek(-14-body_length). Any body_length 0..32 is accepted here.
+      source: "main.py:921-922, main.py:940-970, main.py:993-998"
+      status: source
+    - id: R5
+      rule: >-
+        Own-transmission filter: compare tx_buffer[i] with peek(-i) for i = 0..46 (47 bytes, regardless of the
+        frame's length) and set tx_buffer[i] = 0 as it goes. If all 47 equal, the frame is the echo of this badge's
+        most recent transmission and is dropped. Because tx_buffer is zeroed by every frame that reaches this step,
+        only the first valid frame after a transmission can be suppressed. The test is on bytes, not on the sender:
+        another badge's frame that is byte-identical to this badge's last transmission is dropped too if it is the
+        first valid frame decoded after that transmission. Relayed copies are normally byte-identical to the original
+        (same event, ids, text, and alias = alias_memory[from_index] on both badges), so if a badge's own echo is lost
+        the first relayed copy it hears is dropped here and does not count (relay_queue.add_or_count, messages.echo).
+      source: "main.py:714, main.py:724-742, main.py:1955-1965"
+      status: source
+      measured: >-
+        unix MicroPython 1.29, stock functions: a badge (serial 300) relays a page 400 -> 500; feeding it the exact
+        wire bytes it sent (as if another badge relayed it) leaves its queue-1 count at 0 (dropped by R5, tx_buffer
+        zeroed); a second identical copy raises the count to 1.
+    - id: R6
+      rule: >-
+        Parse: event_id = peek(-10); from_index = peek(-12) + 256*peek(-11); to_index = peek(-14) + 256*peek(-13);
+        body[i] = peek(-15-i) for i = 0..body_length-1. Then handle(event_id, to_index, from_index, body_length, body).
+        No range check on event_id, from_index or to_index.
+      source: "main.py:715, main.py:923-925, main.py:972-1003"
+      status: source
+    - id: R7
+      rule: "handle() sets idle_scroll[15] = 6: the incoming-arrow glyph 6 enters at the right end of the idle screen's top line and scrolls left one tile per idle frame."
+      source: "main.py:770, main.py:1747-1753"
+      status: source
+    - id: R8
+      rule: "If from_index == own serial: handle_echo (see messages.echo) and stop. This test comes before the event_id dispatch, so it applies to every event_id."
+      source: "main.py:771-774"
+      status: source
+    - id: R9
+      rule: "Dispatch on event_id (table event_ids). Unlisted event_ids do nothing more."
+      source: "main.py:775-785"
+      status: source
+  dispatch_pseudo_code: |
+    def handle(event_id, to_index, from_index, body_length, body):
+        idle_scroll[15] = 6
+        if from_index == serial:            handle_echo(to_index, from_index, body); return
+        if event_id == 3:
+            if to_index == 0:               handle_broadcast(origin=True,  to_scope=0, from_index, body)
+            else:                           handle_page(to_index, from_index, body)
+        elif event_id == 4:                 handle_broadcast(origin=False, to_scope=to_index, from_index, body)
+        elif event_id == 5:                 handle_command()    # main.py:783: TypeError raised here (defined with 1 parameter) -> firmware stops
+        elif event_id == 7:                 handle_chat()       # main.py:785: TypeError raised here (defined with 1 parameter) -> firmware stops
+        # any other event_id: nothing
+
+event_ids:
+  table:
+    - {event_id: 3, name: page, sent_by_stock: "yes (to_index != 0 only)", received: "to_index == 0 -> origin_broadcast handler; else page handler", source: "main.py:678, main.py:775-779, main.py:1013-1016", status: source}
+    - {event_id: 4, name: broadcast, sent_by_stock: "yes", received: "relayed-broadcast handler, whatever to_index is", source: "main.py:679, main.py:780-781, main.py:1024", status: source}
+    - {event_id: 5, name: command, sent_by_stock: never, received: "crashes the firmware (defect D1)", raises_at: "main.py:783 handle", source: "main.py:680, main.py:782-783, main.py:804-805", status: source}
+    - {event_id: 7, name: chat, sent_by_stock: never, received: "crashes the firmware (defect D1)", raises_at: "main.py:785 handle", source: "main.py:784-785, main.py:807-808", status: source}
+    - {event_id: "0, 1, 2, 6, 8..255", name: unassigned, sent_by_stock: never, received: "only R1-R8 (incoming glyph; echo handling if from == own serial); otherwise ignored", source: "main.py:775-785", status: source}
+  lone_sync_note:
+    rule: >-
+      Four sync bytes 16161616 whose preceding 11 positions in rx_buffer are 00 (e.g. the first bytes received after
+      boot, rx_buffer zero-filled) pass R3 and R4 (body_length 0, checksum field 0 = sum 0) and are handled as event 0,
+      from 0, to 0, empty body: only R7 (and R8/handle_echo on a badge whose serial is 0). Harmless for the stock
+      firmware; a sniffer that copies the stock checks must expect it.
+    source: "main.py:700, main.py:931-970, main.py:768-785; vectors/c9_vectors.json rx-035"
+    status: source
+  comment_in_firmware: >-
+    The header comment (main.py:676-680) gives the frame as "[body][header: target_id_1 target_id_0 source_id_1
+    source_id_0 event_id body_len_1 body_len_0 | CS3 CS2 CS1 CS0 SYN SYN SYN SYN]" and the bodies as "page 3 [body:
+    text(16 bytes) alias(16 bytes)]", "broadcast 4 [body: text(16 bytes) alias(16 bytes)]", "command 5 [body: CMD]".
+    That is the on-air order (body first, sync last; text before alias on the air). In the buffer the code puts alias
+    at body[0:16] and text at body[16:32] (main.py:1011-1012, 814, 818). The comment's broadcast id 4 is what the code
+    sends; on receipt the code also treats event 3 with to_index 0 as a broadcast. Chat (7) has no format anywhere.
+  comment_source: "main.py:676-680"
+  comment_status: source
+
+body_layout_page_broadcast:
+  applies_to: [page, announce, broadcast, origin_broadcast]
+  size: 32
+  fields:
+    - {offset: 0, size: 16, name: alias, meaning: "display name of from_index as known to the TRANSMITTER (its alias_memory[from_index]); raw glyph bytes, no terminator, unused positions are whatever the editor left (00 for never-edited, 20 for padded constants)", source: "main.py:1011, main.py:1023, main.py:1955-1965", status: source}
+    - {offset: 16, size: 16, name: text, meaning: "message text, 16 raw glyph bytes, no terminator; never-edited positions are 00", source: "main.py:1012, main.py:1022, main.py:1855-1860", status: source}
+  on_air: "text[15] .. text[0] first, then alias[15] .. alias[0], then the header bytes (frame_recap.on_air_layout_32_byte_body)"
+  on_air_source: "main.py:690-698, main.py:1009-1025"
+  on_air_status: source
+  receiver_slices: "alias = body[0:16], text = body[16:32] (shorter than 16 if body_length < 32: see defects D3, D4)"
+  receiver_slices_source: "main.py:814, main.py:818, main.py:835, main.py:839"
+  receiver_slices_status: source
+
+messages:
+  page:
+    event_id: 3
+    meaning: a 16-glyph message from from_index addressed to one badge (to_index 1..65535)
+    header: {to_index: "destination serial, 1..675 meaningful, != 0", from_index: "originator's serial (kept unchanged by relays)", body_length: 32}
+    sent_when:
+      - trigger: "user: mode 4 (compose II) + red button B released"
+        action: >-
+          add_queue_entry(queue 0, count 0, event 3, to = compose_contact, from = own serial, text = compose_text).
+          Nothing is transmitted at that moment; queue_step later transmits it (relay_queue). If compose_contact is 0
+          the entry is still event 3 but goes on the air as event 4 (see broadcast).
+        source: "main.py:1633-1638"
+        status: source
+      - trigger: "relay: this badge heard a page not addressed to it (relay_queue, queue 1)"
+        source: "main.py:826-829, main.py:1960-1963"
+        status: source
+    transmit_function:
+      rule: >-
+        tx_page(to, from, alias, text) builds body = alias + text and sends event 4 if to == 0, else event 3;
+        always tx(32). In queue_step the alias is read_alias_memory(from), the transmitter's stored alias for the
+        originator, not the alias that was received.
+      source: "main.py:1009-1017, main.py:1955, main.py:1963"
+      status: source
+    side_effects_on_sender_per_transmission:
+      - {effect: "idle_scroll[15] = 5 (outgoing-arrow glyph 5 scrolls across the idle top line)", source: "main.py:692", status: source}
+      - {effect: "on-board Pico LED (GP25) on 10 ms, off, 10 ms pause", source: "main.py:698, main.py:1542-1546", status: source}
+      - {effect: "main loop blocked for the whole frame (47 byte writes, each followed by flush)", source: "main.py:695-697", status: source}
+    receiver_actions_in_order:
+      - step: P1
+        rule: "page_alias = body[0:16]; page_text = body[16:32]"
+        source: "main.py:814, main.py:818"
+        status: source
+      - step: P2
+        rule: >-
+          note_alias(from, page_alias): if from == 0 print "ghosts are not real" and skip; else social_memory[from] = 1
+          then alias_memory[from] = page_alias (16 bytes). Done for every received copy, including relayed copies, so
+          the newest alias heard for that index wins. No bounds check on from (defect D2).
+        source: "main.py:820, main.py:859-867, main.py:1219-1223, main.py:1262-1268"
+        status: source
+      - step: P3
+        rule: "If to_index == own serial: inbox_add_entry(event 3, from, to, page_text) (inbox_add below). The page is not relayed."
+        source: "main.py:822-825"
+        status: source
+      - step: P4
+        rule: "Else (addressed to anyone else, including indices no badge has): relay_add_entry(event 3, from, to, page_text) (relay_queue)."
+        source: "main.py:826-829"
+        status: source
+    reply: none; there is no acknowledgement. The only feedback to the originator is hearing relayed copies (messages.echo).
+  announce:
+    event_id: 3
+    meaning: >-
+      Firmware README calls it "Serial TX". A page whose to_index and from_index are both the sender's own serial and
+      whose text is 16 bytes of 00, alias = sender's alias from its own alias_memory. Its effect on receivers is to
+      record the sender's alias (contact list) and to relay it.
+    header: {to_index: own serial, from_index: own serial, body_length: 32}
+    body: {alias: "alias_memory[own serial] (saved alias)", text_hex: "00000000000000000000000000000000"}
+    sent_when:
+      - trigger: "user: mode 0 (idle) + red button B released"
+        action: >-
+          tx_page(serial, serial, read_alias_memory(serial), 16 x 00): transmitted immediately, once (not queued, so
+          never retransmitted by this badge). B in modes 2 and 3 does nothing.
+        source: "main.py:1626-1629, SomewhatParticular/cyphercon2026/base-badge/README.md:7 (B: Serial TX)"
+        status: source
+    edge_case_serial_0: >-
+      A badge whose serial file holds 0 (ghost) sends its announce with to_index 0, so tx_page puts it on the air as
+      event 4 (a broadcast from 0, relayed by everyone, shown by no one since serial_to_type(0) = 0).
+    edge_case_source: "main.py:1013-1014, main.py:1629, main.py:847-857"
+    edge_case_status: measured
+    edge_case_evidence: "unix MicroPython 1.29, stock functions, serial file = 0000: handle_sw_0_i in mode 0 writes a frame with event_id 04"
+    receiver_actions: >-
+      Same as page (P1-P4). On every badge whose serial differs from the sender's, to_index != own serial, so the
+      result is: social_memory[sender] = 1, alias_memory[sender] = alias, and a relay entry in queue 1. When the
+      sender later hears a relayed copy, from == own serial -> handle_echo, which looks only in queue 0 and finds
+      nothing (the announce was never queued), so nothing happens.
+    source: "main.py:771-774, main.py:787-802, main.py:810-829"
+    status: source
+    measured: "unix MicroPython 1.29, stock functions, receiver serial 300 fed event 3, to 300, from 300, text 16 x 00: queue 0 and queue 1 unchanged"
+  broadcast:
+    event_id: 4
+    meaning: a 16-glyph message to everyone; to_index is called to_scope and is 0 when sent by the stock firmware
+    header: {to_index: "0 when originated by stock firmware; relays copy whatever was received", from_index: originator, body_length: 32}
+    sent_when:
+      - trigger: "user: compose II with contact index 0 selected (top line BROADCAST on founder/extreme badges, /dev/null on all others) + B"
+        action: >-
+          Queued in queue 0 as event 3 with to_index 0; tx_page sends it as event 4 because to_index == 0. Every badge
+          type can do this; the label only reflects whether receivers will show it (see receiver step B3).
+          Contact 0 is reachable only as compose I's starting contact (compose_1_init sets it): next_alias and
+          previous_alias return only indices whose social_memory byte is 1, and index 0 is never set to 1 (note_alias
+          skips 0), so once the user steps with S2 up/down while any contact exists, 0 cannot be selected again
+          without leaving compose I (S1 push) and re-entering it.
+        source: "main.py:1013-1014, main.py:1637, main.py:1831-1837, main.py:1843-1849, main.py:1270-1301, main.py:860-862, main.py:2073-2078"
+        measured: "unix MicroPython 1.29, stock functions, social_memory[400] = 1 only: next_alias(0) = 400, next_alias(400) = 400, previous_alias(400) = 400; with no contact next_alias(0) = 0"
+        status: source
+      - trigger: "relay: this badge heard an event 4 or an event 3 with to_index 0 (relay_queue, queue 1 entries with event 4 are sent with tx_broadcast, always event 4, to_index unchanged)"
+        source: "main.py:849-857, main.py:1019-1025, main.py:1964-1965"
+        status: source
+    receiver_actions_in_order:
+      - step: B1
+        rule: "page_alias = body[0:16]; page_text = body[16:32]"
+        source: "main.py:835, main.py:839"
+        status: source
+      - step: B2
+        rule: >-
+          Received as event 4 (origin = False): note_alias(from, alias) only if social_memory[from] == 0 (alias not
+          known yet; an index beyond the end of social_memory reads as 0). Received as event 3 with to 0 (origin = True):
+          note_alias always. note_alias skips from == 0.
+        source: "main.py:841-845, main.py:1225-1228"
+        status: source
+        measured: "unix MicroPython 1.29, stock functions: alias of 400 learnt from a page; an event 4 from 400 with another alias leaves it unchanged; an event 3 / to 0 from 400 with another alias replaces it"
+      - step: B3
+        rule: >-
+          from_type = serial_to_type(from_index) of the CLAIMED from_index. If from_type is 1 (founder, 1..25) or
+          2 (extreme, 26..100): inbox_add_entry(event 4, from, to_scope, text) and then relay_add_entry(event 4, from,
+          to_scope, text). Otherwise: relay_add_entry only; the message is relayed but never shown.
+        source: "main.py:847-857, main.py:1157-1171"
+        status: source
+      - step: B4
+        rule: "to_scope is not compared with anything; an event 4 with to_index == own serial is still a broadcast."
+        source: "main.py:780-781, main.py:831-857"
+        status: source
+    reply: none
+  origin_broadcast:
+    event_id: 3
+    condition: to_index == 0
+    meaning: >-
+      Handled as a broadcast with origin = True (alias always noted, inbox entry and relay are recorded as event 4).
+      The stock firmware never transmits this form (tx_page turns to_index 0 into event 4), so only a non-stock
+      transmitter produces it.
+    receiver_actions: "broadcast steps B1-B3 with origin = True; inbox/relay entries carry event 4, to_index 0"
+    source: "main.py:775-777, main.py:841-842, main.py:1013-1016"
+    status: source
+  echo:
+    condition: "any event_id, from_index == own serial, frame not suppressed by R5"
+    meaning: >-
+      A copy of a frame this badge originated, heard back from another badge's relay (the badge's own immediate echo
+      is normally removed by R5 or fails the checksum). Used as delivery feedback for the originator's queue 0.
+    receiver_actions:
+      - step: E1
+        rule: >-
+          text = body[16:32]; look in queue 0 for an entry with event_id 3, from == own serial, to == to_index, text
+          equal (match_queue_entry). event_id 3 is used whatever the frame's event_id is, which is how a broadcast
+          (queued as event 3 / to 0, sent as event 4) is matched.
+        source: "main.py:787-797, main.py:2029-2043"
+        status: source
+      - step: E2
+        rule: "If found: that entry's count += 1 (saturating at 255). At count >= 4 queue_step stops transmitting it."
+        source: "main.py:801-802, main.py:2045-2051, main.py:1953"
+        status: source
+        measured: >-
+          unix MicroPython 1.29, stock functions, badge serial 5 with queue 0 entry (event 3, to 0, from 5, text T):
+          hearing event 4 / to 0 / from 5 / text T raised count 0 -> 1, event 3 / to 0 -> 2, event 7 / to 0 -> 3
+          (no crash: R8 runs before the event dispatch).
+      - step: E3
+        rule: "Nothing else: no inbox entry, no alias update, no relay, no LED or vibration."
+        source: "main.py:771-774, main.py:787-802"
+        status: source
+    note: "Any badge can spoof echoes for another badge (from_index = victim) and so stop the victim's retransmissions early."
+    note_status: source
+  command:
+    event_id: 5
+    meaning: >-
+      Reserved for commands; never sent by the stock firmware. Header comment gives the body as "[CMD]" with no
+      further format. handle_command(command_index) is a stub (pass).
+    receiver_actions: >-
+      After R1-R8 (so only if from_index != own serial), handle() calls handle_command() with no argument while the
+      function requires one: TypeError, uncaught, the main loop ends and the badge stops (defect D1). Any to_index,
+      any body_length 0..32, any body.
+    raises_at: "TypeError raised at main.py:783 in handle(), the line `handle_command()` (the call itself fails at argument binding; no line of handle_command, main.py:804, runs); vectors rx-036/rx-037 exception.raised_at = 'main.py:783 handle'"
+    source: "main.py:680, main.py:782-783, main.py:804-805"
+    status: source
+  chat:
+    event_id: 7
+    meaning: Reserved; never sent by the stock firmware; no body format anywhere. handle_chat(body) is a stub (pass).
+    receiver_actions: "Same as command: handle_chat() called with no argument, TypeError, badge stops (defect D1)."
+    raises_at: "TypeError raised at main.py:785 in handle(), the line `handle_chat()` (the call itself fails at argument binding; no line of handle_chat, main.py:807, runs); vectors rx-038/rx-039 exception.raised_at = 'main.py:785 handle'"
+    source: "main.py:784-785, main.py:807-808"
+    status: source
+
+inbox_add:
+  description: inbox_add_entry(event_id, from, to, text), used by page (event 3, to == own serial) and broadcast from founder/extreme (event 4)
+  steps:
+    - step: I1
+      rule: >-
+        Duplicate check over all 32 slots, read or unread: if any slot has the same event_id, from_index, to_index
+        and text (16 bytes), drop silently (no vibration, no LED). Empty slots never match (their event_id is 0).
+      source: "main.py:869-872, main.py:882-890"
+      status: source
+    - step: I2
+      rule: "slot = inbox_memory[704] + 1; if slot > 31 then slot = 0; inbox_memory[704] = slot (written before the record)."
+      source: "main.py:874, main.py:892-898, main.py:1361-1370"
+      status: source
+      measured: "unix MicroPython 1.29, stock functions, fresh files: first page to the receiver -> inbox_memory[704] = 1, record in slot 1, slot 0 still empty"
+    - step: I3
+      rule: "write record at slot*22: unread = 1, event_id, from_index, to_index, text. The oldest record is overwritten without notice once all 32 are used."
+      source: "main.py:875-877, main.py:1334-1344"
+      status: source
+    - step: I4
+      rule: "ring(): vibration motor (GP2) on 100 ms, off, then 100 ms pause (blocking)."
+      source: "main.py:878, main.py:1425-1431"
+      status: source
+    - step: I5
+      rule: "led_pulse(): all seven LEDs (Pico LED GP25 and the six red LEDs) on for 10 ms, then off, 10 ms pause."
+      source: "main.py:879, main.py:1534-1540"
+      status: source
+    - step: I6
+      rule: >-
+        idle_mail_check(): you_have_got_mail = number of slots with unread == 1. While it is > 0 and the badge is in
+        idle mode, led_rotate() runs every idle frame: the six red LEDs show a rotating pattern (if none is lit, LED6 is
+        lit first). The count is refreshed only here and on entering idle mode, not when an entry is marked read.
+        Every led_pulse() (I5, relay adds, button presses) ends with all LEDs off, so the rotating pattern restarts
+        from LED6 after each; when the count drops to 0 the LEDs are left as they were (nothing turns them off).
+      source: "main.py:880, main.py:1445-1456, main.py:1534-1540, main.py:1736-1763"
+      status: source
+  display: >-
+    Nothing is drawn on receipt besides the incoming glyph (R7). The user sees the message in inbox mode (mode 2):
+    top line = alias_memory[from_index] as stored NOW (not the alias that came with the message), bottom line =
+    text; tile 0 shows menu glyph 10 inverted if unread, glyph 11 inverted if read; tile 2 shows glyph 13 for event 3
+    and glyph 12 for event 4. Entering the inbox shows slot inbox_memory[704] (the newest). Switch 2 up/down (held)
+    steps to the next/previous non-empty slot every frame; switch 2 push sets unread = 2.
+    For a slot with unread 0 (empty) tiles 0 and 2 are not redrawn (they keep what was there). Switch 2 push on an
+    empty slot (e.g. a fresh inbox: inbox_memory[704] = 0 and slot 0 empty) still writes unread = 2, turning the
+    slot into a "read" entry with event_id 0, from 0, to 0 and text 16 x 00 that next/previous then stop on.
+  display_source: "main.py:1908-1939, main.py:1389-1419, main.py:1383-1387"
+  display_status: source
+  display_measured: "unix MicroPython 1.29, stock functions: fresh inbox, mode 2, inbox_mark_read(): slot 0 reads unread 2, event 0; next_page(1) returns 0"
+
+relay_queue:
+  description: >-
+    Store-and-forward. Every badge retransmits pages not addressed to it and all broadcasts, and retransmits its own
+    composed messages, until it has heard enough copies. The queue is RAM only (lost at power-off).
+  ram_layout:
+    buffer: "queue = bytearray(176): queue 0 at bytes 0..87, queue 1 at bytes 88..175; 4 entries of 22 bytes each; entry 0 is the newest"
+    entry_offset: "queue_id*88 + entry_index*22"
+    entry_fields:
+      - {offset: 0, size: 1, name: count, meaning: "copies heard since queued; transmitted while < 4; saturates at 255"}
+      - {offset: 1, size: 1, name: event_id, meaning: "3 or 4; 0 in never-used entries (never transmitted)"}
+      - {offset: 2, size: 2, name: to_index, encoding: big-endian}
+      - {offset: 4, size: 2, name: from_index, encoding: big-endian}
+      - {offset: 6, size: 16, name: text}
+    note: alias is not stored; it is re-read from alias_memory[from_index] at each transmission
+    source: "main.py:1945-1946, main.py:1994-2013"
+    status: source
+  queues:
+    - {queue_id: 0, holds: "messages this badge composed (from == own serial); only filled by compose II + B", source: "main.py:1637, main.py:902-903", status: source}
+    - {queue_id: 1, holds: "relays of other badges' pages and broadcasts", source: "main.py:900-910", status: source}
+  add_or_count:
+    rule: >-
+      relay_add_entry(event, from, to, text): queue_id = 0 if from == own serial else 1 (always 1 in practice, since
+      frames from own serial never reach it). If an entry in that queue has the same event_id, from, to and text
+      (stale entries included): its count += 1. Otherwise add_queue_entry: entries 2->3, 1->2, 0->1 (old entry 3 is
+      discarded), write the new entry at 0 with count 0, then two led_pulse() calls (2 x 20 ms flash of all LEDs).
+      Matching compares the stored 16-byte text with the received text by value; a received text shorter than 16
+      bytes (body_length < 32) never matches a stored entry (see defect D4).
+    pseudo_code: |
+      def relay_add_entry(event_id, from_index, to_index, text):
+          q = 0 if from_index == serial else 1
+          for i in range(4):
+              e = queue[q][i]
+              if (e.event_id, e.from_index, e.to_index, e.text) == (event_id, from_index, to_index, text):
+                  e.count = min(e.count + 1, 255); return
+          queue[q] = [Entry(0, event_id, to_index, from_index, text)] + queue[q][:3]
+          led_pulse(); led_pulse()
+    source: "main.py:900-912, main.py:1984-1992, main.py:2029-2051"
+    status: source
+  transmit_schedule:
+    rule: >-
+      Each main-loop iteration, with probability 1/4 (random.getrandbits(2) == 0), queue_step runs: it looks at
+      entry queue_pointer of queue 0 and transmits it if count < 4 and from == own serial; then entry queue_pointer of
+      queue 1 and transmits it if count < 4; then queue_pointer = (queue_pointer + 1) mod 4. Event 3 entries go out
+      with tx_page (event 4 on the air if to == 0), event 4 entries with tx_broadcast. Transmitting does not change
+      count: an entry is repeated every ~16 loop iterations on average until it has been heard 4 times or pushed out
+      by 4 newer entries in its queue. A badge that never hears a copy repeats it indefinitely.
+    pseudo_code: |
+      # once per main loop
+      if random.getrandbits(2) == 0:
+          e = queue[0][queue_pointer]
+          if e.count < 4 and e.from_index == serial: send(e)
+          e = queue[1][queue_pointer]
+          if e.count < 4: send(e)
+          queue_pointer = (queue_pointer + 1) % 4
+      def send(e):
+          alias = alias_memory[e.from_index]
+          if e.event_id == 3:   tx_page(e.to_index, e.from_index, alias, e.text)      # event 4 if to_index == 0
+          elif e.event_id == 4: tx_broadcast(e.to_index, e.from_index, alias, e.text) # always event 4
+    source: "main.py:1948-1975, main.py:2102"
+    status: source
+  back_to_back: >-
+    When both entries qualify, two 47-byte frames are sent back to back. A receiver examines only the last frame of
+    each drain (R2), so a receiver that does not drain between the two frames processes only the second. The sender's
+    own echo of the first is never examined; the echo of the second is removed by R5.
+  back_to_back_source: "main.py:707-710, main.py:1952-1965"
+  back_to_back_status: source
+  fifo_move:
+    rule: >-
+      fifo_queue moves entries field by field, not as 22-byte slices: for i = 3, 2, 1 it calls read_queue_entry(q, i-1),
+      which parses count (1 byte), event_id (1), to_index (2) and from_index (2) at fixed offsets and slices the text
+      queue[o+6:o+22], and write_queue_entry(q, i, ...), which writes each of the five fields with its own slice
+      assignment at the fixed offsets of slot i (count, event, to, from, then queue[o+6:o+22] = text); then
+      set_queue_count(q, 0, 4). After a short-text shrink (D4) the result is still byte-identical to moving 22-byte
+      slices, because every source slot (0..2) lies wholly inside the bytearray: queue 1's slot 2 ends at byte 154 and
+      the receive paths never make the bytearray shorter than 160 bytes (every add runs fifo_queue first, whose slot-3
+      write at offset 154 appends the text past a 160..175-byte end and so restores 176 bytes, and only then writes the
+      new, possibly short, text into slot 0). The two would differ only for a bytearray of 131 bytes or less (a source
+      slot wholly past the end: field by field writes a 6-byte zero header there, a slice move writes nothing), which no
+      receive or button sequence produces.
+    source: "main.py:1988-1992, main.py:1994-2013, main.py:1984-1986"
+    status: source
+    vector: "rx-067: short-text shrink (176 -> 160), then a full-length relayable page: queue back to 176 bytes with the shift kept"
+    computed: >-
+      generator Badge with fifo_queue replaced by a 22-byte-slice move vs the firmware's own, 300 runs x 12 relayable
+      frames (events 3/4 from 400, body lengths 16, 20, 24, 31, 32), queue_step x 4 after each frame: queue bytes,
+      transmitted packets and exceptions identical in all runs, smallest queue length seen 160; forced queue lengths
+      120..131 give different results, 132..176 identical
+    computed_status: source
+  unused: "remove_queue_entry (main.py:1977-1982) is never called."
+  unused_status: source
+  delivery_feedback: >-
+    The originator's queue-0 count rises only when it hears its message relayed by another badge (messages.echo).
+    The destination neither relays nor acknowledges, so with no third badge in range the originator never stops
+    (until 4 newer own messages push it out).
+  delivery_feedback_source: "main.py:787-802, main.py:822-825, main.py:1953"
+  delivery_feedback_status: source
+
+user_actions:
+  input_rule: "Buttons are active low; each action runs when the button is RELEASED; every press (on the way down) does led_pulse()."
+  input_source: "main.py:1551-1624"
+  input_status: source
+  pins: {B_red_social: GP1, S1_down: GP3, S1_push: GP14, S1_up: GP15, S2_down: GP21, S2_push: GP22, S2_up: GP26, vibration: GP2, leds: "GP25 (Pico, active high), GP0, GP6, GP27, GP13, GP20, GP19 (red, active low)"}
+  pins_source: "main.py:1425, main.py:1437-1443, main.py:1551-1557"
+  pins_status: source
+  modes: {0: idle, 1: alias editor, 2: inbox, 3: compose I (pick contact), 4: compose II (edit text)}
+  modes_source: "main.py:1689-1727"
+  modes_status: source
+  table:
+    - {mode: 0, control: B, effect: "transmit announce immediately", sends: announce, source: "main.py:1627-1629", status: source}
+    - {mode: 0, control: S1 push, effect: "-> alias editor", sends: nothing, source: "main.py:1640-1641", status: source}
+    - {mode: 0, control: S1 up, effect: "-> inbox", sends: nothing, source: "main.py:1645-1646", status: source}
+    - {mode: 0, control: "S2 push/up/down", effect: "-> compose I with contact 0", sends: nothing, source: "main.py:1654-1655, main.py:1665-1666, main.py:1670-1671, main.py:1831-1833", status: source}
+    - {mode: 1, control: B, effect: "alias_save: alias_memory[own serial] = edited alias; -> idle (straight back to the alias editor if the saved alias is 16 x 00, see alias_required)", sends: nothing (the new alias goes out with later frames), source: "main.py:1630-1632, main.py:1779-1782, main.py:1707-1712", status: source}
+    - {mode: "2, 3", control: B, effect: nothing, sends: nothing, source: "main.py:1626-1638", status: source}
+    - {mode: 2, control: "S2 up/down (held)", effect: "next/previous non-empty inbox slot, one step per frame while held", sends: nothing, source: "main.py:1919-1924, main.py:1389-1419", status: source}
+    - {mode: 3, control: "S2 up/down", effect: "previous/next index with social_memory == 1 (wraps over 0..675; returns 0 only if none; never returns 0 while any contact exists, so broadcast contact 0 is only the initial selection)", sends: nothing, source: "main.py:1667-1673, main.py:1270-1301", status: source}
+    - {mode: 3, control: S2 push, effect: "-> compose II, text = 16 x 00, cursor 0", sends: nothing, source: "main.py:1660-1661, main.py:1858-1863", status: source}
+    - {mode: 4, control: B, effect: "queue message (event 3, to = selected contact; contact 0 = broadcast); -> idle", sends: "page or broadcast via relay_queue queue 0", source: "main.py:1633-1638", status: source}
+    - {mode: "1, 4", control: "S2 up/down (held)", effect: "change glyph at cursor every frame while held", sends: nothing, source: "main.py:1785-1796, main.py:1865-1874", status: source}
+    - {mode: "1, 4", control: "S1 up / S2 push", effect: "cursor left / right (0..15)", sends: nothing, source: "main.py:1647-1650, main.py:1656-1663", status: source}
+    - {mode: "1, 4", control: S1 down, effect: "toggle characterset_option (shift)", sends: nothing, source: "main.py:1651-1652, main.py:1675-1683", status: source}
+    - {mode: "1..4", control: S1 push, effect: "-> idle (cancel)", sends: nothing, source: "main.py:1642-1643", status: source}
+    - {mode: 2, control: S2 push, effect: "mark shown inbox entry read (unread = 2)", sends: nothing, source: "main.py:1658-1659, main.py:1937-1939", status: source}
+  glyph_sets:
+    simple: "cycle 20 -> 21 -> 30..39 -> 3f -> 61..7a -> 20 (space, !, digits, ?, a..z); any other value steps to 20"
+    advanced: "any value 00..ff, wrapping; available only when locks[5] == 1 (founder and extreme badges) and shift is on"
+    source: "main.py:562-646, main.py:2073-2079"
+    status: source
+  alias_required: "Entering idle with an all-00 alias forces the alias editor instead."
+  alias_required_source: "main.py:1707-1712"
+  alias_required_status: source
+  alias_edit_note: >-
+    alias_init makes temp_alias the same object as alias, so edits change the in-RAM alias at once and a cancel does
+    not undo them in RAM; alias_memory (what frames carry) changes only on B.
+  alias_edit_note_source: "main.py:1772-1782"
+  alias_edit_note_status: source
+
+badge_types:
+  rule: serial_to_type(index), used for the own badge (labels, glyph set) and for the claimed from_index of broadcasts (inbox or not)
+  table:
+    - {type: 0, name: ghost, range: "0 and 676..65535", source: "main.py:1139-1145, main.py:1157-1171", status: source}
+    - {type: 1, name: founder, range: "1..25", source: "main.py:1139-1145, main.py:1157-1171", status: source}
+    - {type: 2, name: extreme, range: "26..100", source: "main.py:1139-1145, main.py:1157-1171", status: source}
+    - {type: 3, name: lifetime, range: "101..110", source: "main.py:1139-1145, main.py:1157-1171", status: source}
+    - {type: 4, name: speaker, range: "111..220", source: "main.py:1139-1145, main.py:1157-1171", status: source}
+    - {type: 5, name: general, range: "221..660", source: "main.py:1139-1145, main.py:1157-1171", status: source}
+    - {type: 6, name: vendor, range: "661..675", source: "main.py:1139-1145, main.py:1157-1171", status: source}
+  effects_of_own_type:
+    - "types 1, 2: alias_memory[0] = 'BROADCAST' padded with 20 to 16 bytes at every boot; locks[5] = 1 (advanced glyphs)"
+    - "all others: alias_memory[0] = '/dev/null' padded with 20 to 16 bytes at every boot; locks = all 0"
+  source: "main.py:1139-1171, main.py:2073-2078, main.py:548-560"
+  status: source
+
+files:
+  common:
+    rule: >-
+      All on the badge's root filesystem, opened by bare name. Created (zero-filled) at boot if missing, except
+      serial, whose absence makes boot fail (open raises OSError, uncaught). Integers big-endian. Writers open with
+      'rb+', seek, write, close; readers open 'rb' and do not close (left to garbage collection).
+    source: "main.py:1150-1155, main.py:1196-1370, main.py:2063-2067"
+    status: source
+    filesystem_measured: "statvfs on the backed-up badge: block size 4096, 352 blocks, 132 free (MANIFEST.txt)"
+  serial:
+    size_expected: "at least 2 bytes (18 on the backed-up badge, per MANIFEST.txt)"
+    layout:
+      - {offset: 0, size: 2, name: serial, encoding: uint16 big-endian, meaning: "this badge's index; defines from_index of everything it originates and which pages are its own"}
+      - {offset: 2, size: "rest", name: unused, meaning: "not read by main.py"}
+    written_by: never by main.py
+    source: "main.py:1150-1155, main.py:1173-1176"
+    status: source
+    provisioning: {rule: "written once before the badge is handed out (no code in main.py creates it)", status: assumed}
+    short_file: "if the file holds fewer than 2 bytes, int.from_bytes reads what is there (1 byte -> 0..255; empty -> 0, ghost)"
+    short_file_source: "main.py:1152"
+    short_file_status: source
+  social_memory:
+    size_created: 676
+    layout: "byte i (i = badge index 0..675) = 1 if an alias for i has been recorded, 0 otherwise. No other values are written."
+    index: "offset = from_index (no bounds check on write: defect D2)"
+    written_by: "note_alias (page P2, broadcast B2), value 1 only; index 0 is never written (ghost)"
+    read_by:
+      - "next_alias / previous_alias: compose I contact list, walks 0..675 with wrap, looking for 1"
+      - "broadcast B2: event 4 notes the alias only if this byte is 0 (reads beyond the file end give 0)"
+    measured_on_backup: >-
+      The file is 46956 bytes instead of 676 (MANIFEST.txt): consistent with an out-of-range write at index
+      46955 = b76b (decimal 46955), i.e. defect D2 having fired at least once on that badge, and no higher index.
+    source: "main.py:1212-1228, main.py:844, main.py:866, main.py:1270-1301"
+    status: source
+  alias_memory:
+    size_created: 10816
+    layout: "676 records x 16 bytes; record i at offset 16*i = alias of badge i, raw glyph bytes, no terminator, all 00 = none"
+    index: "offset = from_index * 16 (no bounds check on write: defect D2)"
+    special_records:
+      - "record 0: rewritten at every boot with 'BROADCAST' or '/dev/null' (badge_types) = label of the broadcast pseudo-contact"
+      - "record [own serial]: own alias; read into RAM at boot; written by alias_save (alias editor + B); never written from received frames (those go to handle_echo)"
+    written_by: "note_alias (16 bytes from body[0:16]), alias_save, init"
+    read_by: "compose I/II and inbox top line; every transmission (alias field = alias_memory[from_index]); boot (own alias)"
+    reads_beyond_end: "return 16 x 00 (f.read(1) returns empty, int.from_bytes gives 0)"
+    measured_on_backup: "751296 bytes = 16 x 46956: consistent with the same out-of-range index b76b as social_memory (MANIFEST.txt)"
+    source: "main.py:1246-1268, main.py:1779-1782, main.py:2069-2078, main.py:1955-1965"
+    status: source
+  inbox_memory:
+    size_created: 705
+    layout:
+      record_count: 32
+      record_size: 22
+      record_offset: "slot * 22, slot 0..31"
+      record_fields:
+        - {offset: 0, size: 1, name: unread, values: "0 empty, 1 unread, 2 read"}
+        - {offset: 1, size: 1, name: event_id, values: "3 page, 4 broadcast (0 when empty)"}
+        - {offset: 2, size: 2, name: from_index, encoding: uint16 big-endian}
+        - {offset: 4, size: 2, name: to_index, encoding: "uint16 big-endian (own serial for pages, to_scope, normally 0, for broadcasts)"}
+        - {offset: 6, size: 16, name: text, meaning: "body[16:32] as received"}
+      trailer:
+        - {offset: 704, size: 1, name: last, meaning: "slot most recently written (0..31); the next write goes to last+1, wrapping 31 -> 0; a fresh file starts at 0, so the first message lands in slot 1"}
+    written_by: "inbox_add (I2, I3); inbox mark-read (unread = 2)"
+    read_by: "duplicate check I1, mail count I6, inbox mode display"
+    source: "main.py:1303-1309, main.py:1327-1419, main.py:869-898, main.py:1937-1939"
+    status: source
+    measured_on_backup: "705 bytes (MANIFEST.txt), as created"
+
+defects:
+  - id: D1
+    name: crash on command or chat event (missing argument)
+    reported_by: >-
+      NathanFrasier/pager README, Vulnerability 1 (cites main.py:783-785, names fix commit c5abb13). c5abb13 is a
+      parentless commit that adds the whole patched main.py (handle_command() / handle_chat() with no parameter);
+      the default branch carries the same change as 13cb624 on top of the stock base bc0d67e.
+    conditions_all_required:
+      - "frame passes R3 (last 4 bytes 16) and R4 (body_length <= 32, checksum correct)"
+      - "frame is not identical to this badge's last transmission (R5)"
+      - "from_index != receiver's serial (R8)"
+      - "event_id == 5 or event_id == 7"
+    not_required: "any to_index (0..65535), any body_length 0..32, any body content"
+    effect: >-
+      handle_command() / handle_chat() is called with 0 arguments but defined with 1 (command_index / body):
+      TypeError "takes 1 positional arguments but 0 were given" propagates out of the while-True loop (no
+      try/except anywhere); the firmware stops: no display updates, no buttons, no receive, no relays, until reset
+      or power cycle. Files are not damaged.
+    raises_at:
+      event_5: "main.py:783 handle (the line handle_command())"
+      event_7: "main.py:785 handle (the line handle_chat())"
+      note: "the innermost main.py frame is the calling line in handle(): the call fails at argument binding, before any line of handle_command (main.py:804) or handle_chat (main.py:807) runs; vectors rx-036 to rx-039"
+    minimal_frame_example:
+      description: "event 5, to 0, from 1, empty body (body_length 0); checksum = 0+0+5+0+1+0+0 = 6"
+      on_air_hex: "000001000500000600000016161616"
+      byte_meaning: [to_lo, to_hi, from_lo, from_hi, event_id, len_lo, len_hi, cs0, cs1, cs2, cs3, sync, sync, sync, sync]
+      verified: >-
+        measured: fed byte by byte into the stock receive functions (main.py:918-1003, 1094-1133) under unix
+        MicroPython 1.29: sync and checksum pass, event_id 5, to 0, from 1, body_length 0
+    source: "main.py:782-785, main.py:804-808, main.py:2097-2102"
+    status: source
+    measured: >-
+      unix MicroPython 1.29, stock main.py under stand-ins, receiver serial 300: the minimal frame above raises
+      TypeError "handle_command() takes 1 positional arguments but 0 were given" out of network_step; event 7, to 9,
+      from 1, 3-byte body raises the same for handle_chat(); event 5 from 300 (own serial) raises nothing (handle_echo).
+    fix_in_pager: "def handle_command(): pass / def handle_chat(): pass (pager's base copy names the parameters command and chat; the stock file names them command_index and body)"
+  - id: D2
+    name: unbounded alias_memory / social_memory write index
+    reported_by: >-
+      NathanFrasier/pager README, Vulnerability 2 (cites main.py:1263, names fix commit 6eb0a01, child of c5abb13);
+      the default branch carries the identical patch as af09661: write_alias_memory does nothing when
+      remote_index > 700.
+    pager_fix_limits:
+      rule: >-
+        The pager fix guards only write_alias_memory. write_social_memory (main.py:1219-1223) is still unbounded, so
+        on the patched firmware a frame from index >= 676 still extends social_memory to from_index + 1 bytes (up
+        to 65536); and indices 676..700 still pass the alias guard (alias_memory may grow to 701 x 16 = 11216 bytes).
+      source: "NathanFrasier/pager af096616d8a9d97198d32bf99aaca0c63cdb921c main.py:1262-1270; main.py:1219-1223, main.py:866"
+      status: source
+    conditions_all_required:
+      - "frame passes R3, R4, R5, R8"
+      - "from_index >= 676 (the files hold 0..675); write offset into alias_memory = from_index*16, up to 65535*16 = 1048560 (file end up to 1048576 = 100000 hex); into social_memory = from_index, up to 65535"
+      - "one of: event 3 with any to_index (page, P2, always notes); event 3 with to_index 0 (origin broadcast, always notes); event 4 when social_memory[from_index] reads 0, which is always true for an index past the file's current end"
+    not_required: "body content; to_index (except as above)"
+    effect: >-
+      write_social_memory and write_alias_memory seek past the end of a 676- and 10816-byte file and write there;
+      the filesystem extends the file to that size (filling the gap). The README reports this crashes the badge and
+      that "initial testing suggests this does not permanently brick the device". Out-of-range records are never
+      shown (the contact list only walks 0..675) but stay on flash, using free space. The write order is
+      social_memory first, then alias_memory, so a failure in the alias write leaves social_memory already grown.
+    space_note:
+      rule: >-
+        Arithmetic only. The backed-up badge's filesystem has 352 blocks of 4096 bytes, 132 free (540672 bytes),
+        with alias_memory already 751296 and social_memory 46956 bytes. The worst case, from_index 65535, needs
+        alias_memory = 1048576 and social_memory = 65536 bytes, i.e. 315860 more bytes: less than the free space
+        before file-system overhead. So running out of space is not an evident cause of the reported crash on that
+        badge; the cause is open (Q1). The zero fill of up to ~1 MB is written inside one main-loop pass, so the badge
+        is at least unresponsive for that time.
+      source: "MANIFEST.txt statvfs and sizes; main.py:1219-1223, main.py:1262-1268"
+      status: assumed
+      corrected_by: "D8 (measured): on that badge the 751296-byte alias_memory made every later rewrite of record 0 at boot fail with ENOSPC, so free space was not enough for littlefs to rewrite the file"
+    measured:
+      - "unix MicroPython 1.29 (POSIX file system, not the badge's): seek to 46955 + 1-byte write on a 676-byte file gives a 46956-byte file"
+      - "vectors/c9_vectors.json rx-049 and rx-050: pages from 65535 and from 676 write social_memory and alias_memory past their end (in-memory file system without a size limit)"
+      - "the backed-up badge's social_memory (46956 bytes) and alias_memory (751296 = 16 x 46956 bytes) show the same growth: index b76b (46955 decimal) was written before the backup; which transmitter sent it is not recorded (MANIFEST.txt)"
+    source: "main.py:820, main.py:842-845, main.py:859-867, main.py:1219-1223, main.py:1262-1268"
+    status: source
+  - id: D3
+    name: crash on page or broadcast with body_length < 32 (index out of range)
+    reported_by: none (found in main.py)
+    conditions:
+      - case: "body_length 0..15, from_index != 0, and the alias gets noted (event 3 any to; or event 4 with social_memory[from] == 0)"
+        effect: >-
+          social_memory[from] = 1 is written, then write_alias_memory writes body_length bytes and raises IndexError on
+          alias_bytearray[body_length]; the file is left partly written and not closed; firmware stops as in D1.
+        source: "main.py:814, main.py:866-867, main.py:1265-1267"
+      - case: "body_length 16..31 (text shorter than 16) and the frame takes the inbox path (event 3 with to_index == own serial; event 4 or event 3/to 0 from claimed index 1..100), and no D3 alias crash first"
+        effect: >-
+          inbox duplicate check fails (lengths differ), inbox_memory[704] is advanced, the record's unread/event/from/to
+          and the first (body_length-16) text bytes are written, then IndexError on text[body_length-16]: firmware
+          stops. That slot is left marked unread with a partial text.
+        source: "main.py:818, main.py:874-877, main.py:1334-1343"
+      - case: "body_length 0..15 with from_index 0, or event 4 whose alias is already known: no alias write, then the inbox path as above with an empty or short text"
+        effect: IndexError in write_inbox_memory on the inbox path; on the relay path see D4
+        source: "main.py:859-862, main.py:844, main.py:1341-1343"
+    status: source
+    measured: >-
+      unix MicroPython 1.29, stock main.py under stand-ins, receiver serial 300: (a) page to 300 from 400 with
+      body_length 0: IndexError "bytearray index out of range", social_memory[400] already 1; (b) page to 300 from 400
+      with body_length 20: IndexError, inbox_memory[704] = 1, slot 1 = unread 1, event 3, from 400, to 300, text = the
+      4 received bytes then 12 bytes left from before (00 on a fresh file); (c) page to 300 from 0 with body_length 4:
+      IndexError (inbox path). Vectors rx-046 and rx-047 show the same.
+  - id: D4
+    name: relay queue corruption by a short text (body_length < 32 on the relay path)
+    reported_by: none (found in main.py)
+    conditions: "frame passes R3-R8, takes the relay path (page to another badge; broadcast), body_length < 32, and does not crash first (D3)"
+    effect:
+      - rule: >-
+          write_queue_entry assigns the short text to the 16-byte slice queue[o+6:o+22]; MicroPython resizes the
+          bytearray, so the queue shrinks by (16 - len(text)) bytes and every later byte shifts left. Queue 0 (bytes
+          0..87) is not affected; queue 1 entries are read at fixed offsets, so they now straddle the shifted bytes.
+        source: "main.py:2005-2012, main.py:1994-2003"
+        status: source
+      - rule: >-
+          The new entry itself reads back with a full 16-byte text: its (len(text)) real bytes followed by the next
+          (16 - len(text)) bytes of the shifted queue (the old entry 1's header and text). So it is relayed as a normal
+          32-byte-body frame with a corrupted text, and a later identical copy of the short frame never matches it
+          (stored 16 bytes vs received < 16): each copy adds a new entry instead of raising a count, pushing older
+          entries out. Later fifo shifts write 16-byte slices past the shortened end and regrow the bytearray, so its
+          length wanders between 160 and 176 bytes and misaligned entries take arbitrary count/event/to/from values.
+        source: "main.py:906-912, main.py:1984-2013, main.py:2029-2043"
+        status: source
+      - rule: >-
+          When the entry read at slot 3 of queue 1 lies partly past the end of the shortened bytearray, its text is
+          shorter than 16 bytes; if its (garbage) event byte is 3 or 4 and its count < 4, tx_page/tx_broadcast build a
+          body of 16 + len(text) < 32 bytes (full_body[16:32] = text resizes full_body), write_packet puts that length
+          and its checksum in the header, and tx(32) still sends 47 bytes whose leading bytes are stale tx_buffer
+          content. Receivers find a valid frame with body_length < 32 at the end, so the badge itself occasionally
+          emits short-body frames that trigger D3/D4 on others.
+        source: "main.py:1009-1025, main.py:1027-1070, main.py:690-698, main.py:1960-1965"
+        status: source
+    measured:
+      - >-
+        unix MicroPython 1.29, stock main.py under stand-ins, receiver serial 300: page 400 -> 500 with body_length 16
+        (empty text): queue 176 -> 160 bytes; queue 1 entry 0 = (count 0, event 3, to 500, from 400, text 16 x 00 taken
+        from the shifted bytes), entry 3 text empty. The same frame 4 more times: no count change, a new entry each time,
+        length 160, entry 0 text 000301f40190000301f40190000301f4 (header bytes of shifted entries); queue_step sends it
+        as a 47-byte frame with body_length 32, and a second stock badge accepts that frame and queues it for relay.
+      - "vectors/c9_vectors.json rx-048: body_length 20 (4 text bytes) -> queue 164 bytes"
+      - >-
+        Random relay sequences, same set-up (300 runs of 12 frames with body lengths 16..32, plus 400 runs of 10 frames
+        with body lengths 0..32 and from 0 when < 16 to avoid D3; events 3/4; all four queue slots transmitted after
+        every frame): queue length stayed within 160..176, no exception, 129 of 12367 transmitted frames had
+        body_length < 32 (each still 47 bytes on the air), first example body_length 20 sent from queue 1 slot 3.
+    source: "main.py:1984-2013, main.py:1009-1025, main.py:690-698"
+    status: source
+  - id: D5
+    name: claimed from_index is trusted
+    reported_by: none (design property, from main.py)
+    effects:
+      - "a broadcast claiming from_index 1..100 lands in every receiver's inbox with vibration and LED alerts (B3); the stock firmware lets only founder/extreme badges reach inboxes"
+      - "any frame can overwrite any contact's alias (P2, B2 origin form), except the receiver's own and index 0"
+      - "a frame with from_index = victim's serial is treated by the victim as its own relayed echo (counts towards stopping its retransmission)"
+      - "the inbox duplicate check (I1) is the only flood limit: each new text gets a slot, overwriting the oldest of 32, with vibration each time"
+    source: "main.py:771, main.py:820, main.py:847-853, main.py:869-880"
+    status: source
+  - id: D6
+    name: frame lost when followed closely by other bytes
+    reported_by: none (from main.py)
+    effect: "see R2; with the badge's main loop doing a full LCD redraw per pass, back-to-back frames (e.g. queue_step's two) are likely to be seen only in part"
+    source: "main.py:707-710, main.py:1703, main.py:1952-1965"
+    status: source
+    note_status: "likelihood assumed: the main-loop period has not been measured"
+  - id: D7
+    name: header comment vs check
+    effect: >-
+      The comment (main.py:682-685) notes that the 16-bit length field could claim up to 65535 and suggests clamping
+      to 8192 with an 8208-byte circular buffer; the code instead accepts only <= 32 (rx_buffer is 48 bytes,
+      main.py:700). Not a defect in behaviour: the receiver limit is 32, as R4 states. The firmware's own encoder
+      (write_packet) has no limit (a 33-byte body grows tx_buffer; vectors tx-046), but the stock firmware never builds one.
+    source: "main.py:682-685, main.py:943"
+    status: source
+  - id: D8
+    name: grown alias_memory makes every boot fail with ENOSPC (badge bricked until the file is cut back)
+    reported_by: "measured on the project's Cyphercon 9 badge (an engineering spare), 2026-12-17; consequence of D2"
+    status: measured
+    evidence: "../hw/runs/2026-12-17_c9_enospc_fix.txt; ../portable/c9/stock_backup_e66480454f256632/MANIFEST.txt (sizes and statvfs before any change)"
+    firmware: "stock main.py, sha256 2045be0ba96cc6cb029fed3ee9144df5fcb477ff2a50310eab2014ebdb2075a9 (identical to the backup); MicroPython 1.27.0 rp2"
+    state_before: >-
+      alias_memory 751296 bytes (= 46956 x 16, 184 blocks of 4096) instead of the 10816 bytes create_empty_alias_memory
+      makes (main.py:1246-1251); social_memory 46956 bytes; littlefs statvfs (4096, 4096, 352, 132, 132, ...): 352
+      blocks, 132 free. Already so in the backup taken before anything was written to the badge.
+    effect: >-
+      Every boot stops in init() with OSError 28 (ENOSPC). Traceback: main.py:2095 (init()) -> main.py:2077
+      (write_alias_memory(0, text_to_array("/dev/null")), the boot-time rewrite of record 0) -> main.py:1268 (f.close()
+      in write_alias_memory). This is before initLCD() (main.py:2085), so the display stays blank; nothing after it
+      runs (no IR, no buttons, no main loop). Last boot lines printed: "init: loading local alias from alias_memory
+      file", the alias, "init: summoning spirits".
+    effect_status: measured
+    mechanism: >-
+      Rewriting 16 bytes at offset 0 of the 184-block file makes littlefs rewrite the file from its first block to the
+      end (184 blocks) with only 132 free. Explanation from littlefs's copy-on-write file structure, not instrumented.
+    mechanism_status: assumed
+    fix_measured: >-
+      alias_memory truncated on the badge to its first 10816 bytes (the intended size; done on the badge, contents not
+      read off it): free blocks 132 -> 313, boot completes, main loop runs, display works.
+    prevention: >-
+      the patched firmware NathanFrasier/pager (main.py sha256
+      0fb0c2616a790a2cf74c19013d39858e995c714279e98f351ec806ffd77e21c9) writes alias_memory only when remote_index <= 700
+      (its main.py:1263), so the file cannot grow past 701 x 16 = 11216 bytes from received frames; social_memory is
+      still unbounded there (D2 pager_fix_limits). The badge has run that firmware since this fix (README.md table).
+    source: "main.py:1246-1251, main.py:1262-1268, main.py:2073-2085, main.py:2095"
+
+observations:
+  - rule: "Frames from the badge's own LED reach its own receiver. While transmitting, the main loop is blocked; the echo is read on the next pass and removed by R5."
+    source: "HARDWARE.md section 2, row 'Echo of own frame' (Cyphercon 9 hardware running our bridge firmware: echo yes); main.py:690-698, main.py:714 (the firmware's filter assumes it)"
+    status: measured
+    note: "measured with the same IR parts under bridge firmware, not with the stock firmware's UART receiver"
+  - rule: >-
+      The stock receiver is the RP2040 UART sampling mid-bit; on the bench the IR receiver module shortens long carrier
+      bursts so that UART mid-bit sampling misreads some 00 bytes as 80 (HARDWARE.md section 2, measured on the same
+      badge hardware with the RP2040 UART receiver: 22 bytes read as 80 in one raw dump, 0 with a PIO receiver). Bodies
+      often contain 00 (never-edited text positions; the announce text is 16 x 00). 00 -> 80 flips only add to the
+      32-bit sum (two flips add 100 hex and do not cancel), so flips confined to the summed bytes always make R4 fail
+      (a flip in the checksum field's low byte combined with one in the summed bytes could pass); the frame is silently
+      lost; there is no retransmission request, only the relay repetition. Vectors rx-021/rx-022 show the rejection.
+    source: "HARDWARE.md section 2; main.py:940-953"
+    status: measured
+  - rule: "There is no sequence number, timestamp or nonce: an identical page heard again is a duplicate (inbox I1 / queue match) for as long as the old copy is still in the 32-slot inbox or 4-entry queue."
+    source: "main.py:882-890, main.py:2029-2043"
+    status: source
+
+open_questions:
+  - id: Q1
+    question: "What exactly fails in D2 on the badge at receive time (littlefs gap-fill time, file-system overhead, memory)? The README says it crashes. Partly answered by D8 (measured): the grown file later makes every boot fail with ENOSPC when record 0 is rewritten; what the receive-time write itself does on flash is still not measured."
+  - id: Q2
+    question: "Main-loop period on the badge (LCD redraw + animation + file reads per pass): it sets the relay rate (~16 passes per entry) and how often back-to-back frames are lost (D6)."
+  - id: Q3
+    question: "Inter-byte gaps on the air: tx() calls uart0.flush() after every byte; whether that leaves gaps between bytes at 3000 baud is not measured."
+  - id: Q4
+    question: "UART receive buffer size of the stock firmware (machine.UART(0, baudrate=3000) with no rxbuf argument; MicroPython rp2 default believed to be 256 bytes, assumed). Matters only if a pass takes longer than ~85 bytes of air time."
+  - id: Q5
+    question: "D3/D4 and all other 'measured' runs in this file used unix MicroPython 1.29; the badge runs MicroPython 1.27.0 (MANIFEST.txt). Same bytearray slice-resize and exception behaviour assumed, not run on the badge."
+  - id: Q7
+    question: "Effect of DEBUG = True on the badge: whether print() to USB serial blocks or slows a pass when no host is attached (rp2 USB CDC behaviour) is not measured; it bears on Q2."
+  - id: Q6
+    question: "Event ids 5 (command) and 7 (chat) have no defined body; the conference may have used other firmware (e.g. the repository's c9c6 or chatterbox folders) that sends them. Not examined here."

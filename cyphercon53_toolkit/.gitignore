@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+*.o
+*.dylib
+*.so
+*.a
+*.dSYM/
+.DS_Store
+/cracker/oracle_scan
+/cracker/gpu_scan
+/build/*
+!/build/red_matrix.json
+!/build/red_matrix_quick.json
+!/build/session_map_full.json
+/upstream/
+/portable/c/build/
+/portable/tengu/host/build/

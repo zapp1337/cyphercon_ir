@@ -1,0 +1,10 @@
+# Cyphercon 9 badge (serial e66480454f256632) flash after removing the bridge files, 2026-12-17 about 18:17.
+# Printed by: mpremote connect /dev/cu.usbmodem20101 exec "<sha256 of every file, read in 4096-byte chunks>"
+# (copied from the session output; compare with portable/c9/stock_backup_e66480454f256632/MANIFEST.txt, kept local).
+# Removed before this listing: hackir_bridge.py c9hw.py c9drv.py font_c9.bin hackir_exit.txt
+0213f4ee2654cfaecc702a5411aa980d5c14590206e195c20be577e9d14e5c88 751296 alias_memory
+716c2064655970987a54c43bdb4f610c30b76a88c251a6142d22ec8fa77dbf28 705 inbox_memory
+2045be0ba96cc6cb029fed3ee9144df5fcb477ff2a50310eab2014ebdb2075a9 83112 main.py
+d3cf3aba59f93fb32ead38cc16ed1a69ba9fb872ecdc5abfc3615474f3c5b4de 18 serial
+88fa68144298ad37a9ebf24371dc72049221bef884f5ede594ca8713475d1df8 46956 social_memory
+# stock backup MANIFEST.txt lists the same five sha256 values and sizes.

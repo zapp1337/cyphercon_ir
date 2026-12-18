@@ -1,0 +1,4572 @@
+{
+ "model": "perl>=5.20 drand48, srand(seed32), int(rand(255)) x10 per key",
+ "entries": [
+  {
+   "index": 0,
+   "badge_id": 630,
+   "key": "1384efc1556c602589de",
+   "seed32": 3766097382,
+   "draws_before": 0
+  },
+  {
+   "index": 1,
+   "badge_id": 631,
+   "key": "3f2da9c007c74b094a48",
+   "seed32": 3824015219,
+   "draws_before": 0
+  },
+  {
+   "index": 2,
+   "badge_id": 632,
+   "key": "b382c849da418a9a2ac3",
+   "seed32": 3824015219,
+   "draws_before": 10
+  },
+  {
+   "index": 3,
+   "badge_id": 633,
+   "key": "f140482cd66aa87d8603",
+   "seed32": 3824015219,
+   "draws_before": 20
+  },
+  {
+   "index": 4,
+   "badge_id": 634,
+   "key": "3912a73916e35cbb71cd",
+   "seed32": 3824015219,
+   "draws_before": 30
+  },
+  {
+   "index": 5,
+   "badge_id": 635,
+   "key": "ceb038fc2bb3e97a9af4",
+   "seed32": 3824015219,
+   "draws_before": 40
+  },
+  {
+   "index": 6,
+   "badge_id": 636,
+   "key": "45a511a73a1e633f35f0",
+   "seed32": 3824015219,
+   "draws_before": 50
+  },
+  {
+   "index": 7,
+   "badge_id": 637,
+   "key": "aee2dc559b8a398d4c1f",
+   "seed32": 3824015219,
+   "draws_before": 60
+  },
+  {
+   "index": 8,
+   "badge_id": 638,
+   "key": "97f304f32214402a5955",
+   "seed32": 3824015219,
+   "draws_before": 70
+  },
+  {
+   "index": 9,
+   "badge_id": 639,
+   "key": "44e35fefeb2b151b9690",
+   "seed32": 3824015219,
+   "draws_before": 80
+  },
+  {
+   "index": 10,
+   "badge_id": 640,
+   "key": "ebce1e16e356ab544029",
+   "seed32": 2851492325,
+   "draws_before": 0
+  },
+  {
+   "index": 11,
+   "badge_id": 641,
+   "key": "e3078a811bd52889dbfe",
+   "seed32": 2851492325,
+   "draws_before": 10
+  },
+  {
+   "index": 12,
+   "badge_id": 642,
+   "key": "ad5851a5f0f05e0876f3",
+   "seed32": 2851492325,
+   "draws_before": 20
+  },
+  {
+   "index": 13,
+   "badge_id": 643,
+   "key": "43d5cb946d6cc89b2643",
+   "seed32": 2851492325,
+   "draws_before": 30
+  },
+  {
+   "index": 14,
+   "badge_id": 644,
+   "key": "7fac67d18f33d507f72d",
+   "seed32": 2851492325,
+   "draws_before": 40
+  },
+  {
+   "index": 15,
+   "badge_id": 645,
+   "key": "2940f0331862cd427208",
+   "seed32": 2851492325,
+   "draws_before": 50
+  },
+  {
+   "index": 16,
+   "badge_id": 646,
+   "key": "a2eb2e32c863ef2abe03",
+   "seed32": 2851492325,
+   "draws_before": 60
+  },
+  {
+   "index": 17,
+   "badge_id": 647,
+   "key": "bba27e1e19887bee1fcc",
+   "seed32": 2869933995,
+   "draws_before": 0
+  },
+  {
+   "index": 18,
+   "badge_id": 648,
+   "key": "b572963333aeb12fbf5e",
+   "seed32": 2869933995,
+   "draws_before": 10
+  },
+  {
+   "index": 19,
+   "badge_id": 649,
+   "key": "657a35579f992896bc71",
+   "seed32": 2869933995,
+   "draws_before": 20
+  },
+  {
+   "index": 20,
+   "badge_id": 650,
+   "key": "6d6dd19d95960daf4939",
+   "seed32": 2780395207,
+   "draws_before": 0
+  },
+  {
+   "index": 21,
+   "badge_id": 651,
+   "key": "d9467f590cbf0c0efdd4",
+   "seed32": 2780395207,
+   "draws_before": 10
+  },
+  {
+   "index": 22,
+   "badge_id": 652,
+   "key": "ca50cffe19be4ae5ae22",
+   "seed32": 2780395207,
+   "draws_before": 20
+  },
+  {
+   "index": 23,
+   "badge_id": 653,
+   "key": "096b33690e10fb0a2a2c",
+   "seed32": 2780395207,
+   "draws_before": 30
+  },
+  {
+   "index": 24,
+   "badge_id": 654,
+   "key": "890a0468f44f83a51978",
+   "seed32": 2780395207,
+   "draws_before": 40
+  },
+  {
+   "index": 25,
+   "badge_id": 576,
+   "key": "63699ac0b98b81a6b93e",
+   "seed32": 2780395207,
+   "draws_before": 50
+  },
+  {
+   "index": 26,
+   "badge_id": 577,
+   "key": "93f60bf666f8ee0f1358",
+   "seed32": 2780395207,
+   "draws_before": 60
+  },
+  {
+   "index": 27,
+   "badge_id": 578,
+   "key": "c56be34d2e370af02992",
+   "seed32": 2780395207,
+   "draws_before": 70
+  },
+  {
+   "index": 28,
+   "badge_id": 579,
+   "key": "71ca7014f0d24c60d30f",
+   "seed32": 2780395207,
+   "draws_before": 80
+  },
+  {
+   "index": 29,
+   "badge_id": 580,
+   "key": "0269249ac8435e268922",
+   "seed32": 2780395207,
+   "draws_before": 90
+  },
+  {
+   "index": 30,
+   "badge_id": 581,
+   "key": "b4b88501cbee39a60895",
+   "seed32": 2780395207,
+   "draws_before": 100
+  },
+  {
+   "index": 31,
+   "badge_id": 582,
+   "key": "8ae072ea32dd3e649fd1",
+   "seed32": 2780395207,
+   "draws_before": 110
+  },
+  {
+   "index": 32,
+   "badge_id": 583,
+   "key": "76358955d0536648e25a",
+   "seed32": 2780395207,
+   "draws_before": 120
+  },
+  {
+   "index": 33,
+   "badge_id": 584,
+   "key": "39121222b6a33102c9fc",
+   "seed32": 2780395207,
+   "draws_before": 130
+  },
+  {
+   "index": 34,
+   "badge_id": 585,
+   "key": "a29e4d29eefacceefb69",
+   "seed32": 2780395207,
+   "draws_before": 140
+  },
+  {
+   "index": 35,
+   "badge_id": 586,
+   "key": "4ea6a8f719e149629c19",
+   "seed32": 2780395207,
+   "draws_before": 150
+  },
+  {
+   "index": 36,
+   "badge_id": 587,
+   "key": "188032efc6a0d6ef01ea",
+   "seed32": 2780395207,
+   "draws_before": 160
+  },
+  {
+   "index": 37,
+   "badge_id": 588,
+   "key": "8e62bf56a1b3b2e13032",
+   "seed32": 2780395207,
+   "draws_before": 170
+  },
+  {
+   "index": 38,
+   "badge_id": 589,
+   "key": "0026fa3969fb8a154c65",
+   "seed32": 2780395207,
+   "draws_before": 180
+  },
+  {
+   "index": 39,
+   "badge_id": 590,
+   "key": "78c83712de611399bf0c",
+   "seed32": 2780395207,
+   "draws_before": 190
+  },
+  {
+   "index": 40,
+   "badge_id": 591,
+   "key": "1595fbcdf0e6f9de06f1",
+   "seed32": 2780395207,
+   "draws_before": 200
+  },
+  {
+   "index": 41,
+   "badge_id": 592,
+   "key": "c86d299bbab402122cf1",
+   "seed32": 2780395207,
+   "draws_before": 210
+  },
+  {
+   "index": 42,
+   "badge_id": 593,
+   "key": "6e029e7c817a96b79a80",
+   "seed32": 2780395207,
+   "draws_before": 220
+  },
+  {
+   "index": 43,
+   "badge_id": 594,
+   "key": "e44ff27783f2f1c9b3a8",
+   "seed32": 3192428518,
+   "draws_before": 0
+  },
+  {
+   "index": 44,
+   "badge_id": 595,
+   "key": "7c4b8df59cbba9859a6c",
+   "seed32": 3192428518,
+   "draws_before": 10
+  },
+  {
+   "index": 45,
+   "badge_id": 512,
+   "key": "f3a777635c95a0c34814",
+   "seed32": 1241553077,
+   "draws_before": 0
+  },
+  {
+   "index": 46,
+   "badge_id": 512,
+   "key": "81f129b39f0e7b629e3d",
+   "seed32": 2506468276,
+   "draws_before": 0
+  },
+  {
+   "index": 47,
+   "badge_id": 512,
+   "key": "92a7534274c0ec496296",
+   "seed32": 2388113560,
+   "draws_before": 0
+  },
+  {
+   "index": 48,
+   "badge_id": 512,
+   "key": "f0217941b6ec4f421819",
+   "seed32": 3636326349,
+   "draws_before": 0
+  },
+  {
+   "index": 49,
+   "badge_id": 512,
+   "key": "edcd78d7ea75ece78b81",
+   "seed32": 2196460210,
+   "draws_before": 0
+  },
+  {
+   "index": 50,
+   "badge_id": 513,
+   "key": "f9a3892638137b0e3b75",
+   "seed32": 2196460210,
+   "draws_before": 10
+  },
+  {
+   "index": 51,
+   "badge_id": 514,
+   "key": "8ed01d07e99c386ce61c",
+   "seed32": 2196460210,
+   "draws_before": 20
+  },
+  {
+   "index": 52,
+   "badge_id": 515,
+   "key": "1ccc3e745c2fb072f82e",
+   "seed32": 2196460210,
+   "draws_before": 30
+  },
+  {
+   "index": 53,
+   "badge_id": 516,
+   "key": "9271c53066aad4ed4885",
+   "seed32": 2196460210,
+   "draws_before": 40
+  },
+  {
+   "index": 54,
+   "badge_id": 517,
+   "key": "3b21357665c0c960a084",
+   "seed32": 2196460210,
+   "draws_before": 50
+  },
+  {
+   "index": 55,
+   "badge_id": 518,
+   "key": "b361ba0994cd54f75649",
+   "seed32": 2196460210,
+   "draws_before": 60
+  },
+  {
+   "index": 56,
+   "badge_id": 519,
+   "key": "e944219b3d3af268f9e8",
+   "seed32": 2196460210,
+   "draws_before": 70
+  },
+  {
+   "index": 57,
+   "badge_id": 520,
+   "key": "f1fd337c8faf7a747510",
+   "seed32": 2196460210,
+   "draws_before": 80
+  },
+  {
+   "index": 58,
+   "badge_id": 521,
+   "key": "18079600b73cf2e34e0a",
+   "seed32": 2196460210,
+   "draws_before": 90
+  },
+  {
+   "index": 59,
+   "badge_id": 522,
+   "key": "2fe6bbb4d0bcf5b22bfb",
+   "seed32": 2196460210,
+   "draws_before": 100
+  },
+  {
+   "index": 60,
+   "badge_id": 523,
+   "key": "25c3f6753ab47fac80c5",
+   "seed32": 2196460210,
+   "draws_before": 110
+  },
+  {
+   "index": 61,
+   "badge_id": 524,
+   "key": "f2cbf0b7ae18e117bc50",
+   "seed32": 2196460210,
+   "draws_before": 120
+  },
+  {
+   "index": 62,
+   "badge_id": 525,
+   "key": "e92fd2287edca7e2b18c",
+   "seed32": 2196460210,
+   "draws_before": 130
+  },
+  {
+   "index": 63,
+   "badge_id": 526,
+   "key": "68395b273d58f3cddfdc",
+   "seed32": 2196460210,
+   "draws_before": 140
+  },
+  {
+   "index": 64,
+   "badge_id": 527,
+   "key": "8c7a118a4cfa47f70719",
+   "seed32": 2196460210,
+   "draws_before": 150
+  },
+  {
+   "index": 65,
+   "badge_id": 528,
+   "key": "a16111283932e3ae9ba0",
+   "seed32": 2196460210,
+   "draws_before": 160
+  },
+  {
+   "index": 66,
+   "badge_id": 529,
+   "key": "b449270e9e1f93073f39",
+   "seed32": 2196460210,
+   "draws_before": 170
+  },
+  {
+   "index": 67,
+   "badge_id": 530,
+   "key": "d5372e9a4c35ce0cac79",
+   "seed32": 2196460210,
+   "draws_before": 180
+  },
+  {
+   "index": 68,
+   "badge_id": 531,
+   "key": "be6e532156fce8b16858",
+   "seed32": 2196460210,
+   "draws_before": 190
+  },
+  {
+   "index": 69,
+   "badge_id": 532,
+   "key": "7c3f74ef7a779e7c357b",
+   "seed32": 2196460210,
+   "draws_before": 200
+  },
+  {
+   "index": 70,
+   "badge_id": 533,
+   "key": "11e9887f04606013fb8c",
+   "seed32": 1964177823,
+   "draws_before": 0
+  },
+  {
+   "index": 71,
+   "badge_id": 534,
+   "key": "e09029a37e62eb31f766",
+   "seed32": 1964177823,
+   "draws_before": 10
+  },
+  {
+   "index": 72,
+   "badge_id": 535,
+   "key": "939c2916492e3a22ebfa",
+   "seed32": 1964177823,
+   "draws_before": 20
+  },
+  {
+   "index": 73,
+   "badge_id": 536,
+   "key": "50778adb57f794d6dce3",
+   "seed32": 1964177823,
+   "draws_before": 30
+  },
+  {
+   "index": 74,
+   "badge_id": 537,
+   "key": "b1dd4ed902d4b8161eca",
+   "seed32": 1964177823,
+   "draws_before": 40
+  },
+  {
+   "index": 75,
+   "badge_id": 538,
+   "key": "7d9965503263d21f625c",
+   "seed32": 1964177823,
+   "draws_before": 50
+  },
+  {
+   "index": 76,
+   "badge_id": 539,
+   "key": "1451380345418f1cd243",
+   "seed32": 1964177823,
+   "draws_before": 60
+  },
+  {
+   "index": 77,
+   "badge_id": 540,
+   "key": "ba48433b850880718185",
+   "seed32": 1964177823,
+   "draws_before": 70
+  },
+  {
+   "index": 78,
+   "badge_id": 541,
+   "key": "433a328b4525fb69cb69",
+   "seed32": 1964177823,
+   "draws_before": 80
+  },
+  {
+   "index": 79,
+   "badge_id": 542,
+   "key": "5dd969cee25621a0a7e4",
+   "seed32": 1964177823,
+   "draws_before": 90
+  },
+  {
+   "index": 80,
+   "badge_id": 543,
+   "key": "8f07ec748b6da8e0c45e",
+   "seed32": 1964177823,
+   "draws_before": 100
+  },
+  {
+   "index": 81,
+   "badge_id": 544,
+   "key": "950efe9e3f765be4afe0",
+   "seed32": 1964177823,
+   "draws_before": 110
+  },
+  {
+   "index": 82,
+   "badge_id": 545,
+   "key": "c1e4901bf302662aea5b",
+   "seed32": 1964177823,
+   "draws_before": 120
+  },
+  {
+   "index": 83,
+   "badge_id": 546,
+   "key": "d90f70c38e4460e118fe",
+   "seed32": 1964177823,
+   "draws_before": 130
+  },
+  {
+   "index": 84,
+   "badge_id": 547,
+   "key": "6c7f92f48baa4905b68c",
+   "seed32": 3765470317,
+   "draws_before": 0
+  },
+  {
+   "index": 85,
+   "badge_id": 548,
+   "key": "868a6ed29c85fc1f0f87",
+   "seed32": 3765470317,
+   "draws_before": 10
+  },
+  {
+   "index": 86,
+   "badge_id": 549,
+   "key": "77bfe1197526a9f0805e",
+   "seed32": 3765470317,
+   "draws_before": 20
+  },
+  {
+   "index": 87,
+   "badge_id": 550,
+   "key": "e2ec639090ecb8da6662",
+   "seed32": 3765470317,
+   "draws_before": 30
+  },
+  {
+   "index": 88,
+   "badge_id": 551,
+   "key": "22303e6d3b27610c007a",
+   "seed32": 3765470317,
+   "draws_before": 40
+  },
+  {
+   "index": 89,
+   "badge_id": 552,
+   "key": "5cca95fb0d2f1320fa31",
+   "seed32": 3765470317,
+   "draws_before": 50
+  },
+  {
+   "index": 90,
+   "badge_id": 553,
+   "key": "692e4dc514216aa2953b",
+   "seed32": 3765470317,
+   "draws_before": 60
+  },
+  {
+   "index": 91,
+   "badge_id": 554,
+   "key": "b6edcc2e8750202c9991",
+   "seed32": 3765470317,
+   "draws_before": 70
+  },
+  {
+   "index": 92,
+   "badge_id": 555,
+   "key": "7b3d1d1e368677f9bc02",
+   "seed32": 3765470317,
+   "draws_before": 80
+  },
+  {
+   "index": 93,
+   "badge_id": 1,
+   "key": "d0a729972835d5c89078",
+   "seed32": 600467025,
+   "draws_before": 0
+  },
+  {
+   "index": 94,
+   "badge_id": 2,
+   "key": "80c0df050b2e8cc75d21",
+   "seed32": 600467025,
+   "draws_before": 10
+  },
+  {
+   "index": 95,
+   "badge_id": 2,
+   "key": "5ea05c73e7727263f017",
+   "seed32": 3144206035,
+   "draws_before": 0
+  },
+  {
+   "index": 96,
+   "badge_id": 2,
+   "key": "e2aef703fd161dbaf95f",
+   "seed32": 3409364283,
+   "draws_before": 0
+  },
+  {
+   "index": 97,
+   "badge_id": 3,
+   "key": "47cc2a84074b3a3e3596",
+   "seed32": 3409364283,
+   "draws_before": 10
+  },
+  {
+   "index": 98,
+   "badge_id": 4,
+   "key": "6147984cbba2bd8e3703",
+   "seed32": 3409364283,
+   "draws_before": 20
+  },
+  {
+   "index": 99,
+   "badge_id": 5,
+   "key": "d4428839fa710ad49d63",
+   "seed32": 3409364283,
+   "draws_before": 30
+  },
+  {
+   "index": 100,
+   "badge_id": 6,
+   "key": "288d0b35e835164f92df",
+   "seed32": 3409364283,
+   "draws_before": 40
+  },
+  {
+   "index": 101,
+   "badge_id": 7,
+   "key": "f616ddd560ce875d4d11",
+   "seed32": 3409364283,
+   "draws_before": 50
+  },
+  {
+   "index": 102,
+   "badge_id": 8,
+   "key": "e450308e7750ed4dd896",
+   "seed32": 3409364283,
+   "draws_before": 60
+  },
+  {
+   "index": 103,
+   "badge_id": 9,
+   "key": "81cc8116bb84ae23c9bd",
+   "seed32": 3409364283,
+   "draws_before": 70
+  },
+  {
+   "index": 104,
+   "badge_id": 10,
+   "key": "dfd9f3f642d61f5561a3",
+   "seed32": 3409364283,
+   "draws_before": 80
+  },
+  {
+   "index": 105,
+   "badge_id": 10,
+   "key": "19cdfbc3255cebc0a94e",
+   "seed32": 1471041271,
+   "draws_before": 0
+  },
+  {
+   "index": 106,
+   "badge_id": 11,
+   "key": "0211ab9277cd3f6e4c73",
+   "seed32": 1471041271,
+   "draws_before": 10
+  },
+  {
+   "index": 107,
+   "badge_id": 12,
+   "key": "4c9071fa03d48c433a70",
+   "seed32": 1471041271,
+   "draws_before": 20
+  },
+  {
+   "index": 108,
+   "badge_id": 13,
+   "key": "f33ddf4dfba2176f0eb4",
+   "seed32": 1471041271,
+   "draws_before": 30
+  },
+  {
+   "index": 109,
+   "badge_id": 14,
+   "key": "76be5765aebeb9245a83",
+   "seed32": 1471041271,
+   "draws_before": 40
+  },
+  {
+   "index": 110,
+   "badge_id": 15,
+   "key": "dc592163305dcc10fded",
+   "seed32": 1471041271,
+   "draws_before": 50
+  },
+  {
+   "index": 111,
+   "badge_id": 16,
+   "key": "aad51bbcf6a045e36c6c",
+   "seed32": 1471041271,
+   "draws_before": 60
+  },
+  {
+   "index": 112,
+   "badge_id": 17,
+   "key": "db8c40a91de27d855820",
+   "seed32": 1471041271,
+   "draws_before": 70
+  },
+  {
+   "index": 113,
+   "badge_id": 17,
+   "key": "8b870d9f87be9faf1e5e",
+   "seed32": 3030724834,
+   "draws_before": 0
+  },
+  {
+   "index": 114,
+   "badge_id": 18,
+   "key": "414748bbead41bd98fdf",
+   "seed32": 3030724834,
+   "draws_before": 10
+  },
+  {
+   "index": 115,
+   "badge_id": 19,
+   "key": "f4896ef7cf6b936dc5e6",
+   "seed32": 3030724834,
+   "draws_before": 20
+  },
+  {
+   "index": 116,
+   "badge_id": 20,
+   "key": "79f20ddb75acd741b1c4",
+   "seed32": 3030724834,
+   "draws_before": 30
+  },
+  {
+   "index": 117,
+   "badge_id": 21,
+   "key": "7f2112ba3ebb0a281d48",
+   "seed32": 3030724834,
+   "draws_before": 40
+  },
+  {
+   "index": 118,
+   "badge_id": 22,
+   "key": "c9e73305d6eccc71daa3",
+   "seed32": 3030724834,
+   "draws_before": 50
+  },
+  {
+   "index": 119,
+   "badge_id": 23,
+   "key": "b2a9731254969f33cff7",
+   "seed32": 3030724834,
+   "draws_before": 60
+  },
+  {
+   "index": 120,
+   "badge_id": 23,
+   "key": "6df35cd4e4847d87c49b",
+   "seed32": 3590758000,
+   "draws_before": 0
+  },
+  {
+   "index": 121,
+   "badge_id": 24,
+   "key": "90dae1f9acf55c792359",
+   "seed32": 3590758000,
+   "draws_before": 10
+  },
+  {
+   "index": 122,
+   "badge_id": 24,
+   "key": "da8a5fbf54e106c2813b",
+   "seed32": 1634202772,
+   "draws_before": 0
+  },
+  {
+   "index": 123,
+   "badge_id": 25,
+   "key": "86562eb9baa4011eece4",
+   "seed32": 1634202772,
+   "draws_before": 10
+  },
+  {
+   "index": 124,
+   "badge_id": 26,
+   "key": "9a613ffeeb714807713c",
+   "seed32": 1634202772,
+   "draws_before": 20
+  },
+  {
+   "index": 125,
+   "badge_id": 27,
+   "key": "99d81e00656b2328a827",
+   "seed32": 1634202772,
+   "draws_before": 30
+  },
+  {
+   "index": 126,
+   "badge_id": 28,
+   "key": "884ce17d7c2deead9d63",
+   "seed32": 1634202772,
+   "draws_before": 40
+  },
+  {
+   "index": 127,
+   "badge_id": 29,
+   "key": "14bc0c70fc136042f3af",
+   "seed32": 1634202772,
+   "draws_before": 50
+  },
+  {
+   "index": 128,
+   "badge_id": 30,
+   "key": "7235ea4b4b786c16e4da",
+   "seed32": 1634202772,
+   "draws_before": 60
+  },
+  {
+   "index": 129,
+   "badge_id": 31,
+   "key": "3d1e83d1de504ae77cb1",
+   "seed32": 1634202772,
+   "draws_before": 70
+  },
+  {
+   "index": 130,
+   "badge_id": 32,
+   "key": "c3017b931aef07b88ae2",
+   "seed32": 1634202772,
+   "draws_before": 80
+  },
+  {
+   "index": 131,
+   "badge_id": 33,
+   "key": "d4f724c2f5e7e0d14125",
+   "seed32": 1634202772,
+   "draws_before": 90
+  },
+  {
+   "index": 132,
+   "badge_id": 34,
+   "key": "00bf5161f0a598d38f28",
+   "seed32": 1634202772,
+   "draws_before": 100
+  },
+  {
+   "index": 133,
+   "badge_id": 35,
+   "key": "9da941586835877467d3",
+   "seed32": 1634202772,
+   "draws_before": 110
+  },
+  {
+   "index": 134,
+   "badge_id": 36,
+   "key": "272112c76d3593aa609b",
+   "seed32": 1634202772,
+   "draws_before": 120
+  },
+  {
+   "index": 135,
+   "badge_id": 37,
+   "key": "0310bdac27a15c11f932",
+   "seed32": 1634202772,
+   "draws_before": 130
+  },
+  {
+   "index": 136,
+   "badge_id": 37,
+   "key": "1a08c595bd916c36aa9b",
+   "seed32": 2978206399,
+   "draws_before": 0
+  },
+  {
+   "index": 137,
+   "badge_id": 38,
+   "key": "2a513b1ee6fe4befb60d",
+   "seed32": 2978206399,
+   "draws_before": 10
+  },
+  {
+   "index": 138,
+   "badge_id": 39,
+   "key": "f48cbe3b2b771f06e2b0",
+   "seed32": 2978206399,
+   "draws_before": 20
+  },
+  {
+   "index": 139,
+   "badge_id": 40,
+   "key": "fc0070464afc47863a0b",
+   "seed32": 2978206399,
+   "draws_before": 30
+  },
+  {
+   "index": 140,
+   "badge_id": 41,
+   "key": "f69cb2243b99ec4662d0",
+   "seed32": 2978206399,
+   "draws_before": 40
+  },
+  {
+   "index": 141,
+   "badge_id": 42,
+   "key": "a280a36e074ba181449b",
+   "seed32": 2978206399,
+   "draws_before": 50
+  },
+  {
+   "index": 142,
+   "badge_id": 43,
+   "key": "cdb678e605d7cc43044a",
+   "seed32": 2978206399,
+   "draws_before": 60
+  },
+  {
+   "index": 143,
+   "badge_id": 44,
+   "key": "ca9158839d3074e33799",
+   "seed32": 2978206399,
+   "draws_before": 70
+  },
+  {
+   "index": 144,
+   "badge_id": 45,
+   "key": "8079fa489f7bbcb51a10",
+   "seed32": 2978206399,
+   "draws_before": 80
+  },
+  {
+   "index": 145,
+   "badge_id": 46,
+   "key": "bd6a71b6f8a668e696a5",
+   "seed32": 2978206399,
+   "draws_before": 90
+  },
+  {
+   "index": 146,
+   "badge_id": 47,
+   "key": "b8212585dc3d60007943",
+   "seed32": 2978206399,
+   "draws_before": 100
+  },
+  {
+   "index": 147,
+   "badge_id": 48,
+   "key": "195a01adbbe206621bb6",
+   "seed32": 2978206399,
+   "draws_before": 110
+  },
+  {
+   "index": 148,
+   "badge_id": 49,
+   "key": "561d47b74ba426fe1d79",
+   "seed32": 2978206399,
+   "draws_before": 120
+  },
+  {
+   "index": 149,
+   "badge_id": 50,
+   "key": "b525fe9279438d58afef",
+   "seed32": 2978206399,
+   "draws_before": 130
+  },
+  {
+   "index": 150,
+   "badge_id": 51,
+   "key": "c9867aa82fef80707a65",
+   "seed32": 2978206399,
+   "draws_before": 140
+  },
+  {
+   "index": 151,
+   "badge_id": 52,
+   "key": "5f7c6ec9793a94efba4a",
+   "seed32": 2978206399,
+   "draws_before": 150
+  },
+  {
+   "index": 152,
+   "badge_id": 53,
+   "key": "839c8f8961b7aa8ff53a",
+   "seed32": 2978206399,
+   "draws_before": 160
+  },
+  {
+   "index": 153,
+   "badge_id": 53,
+   "key": "4204472f4c0461e5d595",
+   "seed32": 3633125972,
+   "draws_before": 0
+  },
+  {
+   "index": 154,
+   "badge_id": 54,
+   "key": "33948af36c4a4e832cf0",
+   "seed32": 3633125972,
+   "draws_before": 10
+  },
+  {
+   "index": 155,
+   "badge_id": 55,
+   "key": "cf6bb6540c071eb36b74",
+   "seed32": 3633125972,
+   "draws_before": 20
+  },
+  {
+   "index": 156,
+   "badge_id": 56,
+   "key": "933c661d99f8af8f7b85",
+   "seed32": 3633125972,
+   "draws_before": 30
+  },
+  {
+   "index": 157,
+   "badge_id": 57,
+   "key": "fa3a0dbb37e3565c8c99",
+   "seed32": 3633125972,
+   "draws_before": 40
+  },
+  {
+   "index": 158,
+   "badge_id": 58,
+   "key": "28a0ccb265309f1e4b72",
+   "seed32": 3633125972,
+   "draws_before": 50
+  },
+  {
+   "index": 159,
+   "badge_id": 59,
+   "key": "34d44093dc7e55d2393d",
+   "seed32": 3633125972,
+   "draws_before": 60
+  },
+  {
+   "index": 160,
+   "badge_id": 60,
+   "key": "324dbf67a51b3d7f5a5f",
+   "seed32": 3633125972,
+   "draws_before": 70
+  },
+  {
+   "index": 161,
+   "badge_id": 61,
+   "key": "08a7f71aa33bf8af64f5",
+   "seed32": 3633125972,
+   "draws_before": 80
+  },
+  {
+   "index": 162,
+   "badge_id": 62,
+   "key": "779b13c8d205babf9d96",
+   "seed32": 3633125972,
+   "draws_before": 90
+  },
+  {
+   "index": 163,
+   "badge_id": 63,
+   "key": "6608eaf03dae6f31aa3b",
+   "seed32": 3633125972,
+   "draws_before": 100
+  },
+  {
+   "index": 164,
+   "badge_id": 64,
+   "key": "894126ca39a232d24fae",
+   "seed32": 3633125972,
+   "draws_before": 110
+  },
+  {
+   "index": 165,
+   "badge_id": 65,
+   "key": "ac12218d07d8fb851a26",
+   "seed32": 3633125972,
+   "draws_before": 120
+  },
+  {
+   "index": 166,
+   "badge_id": 66,
+   "key": "e9379801bf189611af9f",
+   "seed32": 3633125972,
+   "draws_before": 130
+  },
+  {
+   "index": 167,
+   "badge_id": 67,
+   "key": "8be01d0053a9b873e9ab",
+   "seed32": 3633125972,
+   "draws_before": 140
+  },
+  {
+   "index": 168,
+   "badge_id": 68,
+   "key": "da4d33ed3a6ddcd910f4",
+   "seed32": 3633125972,
+   "draws_before": 150
+  },
+  {
+   "index": 169,
+   "badge_id": 69,
+   "key": "fecc9aba2f9b0f1f7e37",
+   "seed32": 3633125972,
+   "draws_before": 160
+  },
+  {
+   "index": 170,
+   "badge_id": 70,
+   "key": "c6b6aa78e71981021954",
+   "seed32": 3633125972,
+   "draws_before": 170
+  },
+  {
+   "index": 171,
+   "badge_id": 70,
+   "key": "0993776634c609a4e073",
+   "seed32": 713806982,
+   "draws_before": 0
+  },
+  {
+   "index": 172,
+   "badge_id": 71,
+   "key": "62e80b2bd5387417c6a6",
+   "seed32": 713806982,
+   "draws_before": 10
+  },
+  {
+   "index": 173,
+   "badge_id": 72,
+   "key": "f72d77755a085958e1ae",
+   "seed32": 713806982,
+   "draws_before": 20
+  },
+  {
+   "index": 174,
+   "badge_id": 73,
+   "key": "4b48346986a72ffc5a17",
+   "seed32": 713806982,
+   "draws_before": 30
+  },
+  {
+   "index": 175,
+   "badge_id": 74,
+   "key": "670d3a5bbca37f6bfea5",
+   "seed32": 713806982,
+   "draws_before": 40
+  },
+  {
+   "index": 176,
+   "badge_id": 75,
+   "key": "61b5f80aa349b012e0e3",
+   "seed32": 713806982,
+   "draws_before": 50
+  },
+  {
+   "index": 177,
+   "badge_id": 76,
+   "key": "64908b5c3464833fcd36",
+   "seed32": 713806982,
+   "draws_before": 60
+  },
+  {
+   "index": 178,
+   "badge_id": 77,
+   "key": "8dc2706f862e9ec67f5f",
+   "seed32": 713806982,
+   "draws_before": 70
+  },
+  {
+   "index": 179,
+   "badge_id": 78,
+   "key": "cfd48f656f666043702b",
+   "seed32": 713806982,
+   "draws_before": 80
+  },
+  {
+   "index": 180,
+   "badge_id": 79,
+   "key": "4d7205e589f151b87371",
+   "seed32": 713806982,
+   "draws_before": 90
+  },
+  {
+   "index": 181,
+   "badge_id": 80,
+   "key": "71b1bd08e852840eca53",
+   "seed32": 713806982,
+   "draws_before": 100
+  },
+  {
+   "index": 182,
+   "badge_id": 81,
+   "key": "05f7c96ca2f46b63147c",
+   "seed32": 713806982,
+   "draws_before": 110
+  },
+  {
+   "index": 183,
+   "badge_id": 82,
+   "key": "120fb7261e91e380716a",
+   "seed32": 713806982,
+   "draws_before": 120
+  },
+  {
+   "index": 184,
+   "badge_id": 83,
+   "key": "4fb6fce15b586cfde0ec",
+   "seed32": 713806982,
+   "draws_before": 130
+  },
+  {
+   "index": 185,
+   "badge_id": 84,
+   "key": "f67f064779e4b6b432a4",
+   "seed32": 713806982,
+   "draws_before": 140
+  },
+  {
+   "index": 186,
+   "badge_id": 85,
+   "key": "52701a8f4b0279e3798e",
+   "seed32": 713806982,
+   "draws_before": 150
+  },
+  {
+   "index": 187,
+   "badge_id": 86,
+   "key": "097298c0f4bbbafec57f",
+   "seed32": 713806982,
+   "draws_before": 160
+  },
+  {
+   "index": 188,
+   "badge_id": 87,
+   "key": "068c3bdab2fc8ee762a3",
+   "seed32": 713806982,
+   "draws_before": 170
+  },
+  {
+   "index": 189,
+   "badge_id": 87,
+   "key": "97926d1ff8aff41f1ef7",
+   "seed32": 713806982,
+   "draws_before": 180
+  },
+  {
+   "index": 190,
+   "badge_id": 88,
+   "key": "318ecfc6bac1acfe38bd",
+   "seed32": 713806982,
+   "draws_before": 190
+  },
+  {
+   "index": 191,
+   "badge_id": 89,
+   "key": "d7dbd27087452dd16bfa",
+   "seed32": 713806982,
+   "draws_before": 200
+  },
+  {
+   "index": 192,
+   "badge_id": 90,
+   "key": "6791a8bed4489e0ec381",
+   "seed32": 713806982,
+   "draws_before": 210
+  },
+  {
+   "index": 193,
+   "badge_id": 91,
+   "key": "1b6138f5b7bcb98b0fe9",
+   "seed32": 713806982,
+   "draws_before": 220
+  },
+  {
+   "index": 194,
+   "badge_id": 92,
+   "key": "7dc76bc13fbc5972f269",
+   "seed32": 713806982,
+   "draws_before": 230
+  },
+  {
+   "index": 195,
+   "badge_id": 93,
+   "key": "27c8fe45290adc432009",
+   "seed32": 713806982,
+   "draws_before": 240
+  },
+  {
+   "index": 196,
+   "badge_id": 94,
+   "key": "751bb9a7400ba859a9e7",
+   "seed32": 713806982,
+   "draws_before": 250
+  },
+  {
+   "index": 197,
+   "badge_id": 95,
+   "key": "79dd678f634273761b7f",
+   "seed32": 713806982,
+   "draws_before": 260
+  },
+  {
+   "index": 198,
+   "badge_id": 95,
+   "key": "4a3595360519aa13beaf",
+   "seed32": 284130796,
+   "draws_before": 0
+  },
+  {
+   "index": 199,
+   "badge_id": 96,
+   "key": "c15993af7c8172bd2a6b",
+   "seed32": 284130796,
+   "draws_before": 10
+  },
+  {
+   "index": 200,
+   "badge_id": 97,
+   "key": "94e0c843962b78046f55",
+   "seed32": 284130796,
+   "draws_before": 20
+  },
+  {
+   "index": 201,
+   "badge_id": 97,
+   "key": "8a4e05bea2064d9f2def",
+   "seed32": 523886394,
+   "draws_before": 0
+  },
+  {
+   "index": 202,
+   "badge_id": 98,
+   "key": "5adde9e2370e339c096e",
+   "seed32": 523886394,
+   "draws_before": 10
+  },
+  {
+   "index": 203,
+   "badge_id": 99,
+   "key": "8a8f9765bea72b8f4694",
+   "seed32": 523886394,
+   "draws_before": 20
+  },
+  {
+   "index": 204,
+   "badge_id": 99,
+   "key": "4816702718cacddf0c35",
+   "seed32": 2997269602,
+   "draws_before": 0
+  },
+  {
+   "index": 205,
+   "badge_id": 100,
+   "key": "c6e3fcd460ec7be13024",
+   "seed32": 2997269602,
+   "draws_before": 10
+  },
+  {
+   "index": 206,
+   "badge_id": 101,
+   "key": "5bedcc53d2d9df4d6340",
+   "seed32": 2997269602,
+   "draws_before": 20
+  },
+  {
+   "index": 207,
+   "badge_id": 102,
+   "key": "a19630aff6937f21900c",
+   "seed32": 809496195,
+   "draws_before": 0
+  },
+  {
+   "index": 208,
+   "badge_id": 103,
+   "key": "8c5ced3645b9f111664f",
+   "seed32": 809496195,
+   "draws_before": 10
+  },
+  {
+   "index": 209,
+   "badge_id": 104,
+   "key": "09ea955e19709bca32e5",
+   "seed32": 809496195,
+   "draws_before": 20
+  },
+  {
+   "index": 210,
+   "badge_id": 105,
+   "key": "04eaf0ea192ced7a5bc3",
+   "seed32": 809496195,
+   "draws_before": 30
+  },
+  {
+   "index": 211,
+   "badge_id": 106,
+   "key": "61420fa513824c9b08aa",
+   "seed32": 809496195,
+   "draws_before": 40
+  },
+  {
+   "index": 212,
+   "badge_id": 107,
+   "key": "2660e7d27d3f69896afc",
+   "seed32": 809496195,
+   "draws_before": 50
+  },
+  {
+   "index": 213,
+   "badge_id": 108,
+   "key": "e7796f67a23a67177dbc",
+   "seed32": 809496195,
+   "draws_before": 60
+  },
+  {
+   "index": 214,
+   "badge_id": 109,
+   "key": "7e703c982db811de69d3",
+   "seed32": 809496195,
+   "draws_before": 70
+  },
+  {
+   "index": 215,
+   "badge_id": 110,
+   "key": "6140f05ba383c3fd2e35",
+   "seed32": 809496195,
+   "draws_before": 80
+  },
+  {
+   "index": 216,
+   "badge_id": 111,
+   "key": "a4870a22423a435623ca",
+   "seed32": 809496195,
+   "draws_before": 90
+  },
+  {
+   "index": 217,
+   "badge_id": 112,
+   "key": "8e4f1946f9346a4b70d3",
+   "seed32": 809496195,
+   "draws_before": 100
+  },
+  {
+   "index": 218,
+   "badge_id": 113,
+   "key": "6539ef5c22fa1d7a6a59",
+   "seed32": 809496195,
+   "draws_before": 110
+  },
+  {
+   "index": 219,
+   "badge_id": 114,
+   "key": "92c9b5faa6333eb58e2f",
+   "seed32": 809496195,
+   "draws_before": 120
+  },
+  {
+   "index": 220,
+   "badge_id": 115,
+   "key": "57a31ea9bf47ae1fca28",
+   "seed32": 809496195,
+   "draws_before": 130
+  },
+  {
+   "index": 221,
+   "badge_id": 116,
+   "key": "e0b1de9fdb8bf2dcf70a",
+   "seed32": 809496195,
+   "draws_before": 140
+  },
+  {
+   "index": 222,
+   "badge_id": 117,
+   "key": "b3435cfb249cc9be720b",
+   "seed32": 809496195,
+   "draws_before": 150
+  },
+  {
+   "index": 223,
+   "badge_id": 118,
+   "key": "61f6a9065716fa1c3074",
+   "seed32": 809496195,
+   "draws_before": 160
+  },
+  {
+   "index": 224,
+   "badge_id": 119,
+   "key": "1fba0771bf4b07d9211e",
+   "seed32": 809496195,
+   "draws_before": 170
+  },
+  {
+   "index": 225,
+   "badge_id": 120,
+   "key": "f897ae03d0094e9652f1",
+   "seed32": 809496195,
+   "draws_before": 180
+  },
+  {
+   "index": 226,
+   "badge_id": 121,
+   "key": "08276730b8abc5f96eb5",
+   "seed32": 809496195,
+   "draws_before": 190
+  },
+  {
+   "index": 227,
+   "badge_id": 122,
+   "key": "f999bdfdf0acf3558d82",
+   "seed32": 809496195,
+   "draws_before": 200
+  },
+  {
+   "index": 228,
+   "badge_id": 123,
+   "key": "ad78ad04976f3d18c2cc",
+   "seed32": 809496195,
+   "draws_before": 210
+  },
+  {
+   "index": 229,
+   "badge_id": 124,
+   "key": "afc07aca180ccab81c8a",
+   "seed32": 809496195,
+   "draws_before": 220
+  },
+  {
+   "index": 230,
+   "badge_id": 125,
+   "key": "184401eb285dc421d196",
+   "seed32": 809496195,
+   "draws_before": 230
+  },
+  {
+   "index": 231,
+   "badge_id": 126,
+   "key": "d7321970e9cb9fc4ac5c",
+   "seed32": 809496195,
+   "draws_before": 240
+  },
+  {
+   "index": 232,
+   "badge_id": 127,
+   "key": "cde12265e05673bc481d",
+   "seed32": 809496195,
+   "draws_before": 250
+  },
+  {
+   "index": 233,
+   "badge_id": 128,
+   "key": "106d380be17e19f92c45",
+   "seed32": 809496195,
+   "draws_before": 260
+  },
+  {
+   "index": 234,
+   "badge_id": 129,
+   "key": "cf79a374bc08a4558a94",
+   "seed32": 809496195,
+   "draws_before": 270
+  },
+  {
+   "index": 235,
+   "badge_id": 130,
+   "key": "3a7fb2dde42c9ed50416",
+   "seed32": 809496195,
+   "draws_before": 280
+  },
+  {
+   "index": 236,
+   "badge_id": 131,
+   "key": "85b9c8d54e87f8478ad6",
+   "seed32": 809496195,
+   "draws_before": 290
+  },
+  {
+   "index": 237,
+   "badge_id": 132,
+   "key": "e572e6579ebaa17a9cee",
+   "seed32": 809496195,
+   "draws_before": 300
+  },
+  {
+   "index": 238,
+   "badge_id": 133,
+   "key": "af478ac21102d31824be",
+   "seed32": 809496195,
+   "draws_before": 310
+  },
+  {
+   "index": 239,
+   "badge_id": 134,
+   "key": "a42255d4628bb175e05c",
+   "seed32": 809496195,
+   "draws_before": 320
+  },
+  {
+   "index": 240,
+   "badge_id": 135,
+   "key": "1c72181d3dbffa8c7484",
+   "seed32": 809496195,
+   "draws_before": 330
+  },
+  {
+   "index": 241,
+   "badge_id": 136,
+   "key": "5a05ccc2ec6cf54607cd",
+   "seed32": 809496195,
+   "draws_before": 340
+  },
+  {
+   "index": 242,
+   "badge_id": 137,
+   "key": "1dec8e05ec510d5f4f2e",
+   "seed32": 809496195,
+   "draws_before": 350
+  },
+  {
+   "index": 243,
+   "badge_id": 138,
+   "key": "d3aa7145d19a8c44944d",
+   "seed32": 809496195,
+   "draws_before": 360
+  },
+  {
+   "index": 244,
+   "badge_id": 139,
+   "key": "f4af05f8469d9eea20fe",
+   "seed32": 809496195,
+   "draws_before": 370
+  },
+  {
+   "index": 245,
+   "badge_id": 140,
+   "key": "da5aab532dcd9335369c",
+   "seed32": 809496195,
+   "draws_before": 380
+  },
+  {
+   "index": 246,
+   "badge_id": 141,
+   "key": "fadb73acf2ac4701bb34",
+   "seed32": 809496195,
+   "draws_before": 390
+  },
+  {
+   "index": 247,
+   "badge_id": 142,
+   "key": "0f31842e89403474b144",
+   "seed32": 809496195,
+   "draws_before": 400
+  },
+  {
+   "index": 248,
+   "badge_id": 142,
+   "key": "e626f7420ee82ea39cf1",
+   "seed32": 809496195,
+   "draws_before": 410
+  },
+  {
+   "index": 249,
+   "badge_id": 143,
+   "key": "52dde2046ea986bd388d",
+   "seed32": 809496195,
+   "draws_before": 420
+  },
+  {
+   "index": 250,
+   "badge_id": 144,
+   "key": "44d483c631b59d1ed6d4",
+   "seed32": 809496195,
+   "draws_before": 430
+  },
+  {
+   "index": 251,
+   "badge_id": 145,
+   "key": "223b5bd7c869514f66d5",
+   "seed32": 809496195,
+   "draws_before": 440
+  },
+  {
+   "index": 252,
+   "badge_id": 146,
+   "key": "30fdb0daa2f89bebaa80",
+   "seed32": 809496195,
+   "draws_before": 450
+  },
+  {
+   "index": 253,
+   "badge_id": 147,
+   "key": "1a23c9982aa4d9f1109d",
+   "seed32": 809496195,
+   "draws_before": 460
+  },
+  {
+   "index": 254,
+   "badge_id": 148,
+   "key": "e13c80be066de5437bae",
+   "seed32": 809496195,
+   "draws_before": 470
+  },
+  {
+   "index": 255,
+   "badge_id": 149,
+   "key": "e64a6331eea86b8de47f",
+   "seed32": 809496195,
+   "draws_before": 480
+  },
+  {
+   "index": 256,
+   "badge_id": 150,
+   "key": "881469566fc292c1d8ed",
+   "seed32": 809496195,
+   "draws_before": 490
+  },
+  {
+   "index": 257,
+   "badge_id": 151,
+   "key": "f0342ebccf16e1ccf9dd",
+   "seed32": 809496195,
+   "draws_before": 500
+  },
+  {
+   "index": 258,
+   "badge_id": 152,
+   "key": "ab4fecce1a6978e2cfba",
+   "seed32": 809496195,
+   "draws_before": 510
+  },
+  {
+   "index": 259,
+   "badge_id": 153,
+   "key": "aaee6c3bb8907110d5de",
+   "seed32": 809496195,
+   "draws_before": 520
+  },
+  {
+   "index": 260,
+   "badge_id": 154,
+   "key": "be17109a3aad014dfb54",
+   "seed32": 809496195,
+   "draws_before": 530
+  },
+  {
+   "index": 261,
+   "badge_id": 155,
+   "key": "9633c46507c939009c4d",
+   "seed32": 809496195,
+   "draws_before": 540
+  },
+  {
+   "index": 262,
+   "badge_id": 156,
+   "key": "ab87fd812bd3f1b576cf",
+   "seed32": 809496195,
+   "draws_before": 550
+  },
+  {
+   "index": 263,
+   "badge_id": 157,
+   "key": "589c963c525312f89562",
+   "seed32": 809496195,
+   "draws_before": 560
+  },
+  {
+   "index": 264,
+   "badge_id": 158,
+   "key": "3ef68155099f03d19e7e",
+   "seed32": 809496195,
+   "draws_before": 570
+  },
+  {
+   "index": 265,
+   "badge_id": 159,
+   "key": "c165a4dc4879f7b84df0",
+   "seed32": 809496195,
+   "draws_before": 580
+  },
+  {
+   "index": 266,
+   "badge_id": 160,
+   "key": "1bfc87ae3c205563158a",
+   "seed32": 809496195,
+   "draws_before": 590
+  },
+  {
+   "index": 267,
+   "badge_id": 161,
+   "key": "e6bbeb04f3e339e6279a",
+   "seed32": 809496195,
+   "draws_before": 600
+  },
+  {
+   "index": 268,
+   "badge_id": 162,
+   "key": "6f232360cda3d2d52784",
+   "seed32": 809496195,
+   "draws_before": 610
+  },
+  {
+   "index": 269,
+   "badge_id": 163,
+   "key": "79f840ca24af3a0fedb9",
+   "seed32": 809496195,
+   "draws_before": 620
+  },
+  {
+   "index": 270,
+   "badge_id": 164,
+   "key": "104890504a105358aed6",
+   "seed32": 809496195,
+   "draws_before": 630
+  },
+  {
+   "index": 271,
+   "badge_id": 165,
+   "key": "29d030aca91ee3c5b714",
+   "seed32": 809496195,
+   "draws_before": 640
+  },
+  {
+   "index": 272,
+   "badge_id": 166,
+   "key": "5aca807d932a8f16b9fb",
+   "seed32": 809496195,
+   "draws_before": 650
+  },
+  {
+   "index": 273,
+   "badge_id": 167,
+   "key": "f6cf3a32851ff38dd7a0",
+   "seed32": 809496195,
+   "draws_before": 660
+  },
+  {
+   "index": 274,
+   "badge_id": 168,
+   "key": "f3776c4b23eb558da682",
+   "seed32": 809496195,
+   "draws_before": 670
+  },
+  {
+   "index": 275,
+   "badge_id": 169,
+   "key": "b36e9c2ad814d5d095ce",
+   "seed32": 809496195,
+   "draws_before": 680
+  },
+  {
+   "index": 276,
+   "badge_id": 170,
+   "key": "fcaafeec9112425f5c89",
+   "seed32": 809496195,
+   "draws_before": 690
+  },
+  {
+   "index": 277,
+   "badge_id": 171,
+   "key": "b4a892fbad732e4810a9",
+   "seed32": 2891573337,
+   "draws_before": 0
+  },
+  {
+   "index": 278,
+   "badge_id": 171,
+   "key": "7c6bc80c5f2d9e3bc08c",
+   "seed32": 2098923695,
+   "draws_before": 0
+  },
+  {
+   "index": 279,
+   "badge_id": 172,
+   "key": "0b71efde744f261b40b1",
+   "seed32": 2098923695,
+   "draws_before": 10
+  },
+  {
+   "index": 280,
+   "badge_id": 173,
+   "key": "c6657a8fb6af24545acb",
+   "seed32": 2098923695,
+   "draws_before": 20
+  },
+  {
+   "index": 281,
+   "badge_id": 173,
+   "key": "6d00c3160b1d7551f7c0",
+   "seed32": 995284052,
+   "draws_before": 0
+  },
+  {
+   "index": 282,
+   "badge_id": 174,
+   "key": "9cd3ac3e4c328cd906b8",
+   "seed32": 995284052,
+   "draws_before": 10
+  },
+  {
+   "index": 283,
+   "badge_id": 175,
+   "key": "9806960f0e72d569ad3b",
+   "seed32": 995284052,
+   "draws_before": 20
+  },
+  {
+   "index": 284,
+   "badge_id": 176,
+   "key": "20a67514a4d8f0bcfba0",
+   "seed32": 995284052,
+   "draws_before": 30
+  },
+  {
+   "index": 285,
+   "badge_id": 177,
+   "key": "1f600974cdadc8eeb05f",
+   "seed32": 995284052,
+   "draws_before": 40
+  },
+  {
+   "index": 286,
+   "badge_id": 178,
+   "key": "fdf7fdeaa165af624ae2",
+   "seed32": 995284052,
+   "draws_before": 50
+  },
+  {
+   "index": 287,
+   "badge_id": 179,
+   "key": "598c179be32a5729d960",
+   "seed32": 995284052,
+   "draws_before": 60
+  },
+  {
+   "index": 288,
+   "badge_id": 180,
+   "key": "8efd0d132c1d347a5fd2",
+   "seed32": 995284052,
+   "draws_before": 70
+  },
+  {
+   "index": 289,
+   "badge_id": 180,
+   "key": "473850203b9321e4c63c",
+   "seed32": 995284052,
+   "draws_before": 80
+  },
+  {
+   "index": 290,
+   "badge_id": 181,
+   "key": "d43328c21481101b3e24",
+   "seed32": 995284052,
+   "draws_before": 90
+  },
+  {
+   "index": 291,
+   "badge_id": 182,
+   "key": "8345d35e16aaba8a2f59",
+   "seed32": 995284052,
+   "draws_before": 100
+  },
+  {
+   "index": 292,
+   "badge_id": 183,
+   "key": "610cf5bfdcb56c0d35ab",
+   "seed32": 995284052,
+   "draws_before": 110
+  },
+  {
+   "index": 293,
+   "badge_id": 184,
+   "key": "e4c536fb56a7098c506b",
+   "seed32": 995284052,
+   "draws_before": 120
+  },
+  {
+   "index": 294,
+   "badge_id": 185,
+   "key": "12f78eb926a69f67369e",
+   "seed32": 995284052,
+   "draws_before": 130
+  },
+  {
+   "index": 295,
+   "badge_id": 186,
+   "key": "0a5548d966ddb03243ca",
+   "seed32": 995284052,
+   "draws_before": 140
+  },
+  {
+   "index": 296,
+   "badge_id": 187,
+   "key": "8e1807b99fa0f35089dd",
+   "seed32": 995284052,
+   "draws_before": 150
+  },
+  {
+   "index": 297,
+   "badge_id": 188,
+   "key": "ea7673ee997224779c32",
+   "seed32": 995284052,
+   "draws_before": 160
+  },
+  {
+   "index": 298,
+   "badge_id": 189,
+   "key": "41eaceb527f6cc8fad9c",
+   "seed32": 995284052,
+   "draws_before": 170
+  },
+  {
+   "index": 299,
+   "badge_id": 190,
+   "key": "60e0f6ed75e5657aae7d",
+   "seed32": 995284052,
+   "draws_before": 180
+  },
+  {
+   "index": 300,
+   "badge_id": 191,
+   "key": "8b64c7714db277ccd4c4",
+   "seed32": 995284052,
+   "draws_before": 190
+  },
+  {
+   "index": 301,
+   "badge_id": 192,
+   "key": "78c751a2c4ef6208698c",
+   "seed32": 995284052,
+   "draws_before": 200
+  },
+  {
+   "index": 302,
+   "badge_id": 192,
+   "key": "1f8cb185e6b24cefaec6",
+   "seed32": 2010031080,
+   "draws_before": 0
+  },
+  {
+   "index": 303,
+   "badge_id": 193,
+   "key": "33c8673c51143e9468e5",
+   "seed32": 2010031080,
+   "draws_before": 10
+  },
+  {
+   "index": 304,
+   "badge_id": 194,
+   "key": "dbc9e62d11cdde65f496",
+   "seed32": 2010031080,
+   "draws_before": 20
+  },
+  {
+   "index": 305,
+   "badge_id": 195,
+   "key": "06c077dd369fc81d22d8",
+   "seed32": 2010031080,
+   "draws_before": 30
+  },
+  {
+   "index": 306,
+   "badge_id": 196,
+   "key": "e7a4685757e70147a7e8",
+   "seed32": 2010031080,
+   "draws_before": 40
+  },
+  {
+   "index": 307,
+   "badge_id": 197,
+   "key": "33f1b8b8242b2f688c55",
+   "seed32": 2010031080,
+   "draws_before": 50
+  },
+  {
+   "index": 308,
+   "badge_id": 197,
+   "key": "2609b318bbd6cf5df026",
+   "seed32": 2571777921,
+   "draws_before": 0
+  },
+  {
+   "index": 309,
+   "badge_id": 198,
+   "key": "0a5a4b06f5ccea01371a",
+   "seed32": 2571777921,
+   "draws_before": 10
+  },
+  {
+   "index": 310,
+   "badge_id": 199,
+   "key": "6a84e90e86b67952b04c",
+   "seed32": 2571777921,
+   "draws_before": 20
+  },
+  {
+   "index": 311,
+   "badge_id": 200,
+   "key": "9aa6168eb65c9c38411d",
+   "seed32": 2571777921,
+   "draws_before": 30
+  },
+  {
+   "index": 312,
+   "badge_id": 201,
+   "key": "98050504762b1de863b4",
+   "seed32": 2571777921,
+   "draws_before": 40
+  },
+  {
+   "index": 313,
+   "badge_id": 202,
+   "key": "a7831cc20fd1ba194565",
+   "seed32": 2571777921,
+   "draws_before": 50
+  },
+  {
+   "index": 314,
+   "badge_id": 203,
+   "key": "ec4c84dc75c7d3e03902",
+   "seed32": 2571777921,
+   "draws_before": 60
+  },
+  {
+   "index": 315,
+   "badge_id": 204,
+   "key": "12a633f8e3a6748af7f0",
+   "seed32": 2571777921,
+   "draws_before": 70
+  },
+  {
+   "index": 316,
+   "badge_id": 205,
+   "key": "884412c37e9c291bb448",
+   "seed32": 2571777921,
+   "draws_before": 80
+  },
+  {
+   "index": 317,
+   "badge_id": 206,
+   "key": "eb970c2ca025208ddeab",
+   "seed32": 2571777921,
+   "draws_before": 90
+  },
+  {
+   "index": 318,
+   "badge_id": 207,
+   "key": "f4ec4ae40167cc9ddd27",
+   "seed32": 2571777921,
+   "draws_before": 100
+  },
+  {
+   "index": 319,
+   "badge_id": 208,
+   "key": "7efdcbb34f311cc3c364",
+   "seed32": 2571777921,
+   "draws_before": 110
+  },
+  {
+   "index": 320,
+   "badge_id": 209,
+   "key": "3647290f5d2b8d0382b6",
+   "seed32": 2571777921,
+   "draws_before": 120
+  },
+  {
+   "index": 321,
+   "badge_id": 210,
+   "key": "12a8a713b680db7ac83b",
+   "seed32": 2571777921,
+   "draws_before": 130
+  },
+  {
+   "index": 322,
+   "badge_id": 211,
+   "key": "d6acdf0635e474e8a69e",
+   "seed32": 2571777921,
+   "draws_before": 140
+  },
+  {
+   "index": 323,
+   "badge_id": 212,
+   "key": "0c39f95d3d8691279db8",
+   "seed32": 2571777921,
+   "draws_before": 150
+  },
+  {
+   "index": 324,
+   "badge_id": 213,
+   "key": "86419ea9b6457aadc04c",
+   "seed32": 2571777921,
+   "draws_before": 160
+  },
+  {
+   "index": 325,
+   "badge_id": 213,
+   "key": "2c23c3762d7d935a5264",
+   "seed32": 4101089474,
+   "draws_before": 0
+  },
+  {
+   "index": 326,
+   "badge_id": 214,
+   "key": "ddd71691c7f104dd9ba4",
+   "seed32": 4101089474,
+   "draws_before": 10
+  },
+  {
+   "index": 327,
+   "badge_id": 215,
+   "key": "a8b150cf09369ccbb355",
+   "seed32": 4101089474,
+   "draws_before": 20
+  },
+  {
+   "index": 328,
+   "badge_id": 216,
+   "key": "93cc975d638e326b0566",
+   "seed32": 4101089474,
+   "draws_before": 30
+  },
+  {
+   "index": 329,
+   "badge_id": 217,
+   "key": "611a3aee1d2bda11cdbb",
+   "seed32": 4101089474,
+   "draws_before": 40
+  },
+  {
+   "index": 330,
+   "badge_id": 218,
+   "key": "cb4055a0e05658d031d2",
+   "seed32": 4101089474,
+   "draws_before": 50
+  },
+  {
+   "index": 331,
+   "badge_id": 219,
+   "key": "0ac7e4af40aff568c02c",
+   "seed32": 4101089474,
+   "draws_before": 60
+  },
+  {
+   "index": 332,
+   "badge_id": 220,
+   "key": "000e097bc0517e091ee1",
+   "seed32": 4101089474,
+   "draws_before": 70
+  },
+  {
+   "index": 333,
+   "badge_id": 221,
+   "key": "30a25ee135cd3d3ea986",
+   "seed32": 4101089474,
+   "draws_before": 80
+  },
+  {
+   "index": 334,
+   "badge_id": 222,
+   "key": "7e3a99703bd271a9c02d",
+   "seed32": 4101089474,
+   "draws_before": 90
+  },
+  {
+   "index": 335,
+   "badge_id": 223,
+   "key": "164e774f6c059b7f62a8",
+   "seed32": 4101089474,
+   "draws_before": 100
+  },
+  {
+   "index": 336,
+   "badge_id": 224,
+   "key": "4bd37293448c938a051a",
+   "seed32": 4101089474,
+   "draws_before": 110
+  },
+  {
+   "index": 337,
+   "badge_id": 225,
+   "key": "0dbcefd627cf1e19d764",
+   "seed32": 4101089474,
+   "draws_before": 120
+  },
+  {
+   "index": 338,
+   "badge_id": 226,
+   "key": "bff8b45376f71d872cfe",
+   "seed32": 4101089474,
+   "draws_before": 130
+  },
+  {
+   "index": 339,
+   "badge_id": 227,
+   "key": "4cbfa14447fafc16b46a",
+   "seed32": 4101089474,
+   "draws_before": 140
+  },
+  {
+   "index": 340,
+   "badge_id": 228,
+   "key": "c6a159aac020ab951835",
+   "seed32": 4101089474,
+   "draws_before": 150
+  },
+  {
+   "index": 341,
+   "badge_id": 229,
+   "key": "6db236de7c00a86d9956",
+   "seed32": 4101089474,
+   "draws_before": 160
+  },
+  {
+   "index": 342,
+   "badge_id": 230,
+   "key": "4de5e01e5bee453d3ebf",
+   "seed32": 4101089474,
+   "draws_before": 170
+  },
+  {
+   "index": 343,
+   "badge_id": 231,
+   "key": "28838cd0187aaf611cfc",
+   "seed32": 4101089474,
+   "draws_before": 180
+  },
+  {
+   "index": 344,
+   "badge_id": 232,
+   "key": "78852f1e1037dea4864d",
+   "seed32": 4101089474,
+   "draws_before": 190
+  },
+  {
+   "index": 345,
+   "badge_id": 233,
+   "key": "3a7f0ec95ea362587157",
+   "seed32": 4101089474,
+   "draws_before": 200
+  },
+  {
+   "index": 346,
+   "badge_id": 234,
+   "key": "ac5b78d840230bb45f94",
+   "seed32": 4101089474,
+   "draws_before": 210
+  },
+  {
+   "index": 347,
+   "badge_id": 235,
+   "key": "33789429145691b6a5cc",
+   "seed32": 4101089474,
+   "draws_before": 220
+  },
+  {
+   "index": 348,
+   "badge_id": 236,
+   "key": "916600785aa14fc2c1af",
+   "seed32": 4101089474,
+   "draws_before": 230
+  },
+  {
+   "index": 349,
+   "badge_id": 237,
+   "key": "49292274a97a6e6ade5c",
+   "seed32": 4101089474,
+   "draws_before": 240
+  },
+  {
+   "index": 350,
+   "badge_id": 238,
+   "key": "db5ca92f0ad2ca78d2c9",
+   "seed32": 4101089474,
+   "draws_before": 250
+  },
+  {
+   "index": 351,
+   "badge_id": 239,
+   "key": "caea4087c0da0a09ec18",
+   "seed32": 4101089474,
+   "draws_before": 260
+  },
+  {
+   "index": 352,
+   "badge_id": 240,
+   "key": "4ca9d4e2fb030ecee8ba",
+   "seed32": 4101089474,
+   "draws_before": 270
+  },
+  {
+   "index": 353,
+   "badge_id": 241,
+   "key": "845addb464cc76d0bbb4",
+   "seed32": 4101089474,
+   "draws_before": 280
+  },
+  {
+   "index": 354,
+   "badge_id": 242,
+   "key": "86c0e86bf4a94695de6e",
+   "seed32": 4101089474,
+   "draws_before": 290
+  },
+  {
+   "index": 355,
+   "badge_id": 243,
+   "key": "b6930dd7360bfa2bf197",
+   "seed32": 4101089474,
+   "draws_before": 300
+  },
+  {
+   "index": 356,
+   "badge_id": 244,
+   "key": "c1f4a1a024c2192031c6",
+   "seed32": 4101089474,
+   "draws_before": 310
+  },
+  {
+   "index": 357,
+   "badge_id": 245,
+   "key": "d3e08d41c3be9cf8c526",
+   "seed32": 4101089474,
+   "draws_before": 320
+  },
+  {
+   "index": 358,
+   "badge_id": 246,
+   "key": "f3a9c5aeeaf34aaa317e",
+   "seed32": 4101089474,
+   "draws_before": 330
+  },
+  {
+   "index": 359,
+   "badge_id": 247,
+   "key": "9b212461b9939151e70d",
+   "seed32": 4101089474,
+   "draws_before": 340
+  },
+  {
+   "index": 360,
+   "badge_id": 248,
+   "key": "80b38a5ddb7c5fd16628",
+   "seed32": 4101089474,
+   "draws_before": 350
+  },
+  {
+   "index": 361,
+   "badge_id": 249,
+   "key": "4651167f49360fa6c11b",
+   "seed32": 4101089474,
+   "draws_before": 360
+  },
+  {
+   "index": 362,
+   "badge_id": 250,
+   "key": "764f1f228feb6c356475",
+   "seed32": 4101089474,
+   "draws_before": 370
+  },
+  {
+   "index": 363,
+   "badge_id": 251,
+   "key": "674dcb99b9e326b73178",
+   "seed32": 4101089474,
+   "draws_before": 380
+  },
+  {
+   "index": 364,
+   "badge_id": 252,
+   "key": "1caf61d98987c6238247",
+   "seed32": 4101089474,
+   "draws_before": 390
+  },
+  {
+   "index": 365,
+   "badge_id": 253,
+   "key": "48f2ef8387cde8766186",
+   "seed32": 4101089474,
+   "draws_before": 400
+  },
+  {
+   "index": 366,
+   "badge_id": 254,
+   "key": "29ddaa854c71b0b9dd94",
+   "seed32": 4101089474,
+   "draws_before": 410
+  },
+  {
+   "index": 367,
+   "badge_id": 255,
+   "key": "df469053f3bebd03810b",
+   "seed32": 4101089474,
+   "draws_before": 420
+  },
+  {
+   "index": 368,
+   "badge_id": 256,
+   "key": "8d182e94257bd79cecc2",
+   "seed32": 4101089474,
+   "draws_before": 430
+  },
+  {
+   "index": 369,
+   "badge_id": 257,
+   "key": "56becf48b225b6cd10b7",
+   "seed32": 4101089474,
+   "draws_before": 440
+  },
+  {
+   "index": 370,
+   "badge_id": 258,
+   "key": "faa6225fb28e2f716b13",
+   "seed32": 4101089474,
+   "draws_before": 450
+  },
+  {
+   "index": 371,
+   "badge_id": 259,
+   "key": "9d95537015dc19775a38",
+   "seed32": 4101089474,
+   "draws_before": 460
+  },
+  {
+   "index": 372,
+   "badge_id": 260,
+   "key": "7d74cfa975a2e49f67b7",
+   "seed32": 4101089474,
+   "draws_before": 470
+  },
+  {
+   "index": 373,
+   "badge_id": 261,
+   "key": "ecc010d42bafb8558997",
+   "seed32": 4101089474,
+   "draws_before": 480
+  },
+  {
+   "index": 374,
+   "badge_id": 262,
+   "key": "a7e2798f296e2074fc0a",
+   "seed32": 4101089474,
+   "draws_before": 490
+  },
+  {
+   "index": 375,
+   "badge_id": 263,
+   "key": "ce2b4cb1f2de5854e26e",
+   "seed32": 4101089474,
+   "draws_before": 500
+  },
+  {
+   "index": 376,
+   "badge_id": 264,
+   "key": "8947b00d31fc281feaaa",
+   "seed32": 4101089474,
+   "draws_before": 510
+  },
+  {
+   "index": 377,
+   "badge_id": 265,
+   "key": "1dc1572fba042c97333f",
+   "seed32": 4101089474,
+   "draws_before": 520
+  },
+  {
+   "index": 378,
+   "badge_id": 266,
+   "key": "e616e2ad66d5072b762e",
+   "seed32": 4101089474,
+   "draws_before": 530
+  },
+  {
+   "index": 379,
+   "badge_id": 267,
+   "key": "696bb57348e11e65622a",
+   "seed32": 4101089474,
+   "draws_before": 540
+  },
+  {
+   "index": 380,
+   "badge_id": 268,
+   "key": "8694e6af99c18bf091f2",
+   "seed32": 4101089474,
+   "draws_before": 550
+  },
+  {
+   "index": 381,
+   "badge_id": 269,
+   "key": "a6741ad3863616c10ebc",
+   "seed32": 4101089474,
+   "draws_before": 560
+  },
+  {
+   "index": 382,
+   "badge_id": 270,
+   "key": "5b8795f49799141f4578",
+   "seed32": 4101089474,
+   "draws_before": 570
+  },
+  {
+   "index": 383,
+   "badge_id": 271,
+   "key": "647947e56c8b9d4e9403",
+   "seed32": 4101089474,
+   "draws_before": 580
+  },
+  {
+   "index": 384,
+   "badge_id": 272,
+   "key": "362513c8585c9529a244",
+   "seed32": 4101089474,
+   "draws_before": 590
+  },
+  {
+   "index": 385,
+   "badge_id": 273,
+   "key": "16989e022b6907451935",
+   "seed32": 4101089474,
+   "draws_before": 600
+  },
+  {
+   "index": 386,
+   "badge_id": 274,
+   "key": "0b42bdd9056741ad613d",
+   "seed32": 4101089474,
+   "draws_before": 610
+  },
+  {
+   "index": 387,
+   "badge_id": 275,
+   "key": "27ebecf98f4cc140514a",
+   "seed32": 4101089474,
+   "draws_before": 620
+  },
+  {
+   "index": 388,
+   "badge_id": 276,
+   "key": "78199dc68674487028a2",
+   "seed32": 4101089474,
+   "draws_before": 630
+  },
+  {
+   "index": 389,
+   "badge_id": 277,
+   "key": "fafcdf40db36eecdfb58",
+   "seed32": 4101089474,
+   "draws_before": 640
+  },
+  {
+   "index": 390,
+   "badge_id": 278,
+   "key": "dfda1ebd03ec025ac6ac",
+   "seed32": 4101089474,
+   "draws_before": 650
+  },
+  {
+   "index": 391,
+   "badge_id": 279,
+   "key": "35521a04aac460851095",
+   "seed32": 4101089474,
+   "draws_before": 660
+  },
+  {
+   "index": 392,
+   "badge_id": 280,
+   "key": "fa393ce7a6f177f7eb17",
+   "seed32": 4101089474,
+   "draws_before": 670
+  },
+  {
+   "index": 393,
+   "badge_id": 281,
+   "key": "04002f71f1e38929f131",
+   "seed32": 4101089474,
+   "draws_before": 680
+  },
+  {
+   "index": 394,
+   "badge_id": 282,
+   "key": "9f8a9a3c8385fcba0263",
+   "seed32": 4101089474,
+   "draws_before": 690
+  },
+  {
+   "index": 395,
+   "badge_id": 283,
+   "key": "c7b3f658421de3b90f5a",
+   "seed32": 4101089474,
+   "draws_before": 700
+  },
+  {
+   "index": 396,
+   "badge_id": 284,
+   "key": "8cb5cd8a05ce8427d787",
+   "seed32": 4101089474,
+   "draws_before": 710
+  },
+  {
+   "index": 397,
+   "badge_id": 285,
+   "key": "59a9d13ab4c157a3ebeb",
+   "seed32": 4101089474,
+   "draws_before": 720
+  },
+  {
+   "index": 398,
+   "badge_id": 286,
+   "key": "f535f3b219b89aec3b7f",
+   "seed32": 4101089474,
+   "draws_before": 730
+  },
+  {
+   "index": 399,
+   "badge_id": 287,
+   "key": "062e2419f91431b12040",
+   "seed32": 4101089474,
+   "draws_before": 740
+  },
+  {
+   "index": 400,
+   "badge_id": 288,
+   "key": "c8fa028f4a486389784e",
+   "seed32": 4101089474,
+   "draws_before": 750
+  },
+  {
+   "index": 401,
+   "badge_id": 289,
+   "key": "64eddba2d613f1e20c2a",
+   "seed32": 4101089474,
+   "draws_before": 760
+  },
+  {
+   "index": 402,
+   "badge_id": 290,
+   "key": "bea3c7947613d1b6789a",
+   "seed32": 4101089474,
+   "draws_before": 770
+  },
+  {
+   "index": 403,
+   "badge_id": 291,
+   "key": "297e3d00e91c79b15684",
+   "seed32": 4101089474,
+   "draws_before": 780
+  },
+  {
+   "index": 404,
+   "badge_id": 292,
+   "key": "78e1901c6c14f9cf32be",
+   "seed32": 4101089474,
+   "draws_before": 790
+  },
+  {
+   "index": 405,
+   "badge_id": 293,
+   "key": "e5e581b28c20898bb5cb",
+   "seed32": 4101089474,
+   "draws_before": 800
+  },
+  {
+   "index": 406,
+   "badge_id": 294,
+   "key": "6a8f0d014d811f0e0533",
+   "seed32": 4101089474,
+   "draws_before": 810
+  },
+  {
+   "index": 407,
+   "badge_id": 295,
+   "key": "09fc643a9dd0b1141b0e",
+   "seed32": 4101089474,
+   "draws_before": 820
+  },
+  {
+   "index": 408,
+   "badge_id": 296,
+   "key": "34ec180cfe6c2ef1121a",
+   "seed32": 4101089474,
+   "draws_before": 830
+  },
+  {
+   "index": 409,
+   "badge_id": 297,
+   "key": "e6399a40db00c9b3b2e6",
+   "seed32": 4101089474,
+   "draws_before": 840
+  },
+  {
+   "index": 410,
+   "badge_id": 298,
+   "key": "811e13da6ce033dae95a",
+   "seed32": 4101089474,
+   "draws_before": 850
+  },
+  {
+   "index": 411,
+   "badge_id": 299,
+   "key": "1719fb4b945acd878f41",
+   "seed32": 4101089474,
+   "draws_before": 860
+  },
+  {
+   "index": 412,
+   "badge_id": 300,
+   "key": "f6ee3934cc181da1676c",
+   "seed32": 4101089474,
+   "draws_before": 870
+  },
+  {
+   "index": 413,
+   "badge_id": 301,
+   "key": "20c6bc344a8feedcfcb7",
+   "seed32": 4101089474,
+   "draws_before": 880
+  },
+  {
+   "index": 414,
+   "badge_id": 302,
+   "key": "9502483c423b67401fc9",
+   "seed32": 4101089474,
+   "draws_before": 890
+  },
+  {
+   "index": 415,
+   "badge_id": 303,
+   "key": "1ed27c9b2a0e85b659e6",
+   "seed32": 4101089474,
+   "draws_before": 900
+  },
+  {
+   "index": 416,
+   "badge_id": 304,
+   "key": "3375c86b13143f3d5d8c",
+   "seed32": 4101089474,
+   "draws_before": 910
+  },
+  {
+   "index": 417,
+   "badge_id": 305,
+   "key": "ed0d3867d8deec1b271c",
+   "seed32": 4101089474,
+   "draws_before": 920
+  },
+  {
+   "index": 418,
+   "badge_id": 306,
+   "key": "87e4e6e8842ada7b9253",
+   "seed32": 4101089474,
+   "draws_before": 930
+  },
+  {
+   "index": 419,
+   "badge_id": 307,
+   "key": "d328c14ee6cb50a58789",
+   "seed32": 4101089474,
+   "draws_before": 940
+  },
+  {
+   "index": 420,
+   "badge_id": 308,
+   "key": "772697df3c2c8b798c7c",
+   "seed32": 4101089474,
+   "draws_before": 950
+  },
+  {
+   "index": 421,
+   "badge_id": 309,
+   "key": "195d9a95b9196d1f75e2",
+   "seed32": 4101089474,
+   "draws_before": 960
+  },
+  {
+   "index": 422,
+   "badge_id": 310,
+   "key": "fa8902a196f58cd89f18",
+   "seed32": 4101089474,
+   "draws_before": 970
+  },
+  {
+   "index": 423,
+   "badge_id": 311,
+   "key": "669f6f4a30178eed76dc",
+   "seed32": 4101089474,
+   "draws_before": 980
+  },
+  {
+   "index": 424,
+   "badge_id": 312,
+   "key": "5a95a4fdd298eea010be",
+   "seed32": 4101089474,
+   "draws_before": 990
+  },
+  {
+   "index": 425,
+   "badge_id": 312,
+   "key": "57c68fe094a48ce416a4",
+   "seed32": 3551943739,
+   "draws_before": 0
+  },
+  {
+   "index": 426,
+   "badge_id": 313,
+   "key": "502092512cdea327c004",
+   "seed32": 3551943739,
+   "draws_before": 10
+  },
+  {
+   "index": 427,
+   "badge_id": 314,
+   "key": "abbecd68da093b8ccca9",
+   "seed32": 3551943739,
+   "draws_before": 20
+  },
+  {
+   "index": 428,
+   "badge_id": 315,
+   "key": "284e344c65b35f3d057b",
+   "seed32": 3551943739,
+   "draws_before": 30
+  },
+  {
+   "index": 429,
+   "badge_id": 316,
+   "key": "5bbd1d1f29ec9cba18d3",
+   "seed32": 3551943739,
+   "draws_before": 40
+  },
+  {
+   "index": 430,
+   "badge_id": 317,
+   "key": "572c9f54556aabdcc164",
+   "seed32": 3551943739,
+   "draws_before": 50
+  },
+  {
+   "index": 431,
+   "badge_id": 318,
+   "key": "d7ea593eb83688f1766c",
+   "seed32": 3551943739,
+   "draws_before": 60
+  },
+  {
+   "index": 432,
+   "badge_id": 319,
+   "key": "49ec40430dfbe9107191",
+   "seed32": 3551943739,
+   "draws_before": 70
+  },
+  {
+   "index": 433,
+   "badge_id": 320,
+   "key": "0e2037a13661ec7931b9",
+   "seed32": 3551943739,
+   "draws_before": 80
+  },
+  {
+   "index": 434,
+   "badge_id": 321,
+   "key": "c180611e9ef9c5ac0ca2",
+   "seed32": 3551943739,
+   "draws_before": 90
+  },
+  {
+   "index": 435,
+   "badge_id": 321,
+   "key": "46ec44f6538f0dfa3deb",
+   "seed32": 3551943739,
+   "draws_before": 100
+  },
+  {
+   "index": 436,
+   "badge_id": 322,
+   "key": "90b98caf868d91e911b4",
+   "seed32": 3551943739,
+   "draws_before": 110
+  },
+  {
+   "index": 437,
+   "badge_id": 323,
+   "key": "0bebcebf19fb9311e975",
+   "seed32": 3551943739,
+   "draws_before": 120
+  },
+  {
+   "index": 438,
+   "badge_id": 324,
+   "key": "8553cc7dc5bbd9630df7",
+   "seed32": 3551943739,
+   "draws_before": 130
+  },
+  {
+   "index": 439,
+   "badge_id": 325,
+   "key": "3af631064fa3c77e1a48",
+   "seed32": 3551943739,
+   "draws_before": 140
+  },
+  {
+   "index": 440,
+   "badge_id": 326,
+   "key": "02edefa01c38317ea474",
+   "seed32": 3551943739,
+   "draws_before": 150
+  },
+  {
+   "index": 441,
+   "badge_id": 327,
+   "key": "541da717b93112825c12",
+   "seed32": 3551943739,
+   "draws_before": 160
+  },
+  {
+   "index": 442,
+   "badge_id": 328,
+   "key": "4ae865d15b38482086fe",
+   "seed32": 3551943739,
+   "draws_before": 170
+  },
+  {
+   "index": 443,
+   "badge_id": 329,
+   "key": "47470c773096e55d9b34",
+   "seed32": 837728196,
+   "draws_before": 0
+  },
+  {
+   "index": 444,
+   "badge_id": 330,
+   "key": "98f01c69951698085e96",
+   "seed32": 837728196,
+   "draws_before": 10
+  },
+  {
+   "index": 445,
+   "badge_id": 331,
+   "key": "fe705239868498e45787",
+   "seed32": 837728196,
+   "draws_before": 20
+  },
+  {
+   "index": 446,
+   "badge_id": 332,
+   "key": "e4074dfe4bf103c48d60",
+   "seed32": 837728196,
+   "draws_before": 30
+  },
+  {
+   "index": 447,
+   "badge_id": 333,
+   "key": "25f1d970e27daf04d82e",
+   "seed32": 837728196,
+   "draws_before": 40
+  },
+  {
+   "index": 448,
+   "badge_id": 334,
+   "key": "cd6e21a51a0ec099a29e",
+   "seed32": 837728196,
+   "draws_before": 50
+  },
+  {
+   "index": 449,
+   "badge_id": 335,
+   "key": "5d2566b37f3ef6f31a3e",
+   "seed32": 837728196,
+   "draws_before": 60
+  },
+  {
+   "index": 450,
+   "badge_id": 336,
+   "key": "b5351b4ce962aaf22cc4",
+   "seed32": 837728196,
+   "draws_before": 70
+  },
+  {
+   "index": 451,
+   "badge_id": 337,
+   "key": "c4225f78fd4da40feaf7",
+   "seed32": 837728196,
+   "draws_before": 80
+  },
+  {
+   "index": 452,
+   "badge_id": 338,
+   "key": "66c744f2721bda8986f7",
+   "seed32": 837728196,
+   "draws_before": 90
+  },
+  {
+   "index": 453,
+   "badge_id": 338,
+   "key": "0b574b661f3bccaa9586",
+   "seed32": 3754945813,
+   "draws_before": 0
+  },
+  {
+   "index": 454,
+   "badge_id": 339,
+   "key": "ec95b3fc1a8714ce50a3",
+   "seed32": 3754945813,
+   "draws_before": 10
+  },
+  {
+   "index": 455,
+   "badge_id": 340,
+   "key": "fa8f6c1de6dd0e87de73",
+   "seed32": 3754945813,
+   "draws_before": 20
+  },
+  {
+   "index": 456,
+   "badge_id": 341,
+   "key": "f98328219c7e4b9054ce",
+   "seed32": 3754945813,
+   "draws_before": 30
+  },
+  {
+   "index": 457,
+   "badge_id": 342,
+   "key": "3ff2d9825e08b5e251b6",
+   "seed32": 3754945813,
+   "draws_before": 40
+  },
+  {
+   "index": 458,
+   "badge_id": 343,
+   "key": "15b2718b1cbca2b14b9c",
+   "seed32": 3754945813,
+   "draws_before": 50
+  },
+  {
+   "index": 459,
+   "badge_id": 344,
+   "key": "5bfac64a027d18fc194c",
+   "seed32": 3754945813,
+   "draws_before": 60
+  },
+  {
+   "index": 460,
+   "badge_id": 348,
+   "key": "3fa3b83adb67ee262d51",
+   "seed32": 3754945813,
+   "draws_before": 110
+  },
+  {
+   "index": 461,
+   "badge_id": 347,
+   "key": "2c77710f1e3e0cb09c1f",
+   "seed32": 3754945813,
+   "draws_before": 120
+  },
+  {
+   "index": 462,
+   "badge_id": 346,
+   "key": "4c0668a78e550d7d2109",
+   "seed32": 3754945813,
+   "draws_before": 130
+  },
+  {
+   "index": 463,
+   "badge_id": 345,
+   "key": "1c3828151482ac4e78f0",
+   "seed32": 3754945813,
+   "draws_before": 140
+  },
+  {
+   "index": 464,
+   "badge_id": 349,
+   "key": "36e8511a57bacecb8655",
+   "seed32": 3754945813,
+   "draws_before": 150
+  },
+  {
+   "index": 465,
+   "badge_id": 350,
+   "key": "ab3a8f5bb086fae6b576",
+   "seed32": 3754945813,
+   "draws_before": 160
+  },
+  {
+   "index": 466,
+   "badge_id": 351,
+   "key": "7a6d35ed09903ca1745d",
+   "seed32": 3754945813,
+   "draws_before": 170
+  },
+  {
+   "index": 467,
+   "badge_id": 352,
+   "key": "3a04af21350365ce2aa6",
+   "seed32": 3754945813,
+   "draws_before": 180
+  },
+  {
+   "index": 468,
+   "badge_id": 353,
+   "key": "e923b6c70bfb73e2ca07",
+   "seed32": 3754945813,
+   "draws_before": 190
+  },
+  {
+   "index": 469,
+   "badge_id": 354,
+   "key": "8af722765ec425b169ed",
+   "seed32": 3754945813,
+   "draws_before": 200
+  },
+  {
+   "index": 470,
+   "badge_id": 355,
+   "key": "de954ebc19196c7c40bc",
+   "seed32": 3754945813,
+   "draws_before": 210
+  },
+  {
+   "index": 471,
+   "badge_id": 356,
+   "key": "d6c9ddea9f2581e1427c",
+   "seed32": 3754945813,
+   "draws_before": 220
+  },
+  {
+   "index": 472,
+   "badge_id": 357,
+   "key": "10c014927da9478fcfee",
+   "seed32": 3754945813,
+   "draws_before": 230
+  },
+  {
+   "index": 473,
+   "badge_id": 358,
+   "key": "bf4dbddcba378276e2fa",
+   "seed32": 3754945813,
+   "draws_before": 240
+  },
+  {
+   "index": 474,
+   "badge_id": 359,
+   "key": "e8d1ec95413d71ca7aee",
+   "seed32": 3754945813,
+   "draws_before": 250
+  },
+  {
+   "index": 475,
+   "badge_id": 360,
+   "key": "52abb94e21a9cd65bffc",
+   "seed32": 3754945813,
+   "draws_before": 260
+  },
+  {
+   "index": 476,
+   "badge_id": 361,
+   "key": "157657a653bb44983451",
+   "seed32": 3754945813,
+   "draws_before": 270
+  },
+  {
+   "index": 477,
+   "badge_id": 362,
+   "key": "3789f8e21f9ce07661fa",
+   "seed32": 3754945813,
+   "draws_before": 280
+  },
+  {
+   "index": 478,
+   "badge_id": 363,
+   "key": "061ae76f9944e1a63309",
+   "seed32": 3754945813,
+   "draws_before": 290
+  },
+  {
+   "index": 479,
+   "badge_id": 364,
+   "key": "4dbb297ed8e43911190d",
+   "seed32": 3754945813,
+   "draws_before": 300
+  },
+  {
+   "index": 480,
+   "badge_id": 365,
+   "key": "a3bb31ee041d6048357b",
+   "seed32": 3754945813,
+   "draws_before": 310
+  },
+  {
+   "index": 481,
+   "badge_id": 366,
+   "key": "964754dce07df8996432",
+   "seed32": 3754945813,
+   "draws_before": 320
+  },
+  {
+   "index": 482,
+   "badge_id": 367,
+   "key": "118e7db40d9a1329475c",
+   "seed32": 3754945813,
+   "draws_before": 330
+  },
+  {
+   "index": 483,
+   "badge_id": 368,
+   "key": "cffd5262e310ad867fc2",
+   "seed32": 3754945813,
+   "draws_before": 340
+  },
+  {
+   "index": 484,
+   "badge_id": 369,
+   "key": "95b9367f986ecab654fd",
+   "seed32": 3754945813,
+   "draws_before": 350
+  },
+  {
+   "index": 485,
+   "badge_id": 370,
+   "key": "f6e9700a67d6ef781c93",
+   "seed32": 3754945813,
+   "draws_before": 360
+  },
+  {
+   "index": 486,
+   "badge_id": 371,
+   "key": "0d0e40ec03c6ee20e79c",
+   "seed32": 3754945813,
+   "draws_before": 370
+  },
+  {
+   "index": 487,
+   "badge_id": 372,
+   "key": "30be6bd3357bb6491493",
+   "seed32": 3754945813,
+   "draws_before": 380
+  },
+  {
+   "index": 488,
+   "badge_id": 373,
+   "key": "b113eb1dbe97e4ebd4a9",
+   "seed32": 3754945813,
+   "draws_before": 390
+  },
+  {
+   "index": 489,
+   "badge_id": 374,
+   "key": "73315659a78bd08b6a06",
+   "seed32": 3754945813,
+   "draws_before": 400
+  },
+  {
+   "index": 490,
+   "badge_id": 375,
+   "key": "e2a81489de916e4e3f73",
+   "seed32": 3754945813,
+   "draws_before": 410
+  },
+  {
+   "index": 491,
+   "badge_id": 376,
+   "key": "cffb11f847048827fe08",
+   "seed32": 3754945813,
+   "draws_before": 420
+  },
+  {
+   "index": 492,
+   "badge_id": 377,
+   "key": "ecd4ac883f1ca87c9c65",
+   "seed32": 3754945813,
+   "draws_before": 430
+  },
+  {
+   "index": 493,
+   "badge_id": 378,
+   "key": "f08720302aeb87837e50",
+   "seed32": 3754945813,
+   "draws_before": 440
+  },
+  {
+   "index": 494,
+   "badge_id": 379,
+   "key": "37188c177db6d2f990bc",
+   "seed32": 3754945813,
+   "draws_before": 450
+  },
+  {
+   "index": 495,
+   "badge_id": 380,
+   "key": "120435e91c4e5543a249",
+   "seed32": 3754945813,
+   "draws_before": 460
+  },
+  {
+   "index": 496,
+   "badge_id": 381,
+   "key": "5d1d59b5421c445f91e2",
+   "seed32": 3754945813,
+   "draws_before": 470
+  },
+  {
+   "index": 497,
+   "badge_id": 382,
+   "key": "e59232e1c7883bfb0b3f",
+   "seed32": 3754945813,
+   "draws_before": 480
+  },
+  {
+   "index": 498,
+   "badge_id": 383,
+   "key": "e592208ccace0bb13e3e",
+   "seed32": 3754945813,
+   "draws_before": 490
+  },
+  {
+   "index": 499,
+   "badge_id": 384,
+   "key": "d205ca2b8919f6fbe218",
+   "seed32": 3754945813,
+   "draws_before": 500
+  },
+  {
+   "index": 500,
+   "badge_id": 385,
+   "key": "e828eb2b31a369998eb5",
+   "seed32": 3754945813,
+   "draws_before": 510
+  },
+  {
+   "index": 501,
+   "badge_id": 385,
+   "key": "b4824a6c6fb9597df54d",
+   "seed32": 2675176738,
+   "draws_before": 0
+  },
+  {
+   "index": 502,
+   "badge_id": 386,
+   "key": "f026849948fd3a997deb",
+   "seed32": 2675176738,
+   "draws_before": 10
+  },
+  {
+   "index": 503,
+   "badge_id": 387,
+   "key": "eda7c35b7864f17a73d1",
+   "seed32": 2675176738,
+   "draws_before": 20
+  },
+  {
+   "index": 504,
+   "badge_id": 388,
+   "key": "7e9c9f68764c7c57562c",
+   "seed32": 2675176738,
+   "draws_before": 30
+  },
+  {
+   "index": 505,
+   "badge_id": 389,
+   "key": "6a6df7bf9452c8fb54b8",
+   "seed32": 2675176738,
+   "draws_before": 40
+  },
+  {
+   "index": 506,
+   "badge_id": 390,
+   "key": "7d6a250a894fbd88fd84",
+   "seed32": 2675176738,
+   "draws_before": 50
+  },
+  {
+   "index": 507,
+   "badge_id": 391,
+   "key": "8dc9aa6358552220f543",
+   "seed32": 2675176738,
+   "draws_before": 60
+  },
+  {
+   "index": 508,
+   "badge_id": 392,
+   "key": "a7b46699a902326eabc1",
+   "seed32": 2675176738,
+   "draws_before": 70
+  },
+  {
+   "index": 509,
+   "badge_id": 393,
+   "key": "351638d8f0cd95f3532f",
+   "seed32": 2675176738,
+   "draws_before": 80
+  },
+  {
+   "index": 510,
+   "badge_id": 394,
+   "key": "d3c3507c7c57e5e2adfd",
+   "seed32": 2675176738,
+   "draws_before": 90
+  },
+  {
+   "index": 511,
+   "badge_id": 395,
+   "key": "97d81cbc4bdccfd881b6",
+   "seed32": 2675176738,
+   "draws_before": 100
+  },
+  {
+   "index": 512,
+   "badge_id": 396,
+   "key": "07ebe1bcbc231a0d608b",
+   "seed32": 2675176738,
+   "draws_before": 110
+  },
+  {
+   "index": 513,
+   "badge_id": 397,
+   "key": "834a787580b6d688b139",
+   "seed32": 2675176738,
+   "draws_before": 120
+  },
+  {
+   "index": 514,
+   "badge_id": 398,
+   "key": "30eb5d659bbfe4916436",
+   "seed32": 2675176738,
+   "draws_before": 130
+  },
+  {
+   "index": 515,
+   "badge_id": 399,
+   "key": "022e7403c528a40c5f2a",
+   "seed32": 2675176738,
+   "draws_before": 140
+  },
+  {
+   "index": 516,
+   "badge_id": 400,
+   "key": "5678639ac57f0f749fd2",
+   "seed32": 2675176738,
+   "draws_before": 150
+  },
+  {
+   "index": 517,
+   "badge_id": 401,
+   "key": "713409eaa578adcfed98",
+   "seed32": 2675176738,
+   "draws_before": 160
+  },
+  {
+   "index": 518,
+   "badge_id": 402,
+   "key": "df9b54ef8bee36c4c3c1",
+   "seed32": 2675176738,
+   "draws_before": 170
+  },
+  {
+   "index": 519,
+   "badge_id": 403,
+   "key": "cd075d62b6d91699ef3d",
+   "seed32": 2675176738,
+   "draws_before": 180
+  },
+  {
+   "index": 520,
+   "badge_id": 404,
+   "key": "82c0dd6b413e5d30a436",
+   "seed32": 2675176738,
+   "draws_before": 190
+  },
+  {
+   "index": 521,
+   "badge_id": 405,
+   "key": "fa8aee0cb2279260f39d",
+   "seed32": 2675176738,
+   "draws_before": 200
+  },
+  {
+   "index": 522,
+   "badge_id": 406,
+   "key": "d8016b723b707c1aa627",
+   "seed32": 2675176738,
+   "draws_before": 210
+  },
+  {
+   "index": 523,
+   "badge_id": 407,
+   "key": "d7cd31a0a9993985c8e2",
+   "seed32": 2675176738,
+   "draws_before": 220
+  },
+  {
+   "index": 524,
+   "badge_id": 408,
+   "key": "e16c486918e8a392eeb1",
+   "seed32": 2675176738,
+   "draws_before": 230
+  },
+  {
+   "index": 525,
+   "badge_id": 409,
+   "key": "399fd942b74659219deb",
+   "seed32": 2675176738,
+   "draws_before": 240
+  },
+  {
+   "index": 526,
+   "badge_id": 410,
+   "key": "22397c9ba54f41e7241b",
+   "seed32": 2675176738,
+   "draws_before": 250
+  },
+  {
+   "index": 527,
+   "badge_id": 411,
+   "key": "5eceb4eee85bcd3b5c1b",
+   "seed32": 2675176738,
+   "draws_before": 260
+  },
+  {
+   "index": 528,
+   "badge_id": 412,
+   "key": "d0c4c705416a81b76336",
+   "seed32": 2675176738,
+   "draws_before": 270
+  },
+  {
+   "index": 529,
+   "badge_id": 413,
+   "key": "44c2d837be9bd944c793",
+   "seed32": 2675176738,
+   "draws_before": 280
+  },
+  {
+   "index": 530,
+   "badge_id": 414,
+   "key": "d03b362e5d62e1db6fda",
+   "seed32": 2675176738,
+   "draws_before": 290
+  },
+  {
+   "index": 531,
+   "badge_id": 415,
+   "key": "59fc9e567e61eb869153",
+   "seed32": 2675176738,
+   "draws_before": 300
+  },
+  {
+   "index": 532,
+   "badge_id": 416,
+   "key": "4939551d2bb150ea7f54",
+   "seed32": 2675176738,
+   "draws_before": 310
+  },
+  {
+   "index": 533,
+   "badge_id": 417,
+   "key": "e47c3c768e3ca29ca5f2",
+   "seed32": 2675176738,
+   "draws_before": 320
+  },
+  {
+   "index": 534,
+   "badge_id": 418,
+   "key": "b30fadfc9c4cf6c90617",
+   "seed32": 2675176738,
+   "draws_before": 330
+  },
+  {
+   "index": 535,
+   "badge_id": 419,
+   "key": "a83212208eeb93df4db8",
+   "seed32": 2675176738,
+   "draws_before": 340
+  },
+  {
+   "index": 536,
+   "badge_id": 420,
+   "key": "39a6cd1075ebe7b19101",
+   "seed32": 2675176738,
+   "draws_before": 350
+  },
+  {
+   "index": 537,
+   "badge_id": 421,
+   "key": "73f1050686344e7b9da3",
+   "seed32": 2675176738,
+   "draws_before": 360
+  },
+  {
+   "index": 538,
+   "badge_id": 421,
+   "key": "dbd4d2962377561d8e4c",
+   "seed32": 2425737179,
+   "draws_before": 0
+  },
+  {
+   "index": 539,
+   "badge_id": 422,
+   "key": "541fbb779ff6204e49f4",
+   "seed32": 2425737179,
+   "draws_before": 10
+  },
+  {
+   "index": 540,
+   "badge_id": 423,
+   "key": "fe34e480a01f052442d4",
+   "seed32": 2425737179,
+   "draws_before": 20
+  },
+  {
+   "index": 541,
+   "badge_id": 424,
+   "key": "f13a2fd5e853e21586fe",
+   "seed32": 2425737179,
+   "draws_before": 30
+  },
+  {
+   "index": 542,
+   "badge_id": 425,
+   "key": "cf1e91a97163ef009258",
+   "seed32": 2425737179,
+   "draws_before": 40
+  },
+  {
+   "index": 543,
+   "badge_id": 426,
+   "key": "f5233d0312bd3604453f",
+   "seed32": 2425737179,
+   "draws_before": 50
+  },
+  {
+   "index": 544,
+   "badge_id": 427,
+   "key": "8af92f0a4b3cefb8babd",
+   "seed32": 2425737179,
+   "draws_before": 60
+  },
+  {
+   "index": 545,
+   "badge_id": 428,
+   "key": "e7f072ea9e25cda9a55d",
+   "seed32": 2425737179,
+   "draws_before": 70
+  },
+  {
+   "index": 546,
+   "badge_id": 428,
+   "key": "27de614313f70a4147ea",
+   "seed32": 4245513479,
+   "draws_before": 0
+  },
+  {
+   "index": 547,
+   "badge_id": 429,
+   "key": "c14de9590b881da017f6",
+   "seed32": 4245513479,
+   "draws_before": 10
+  },
+  {
+   "index": 548,
+   "badge_id": 430,
+   "key": "05eff1bf4d859ac35b04",
+   "seed32": 4245513479,
+   "draws_before": 20
+  },
+  {
+   "index": 549,
+   "badge_id": 431,
+   "key": "a30c716b79d349babba1",
+   "seed32": 4245513479,
+   "draws_before": 30
+  },
+  {
+   "index": 550,
+   "badge_id": 432,
+   "key": "a0887fe9f706275655ee",
+   "seed32": 4245513479,
+   "draws_before": 40
+  },
+  {
+   "index": 551,
+   "badge_id": 433,
+   "key": "abd31fa31a2fc2558733",
+   "seed32": 4245513479,
+   "draws_before": 50
+  },
+  {
+   "index": 552,
+   "badge_id": 434,
+   "key": "70dcd9fdb1e2a647fd12",
+   "seed32": 4245513479,
+   "draws_before": 60
+  },
+  {
+   "index": 553,
+   "badge_id": 435,
+   "key": "aae376bf19acee093a8a",
+   "seed32": 4245513479,
+   "draws_before": 70
+  },
+  {
+   "index": 554,
+   "badge_id": 436,
+   "key": "57606ea1c0d4fec8f932",
+   "seed32": 4245513479,
+   "draws_before": 80
+  },
+  {
+   "index": 555,
+   "badge_id": 437,
+   "key": "bcef2dd267562918292c",
+   "seed32": 4245513479,
+   "draws_before": 90
+  },
+  {
+   "index": 556,
+   "badge_id": 438,
+   "key": "747b24232648988e7e02",
+   "seed32": 4245513479,
+   "draws_before": 100
+  },
+  {
+   "index": 557,
+   "badge_id": 439,
+   "key": "790966a2926ec4a95e6a",
+   "seed32": 4245513479,
+   "draws_before": 110
+  },
+  {
+   "index": 558,
+   "badge_id": 440,
+   "key": "4022c8f06b721b92843a",
+   "seed32": 4245513479,
+   "draws_before": 120
+  },
+  {
+   "index": 559,
+   "badge_id": 441,
+   "key": "815444351e9d85fac8df",
+   "seed32": 4245513479,
+   "draws_before": 130
+  },
+  {
+   "index": 560,
+   "badge_id": 442,
+   "key": "c39832f13f9f666d0b5d",
+   "seed32": 4245513479,
+   "draws_before": 140
+  },
+  {
+   "index": 561,
+   "badge_id": 443,
+   "key": "7c60bdcb9c1e4047534f",
+   "seed32": 4245513479,
+   "draws_before": 150
+  },
+  {
+   "index": 562,
+   "badge_id": 443,
+   "key": "ea5b79af4eb20e123f1f",
+   "seed32": 1463428915,
+   "draws_before": 0
+  },
+  {
+   "index": 563,
+   "badge_id": 444,
+   "key": "9307e408ec436f519f03",
+   "seed32": 1463428915,
+   "draws_before": 10
+  },
+  {
+   "index": 564,
+   "badge_id": 445,
+   "key": "bcf50f3dbd57339d7bed",
+   "seed32": 1463428915,
+   "draws_before": 20
+  },
+  {
+   "index": 565,
+   "badge_id": 446,
+   "key": "3676d4aad64720d1b3f4",
+   "seed32": 1463428915,
+   "draws_before": 30
+  },
+  {
+   "index": 566,
+   "badge_id": 447,
+   "key": "0a4b22fe9bbff27cf98f",
+   "seed32": 1463428915,
+   "draws_before": 40
+  },
+  {
+   "index": 567,
+   "badge_id": 448,
+   "key": "c6d6cce270b2943e66d2",
+   "seed32": 1463428915,
+   "draws_before": 50
+  },
+  {
+   "index": 568,
+   "badge_id": 449,
+   "key": "26147456b1bc87ce4934",
+   "seed32": 1463428915,
+   "draws_before": 60
+  },
+  {
+   "index": 569,
+   "badge_id": 450,
+   "key": "fe53c4ec774bf454269d",
+   "seed32": 1463428915,
+   "draws_before": 70
+  },
+  {
+   "index": 570,
+   "badge_id": 451,
+   "key": "f1d9d4d97e7b6d683db7",
+   "seed32": 1463428915,
+   "draws_before": 80
+  },
+  {
+   "index": 571,
+   "badge_id": 452,
+   "key": "0310ec77ef71feb62fe6",
+   "seed32": 1463428915,
+   "draws_before": 90
+  },
+  {
+   "index": 572,
+   "badge_id": 453,
+   "key": "80849ef0f53e76a907c4",
+   "seed32": 1463428915,
+   "draws_before": 100
+  },
+  {
+   "index": 573,
+   "badge_id": 454,
+   "key": "8ce3b693448b00730745",
+   "seed32": 1463428915,
+   "draws_before": 110
+  },
+  {
+   "index": 574,
+   "badge_id": 455,
+   "key": "11ae4d69ec61270065e0",
+   "seed32": 1463428915,
+   "draws_before": 120
+  },
+  {
+   "index": 575,
+   "badge_id": 456,
+   "key": "78318feea475615e80e8",
+   "seed32": 1463428915,
+   "draws_before": 130
+  },
+  {
+   "index": 576,
+   "badge_id": 457,
+   "key": "10d60289dd1d69514552",
+   "seed32": 1463428915,
+   "draws_before": 140
+  },
+  {
+   "index": 577,
+   "badge_id": 458,
+   "key": "7c5f036eadab42d9e719",
+   "seed32": 1463428915,
+   "draws_before": 150
+  },
+  {
+   "index": 578,
+   "badge_id": 459,
+   "key": "afc2a65970751930887f",
+   "seed32": 1463428915,
+   "draws_before": 160
+  },
+  {
+   "index": 579,
+   "badge_id": 460,
+   "key": "c57a42f9af38b75b230c",
+   "seed32": 1463428915,
+   "draws_before": 170
+  },
+  {
+   "index": 580,
+   "badge_id": 556,
+   "key": "bb87588a145d612ab6f2",
+   "seed32": 2111803157,
+   "draws_before": 0
+  },
+  {
+   "index": 581,
+   "badge_id": 556,
+   "key": "e6e2521e067c3741abfc",
+   "seed32": 751945567,
+   "draws_before": 0
+  },
+  {
+   "index": 582,
+   "badge_id": 460,
+   "key": "b60351a3561da9b065e8",
+   "seed32": 947075967,
+   "draws_before": 0
+  },
+  {
+   "index": 583,
+   "badge_id": 0,
+   "key": "7c38eeca46bb9785b152",
+   "seed32": 920112182,
+   "draws_before": 0
+  },
+  {
+   "index": 584,
+   "badge_id": 294,
+   "key": "f4399b0dcf8fd17899f5",
+   "seed32": 172985941,
+   "draws_before": 0
+  },
+  {
+   "index": 585,
+   "badge_id": 294,
+   "key": "893a3b49250a41047d00",
+   "seed32": 3508114719,
+   "draws_before": 0
+  },
+  {
+   "index": 586,
+   "badge_id": 294,
+   "key": "190ed4362c08d58151f2",
+   "seed32": 2838917246,
+   "draws_before": 0
+  },
+  {
+   "index": 587,
+   "badge_id": 294,
+   "key": "4824dc3aa863ccec6729",
+   "seed32": 2838917246,
+   "draws_before": 10
+  },
+  {
+   "index": 588,
+   "badge_id": 583,
+   "key": "3698b3767e72bf567e4e",
+   "seed32": 810677450,
+   "draws_before": 0
+  }
+ ],
+ "sessions": [
+  {
+   "file_start": 0,
+   "file_end": 0,
+   "seed32": 3766097382,
+   "first_draws_before": 0,
+   "last_draws_before": 0,
+   "badge_id_start": 630,
+   "badge_id_end": 630
+  },
+  {
+   "file_start": 1,
+   "file_end": 9,
+   "seed32": 3824015219,
+   "first_draws_before": 0,
+   "last_draws_before": 80,
+   "badge_id_start": 631,
+   "badge_id_end": 639
+  },
+  {
+   "file_start": 10,
+   "file_end": 16,
+   "seed32": 2851492325,
+   "first_draws_before": 0,
+   "last_draws_before": 60,
+   "badge_id_start": 640,
+   "badge_id_end": 646
+  },
+  {
+   "file_start": 17,
+   "file_end": 19,
+   "seed32": 2869933995,
+   "first_draws_before": 0,
+   "last_draws_before": 20,
+   "badge_id_start": 647,
+   "badge_id_end": 649
+  },
+  {
+   "file_start": 20,
+   "file_end": 42,
+   "seed32": 2780395207,
+   "first_draws_before": 0,
+   "last_draws_before": 220,
+   "badge_id_start": 650,
+   "badge_id_end": 593
+  },
+  {
+   "file_start": 43,
+   "file_end": 44,
+   "seed32": 3192428518,
+   "first_draws_before": 0,
+   "last_draws_before": 10,
+   "badge_id_start": 594,
+   "badge_id_end": 595
+  },
+  {
+   "file_start": 45,
+   "file_end": 45,
+   "seed32": 1241553077,
+   "first_draws_before": 0,
+   "last_draws_before": 0,
+   "badge_id_start": 512,
+   "badge_id_end": 512
+  },
+  {
+   "file_start": 46,
+   "file_end": 46,
+   "seed32": 2506468276,
+   "first_draws_before": 0,
+   "last_draws_before": 0,
+   "badge_id_start": 512,
+   "badge_id_end": 512
+  },
+  {
+   "file_start": 47,
+   "file_end": 47,
+   "seed32": 2388113560,
+   "first_draws_before": 0,
+   "last_draws_before": 0,
+   "badge_id_start": 512,
+   "badge_id_end": 512
+  },
+  {
+   "file_start": 48,
+   "file_end": 48,
+   "seed32": 3636326349,
+   "first_draws_before": 0,
+   "last_draws_before": 0,
+   "badge_id_start": 512,
+   "badge_id_end": 512
+  },
+  {
+   "file_start": 49,
+   "file_end": 69,
+   "seed32": 2196460210,
+   "first_draws_before": 0,
+   "last_draws_before": 200,
+   "badge_id_start": 512,
+   "badge_id_end": 532
+  },
+  {
+   "file_start": 70,
+   "file_end": 83,
+   "seed32": 1964177823,
+   "first_draws_before": 0,
+   "last_draws_before": 130,
+   "badge_id_start": 533,
+   "badge_id_end": 546
+  },
+  {
+   "file_start": 84,
+   "file_end": 92,
+   "seed32": 3765470317,
+   "first_draws_before": 0,
+   "last_draws_before": 80,
+   "badge_id_start": 547,
+   "badge_id_end": 555
+  },
+  {
+   "file_start": 93,
+   "file_end": 94,
+   "seed32": 600467025,
+   "first_draws_before": 0,
+   "last_draws_before": 10,
+   "badge_id_start": 1,
+   "badge_id_end": 2
+  },
+  {
+   "file_start": 95,
+   "file_end": 95,
+   "seed32": 3144206035,
+   "first_draws_before": 0,
+   "last_draws_before": 0,
+   "badge_id_start": 2,
+   "badge_id_end": 2
+  },
+  {
+   "file_start": 96,
+   "file_end": 104,
+   "seed32": 3409364283,
+   "first_draws_before": 0,
+   "last_draws_before": 80,
+   "badge_id_start": 2,
+   "badge_id_end": 10
+  },
+  {
+   "file_start": 105,
+   "file_end": 112,
+   "seed32": 1471041271,
+   "first_draws_before": 0,
+   "last_draws_before": 70,
+   "badge_id_start": 10,
+   "badge_id_end": 17
+  },
+  {
+   "file_start": 113,
+   "file_end": 119,
+   "seed32": 3030724834,
+   "first_draws_before": 0,
+   "last_draws_before": 60,
+   "badge_id_start": 17,
+   "badge_id_end": 23
+  },
+  {
+   "file_start": 120,
+   "file_end": 121,
+   "seed32": 3590758000,
+   "first_draws_before": 0,
+   "last_draws_before": 10,
+   "badge_id_start": 23,
+   "badge_id_end": 24
+  },
+  {
+   "file_start": 122,
+   "file_end": 135,
+   "seed32": 1634202772,
+   "first_draws_before": 0,
+   "last_draws_before": 130,
+   "badge_id_start": 24,
+   "badge_id_end": 37
+  },
+  {
+   "file_start": 136,
+   "file_end": 152,
+   "seed32": 2978206399,
+   "first_draws_before": 0,
+   "last_draws_before": 160,
+   "badge_id_start": 37,
+   "badge_id_end": 53
+  },
+  {
+   "file_start": 153,
+   "file_end": 170,
+   "seed32": 3633125972,
+   "first_draws_before": 0,
+   "last_draws_before": 170,
+   "badge_id_start": 53,
+   "badge_id_end": 70
+  },
+  {
+   "file_start": 171,
+   "file_end": 197,
+   "seed32": 713806982,
+   "first_draws_before": 0,
+   "last_draws_before": 260,
+   "badge_id_start": 70,
+   "badge_id_end": 95
+  },
+  {
+   "file_start": 198,
+   "file_end": 200,
+   "seed32": 284130796,
+   "first_draws_before": 0,
+   "last_draws_before": 20,
+   "badge_id_start": 95,
+   "badge_id_end": 97
+  },
+  {
+   "file_start": 201,
+   "file_end": 203,
+   "seed32": 523886394,
+   "first_draws_before": 0,
+   "last_draws_before": 20,
+   "badge_id_start": 97,
+   "badge_id_end": 99
+  },
+  {
+   "file_start": 204,
+   "file_end": 206,
+   "seed32": 2997269602,
+   "first_draws_before": 0,
+   "last_draws_before": 20,
+   "badge_id_start": 99,
+   "badge_id_end": 101
+  },
+  {
+   "file_start": 207,
+   "file_end": 276,
+   "seed32": 809496195,
+   "first_draws_before": 0,
+   "last_draws_before": 690,
+   "badge_id_start": 102,
+   "badge_id_end": 170
+  },
+  {
+   "file_start": 277,
+   "file_end": 277,
+   "seed32": 2891573337,
+   "first_draws_before": 0,
+   "last_draws_before": 0,
+   "badge_id_start": 171,
+   "badge_id_end": 171
+  },
+  {
+   "file_start": 278,
+   "file_end": 280,
+   "seed32": 2098923695,
+   "first_draws_before": 0,
+   "last_draws_before": 20,
+   "badge_id_start": 171,
+   "badge_id_end": 173
+  },
+  {
+   "file_start": 281,
+   "file_end": 301,
+   "seed32": 995284052,
+   "first_draws_before": 0,
+   "last_draws_before": 200,
+   "badge_id_start": 173,
+   "badge_id_end": 192
+  },
+  {
+   "file_start": 302,
+   "file_end": 307,
+   "seed32": 2010031080,
+   "first_draws_before": 0,
+   "last_draws_before": 50,
+   "badge_id_start": 192,
+   "badge_id_end": 197
+  },
+  {
+   "file_start": 308,
+   "file_end": 324,
+   "seed32": 2571777921,
+   "first_draws_before": 0,
+   "last_draws_before": 160,
+   "badge_id_start": 197,
+   "badge_id_end": 213
+  },
+  {
+   "file_start": 325,
+   "file_end": 424,
+   "seed32": 4101089474,
+   "first_draws_before": 0,
+   "last_draws_before": 990,
+   "badge_id_start": 213,
+   "badge_id_end": 312
+  },
+  {
+   "file_start": 425,
+   "file_end": 442,
+   "seed32": 3551943739,
+   "first_draws_before": 0,
+   "last_draws_before": 170,
+   "badge_id_start": 312,
+   "badge_id_end": 328
+  },
+  {
+   "file_start": 443,
+   "file_end": 452,
+   "seed32": 837728196,
+   "first_draws_before": 0,
+   "last_draws_before": 90,
+   "badge_id_start": 329,
+   "badge_id_end": 338
+  },
+  {
+   "file_start": 453,
+   "file_end": 459,
+   "seed32": 3754945813,
+   "first_draws_before": 0,
+   "last_draws_before": 60,
+   "badge_id_start": 338,
+   "badge_id_end": 344
+  },
+  {
+   "file_start": 460,
+   "file_end": 500,
+   "seed32": 3754945813,
+   "first_draws_before": 110,
+   "last_draws_before": 510,
+   "badge_id_start": 348,
+   "badge_id_end": 385
+  },
+  {
+   "file_start": 501,
+   "file_end": 537,
+   "seed32": 2675176738,
+   "first_draws_before": 0,
+   "last_draws_before": 360,
+   "badge_id_start": 385,
+   "badge_id_end": 421
+  },
+  {
+   "file_start": 538,
+   "file_end": 545,
+   "seed32": 2425737179,
+   "first_draws_before": 0,
+   "last_draws_before": 70,
+   "badge_id_start": 421,
+   "badge_id_end": 428
+  },
+  {
+   "file_start": 546,
+   "file_end": 561,
+   "seed32": 4245513479,
+   "first_draws_before": 0,
+   "last_draws_before": 150,
+   "badge_id_start": 428,
+   "badge_id_end": 443
+  },
+  {
+   "file_start": 562,
+   "file_end": 579,
+   "seed32": 1463428915,
+   "first_draws_before": 0,
+   "last_draws_before": 170,
+   "badge_id_start": 443,
+   "badge_id_end": 460
+  },
+  {
+   "file_start": 580,
+   "file_end": 580,
+   "seed32": 2111803157,
+   "first_draws_before": 0,
+   "last_draws_before": 0,
+   "badge_id_start": 556,
+   "badge_id_end": 556
+  },
+  {
+   "file_start": 581,
+   "file_end": 581,
+   "seed32": 751945567,
+   "first_draws_before": 0,
+   "last_draws_before": 0,
+   "badge_id_start": 556,
+   "badge_id_end": 556
+  },
+  {
+   "file_start": 582,
+   "file_end": 582,
+   "seed32": 947075967,
+   "first_draws_before": 0,
+   "last_draws_before": 0,
+   "badge_id_start": 460,
+   "badge_id_end": 460
+  },
+  {
+   "file_start": 583,
+   "file_end": 583,
+   "seed32": 920112182,
+   "first_draws_before": 0,
+   "last_draws_before": 0,
+   "badge_id_start": 0,
+   "badge_id_end": 0
+  },
+  {
+   "file_start": 584,
+   "file_end": 584,
+   "seed32": 172985941,
+   "first_draws_before": 0,
+   "last_draws_before": 0,
+   "badge_id_start": 294,
+   "badge_id_end": 294
+  },
+  {
+   "file_start": 585,
+   "file_end": 585,
+   "seed32": 3508114719,
+   "first_draws_before": 0,
+   "last_draws_before": 0,
+   "badge_id_start": 294,
+   "badge_id_end": 294
+  },
+  {
+   "file_start": 586,
+   "file_end": 587,
+   "seed32": 2838917246,
+   "first_draws_before": 0,
+   "last_draws_before": 10,
+   "badge_id_start": 294,
+   "badge_id_end": 294
+  },
+  {
+   "file_start": 588,
+   "file_end": 588,
+   "seed32": 810677450,
+   "first_draws_before": 0,
+   "last_draws_before": 0,
+   "badge_id_start": 583,
+   "badge_id_end": 583
+  }
+ ],
+ "unexplained": []
+}

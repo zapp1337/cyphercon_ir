@@ -1,0 +1,146 @@
+[
+ {
+  "key": "r",
+  "label": "send dump request from ID 0x02FF(Vendo) with clear status",
+  "replies": {
+   "real": [
+    "02"
+   ],
+   "model": [
+    "02"
+   ]
+  },
+  "before": {
+   "flags": "3f",
+   "spent": 103,
+   "seen": 677,
+   "mode": "asleep",
+   "food": 89,
+   "poop": 4
+  },
+  "after": {
+   "flags": "3f",
+   "spent": 103,
+   "seen": 677,
+   "mode": "asleep",
+   "food": 89,
+   "poop": 4
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "C",
+  "label": "send spend 1 credit based off last dump return",
+  "replies": {
+   "real": [
+    "04"
+   ],
+   "model": [
+    "04"
+   ]
+  },
+  "confirm_check": "Packet all good. Vend the LOOT!!",
+  "before": {
+   "flags": "3f",
+   "spent": 103,
+   "seen": 677,
+   "mode": "asleep",
+   "food": 89,
+   "poop": 4
+  },
+  "after": {
+   "flags": "3f",
+   "spent": 104,
+   "seen": 677,
+   "mode": "asleep",
+   "food": 89,
+   "poop": 4
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "D",
+  "label": "send spend 2 credits based off last dump return",
+  "replies": {
+   "real": [
+    "04"
+   ],
+   "model": [
+    "04"
+   ]
+  },
+  "confirm_check": "Packet all good. Vend the LOOT!!",
+  "before": {
+   "flags": "3f",
+   "spent": 104,
+   "seen": 677,
+   "mode": "asleep",
+   "food": 89,
+   "poop": 4
+  },
+  "after": {
+   "flags": "3f",
+   "spent": 106,
+   "seen": 677,
+   "mode": "asleep",
+   "food": 89,
+   "poop": 4
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "e",
+  "label": "send social ping from ID 0x0200 with clear status start of speaker",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "3f",
+   "spent": 106,
+   "seen": 677,
+   "mode": "asleep",
+   "food": 89,
+   "poop": 4
+  },
+  "after": {
+   "flags": "3f",
+   "spent": 106,
+   "seen": 677,
+   "mode": "asleep",
+   "food": 89,
+   "poop": 4
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "t",
+  "label": "send clear egg based off last dump return",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "3f",
+   "spent": 106,
+   "seen": 677,
+   "mode": "asleep",
+   "food": 89,
+   "poop": 4
+  },
+  "after": {
+   "flags": "37",
+   "spent": 106,
+   "seen": 677,
+   "mode": "asleep",
+   "food": 89,
+   "poop": 4
+  },
+  "status": "PASS",
+  "detail": ""
+ }
+]

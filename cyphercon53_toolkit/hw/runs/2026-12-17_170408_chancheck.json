@@ -1,0 +1,48 @@
+[
+ {
+  "tx": "tigard",
+  "dumps": {
+   "sent": 20,
+   "answered_first_try": 19,
+   "answered_with_retries": 19
+  },
+  "zero_spend": "valid confirmation",
+  "conformance": {
+   "failed": false,
+   "text": "badge 0x01b5  seen 139  spent 13  credits 126  once e1c5  mode asleep  food 187  poop 22\n  flags: con-started, pink-eye, quest-started   sick_from 01b5  egg_from 0000  quest_id 0000  clicks 4  died 0\n  [PASS] dump is 145 bytes with a valid checksum\n  [PASS] own id bit is set in the bitmap\n  [PASS] once changes on every dump: e1c5 -> ab78\n  [info] badge is asleep: seen bits (including 0x02FF=1) do not change until its button is pressed\n  [PASS] spent and seen count stable across dumps\n  [PASS] zero-credit spend is confirmed with a valid type 4: valid confirmation\n  [PASS] zero-credit spend did not change spent\n  [PASS] request with a wrong once gets no reply\n  [PASS] second spend accepted with once = 00:~onceL and no dump in between: valid confirmation\n  [PASS] request for more than available (1126) gets no reply\n  [PASS] ...and spent is unchanged\n10 checks, 0 failed\n"
+  },
+  "agreement": {
+   "c9": {
+    "tx_heard": 60,
+    "matched": 60,
+    "missing": [],
+    "monitor_only": []
+   }
+  },
+  "log": "runs/2026-12-17_170302_channels_tx-tigard.log"
+ },
+ {
+  "tx": "c9",
+  "dumps": {
+   "sent": 20,
+   "answered_first_try": 20,
+   "answered_with_retries": 20
+  },
+  "zero_spend": "valid confirmation",
+  "conformance": {
+   "failed": false,
+   "text": "badge 0x01b5  seen 139  spent 13  credits 126  once 1929  mode asleep  food 187  poop 22\n  flags: con-started, pink-eye, quest-started   sick_from 01b5  egg_from 0000  quest_id 0000  clicks 4  died 0\n  [PASS] dump is 145 bytes with a valid checksum\n  [PASS] own id bit is set in the bitmap\n  [PASS] once changes on every dump: 1929 -> ccd6\n  [info] badge is asleep: seen bits (including 0x02FF=1) do not change until its button is pressed\n  [PASS] spent and seen count stable across dumps\n  [PASS] zero-credit spend is confirmed with a valid type 4: valid confirmation\n  [PASS] zero-credit spend did not change spent\n  [PASS] request with a wrong once gets no reply\n  [PASS] second spend accepted with once = 00:~onceL and no dump in between: valid confirmation\n  [PASS] request for more than available (1126) gets no reply\n  [PASS] ...and spent is unchanged\n10 checks, 0 failed\n"
+  },
+  "agreement": {
+   "tigard": {
+    "tx_heard": 63,
+    "matched": 63,
+    "missing": [],
+    "monitor_only": [
+     "536d6173683f030201b513000d01b5000000000400192b0007080003ce0000000000000000000000000000c0ffffffffffffffffffffffffffffffff3f00000000000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000c0bb1601013a66ca"
+    ]
+   }
+  },
+  "log": "runs/2026-12-17_170340_channels_tx-c9.log"
+ }
+]

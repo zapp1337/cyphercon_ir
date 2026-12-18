@@ -1,0 +1,413 @@
+[
+ {
+  "price": 65536,
+  "gate": true,
+  "unsigned": false,
+  "postcheck": "credits",
+  "results": {
+   "stock": null,
+   "relay": null,
+   "stock+key": null,
+   "evil": null
+  },
+  "published": true,
+  "flags": []
+ },
+ {
+  "price": 65536,
+  "gate": false,
+  "unsigned": false,
+  "postcheck": "credits",
+  "results": {
+   "stock": null,
+   "relay": "red-65536",
+   "stock+key": null,
+   "evil": "red-65536"
+  },
+  "published": false,
+  "flags": [
+   "--no-credit-gate"
+  ]
+ },
+ {
+  "price": 4096,
+  "gate": true,
+  "unsigned": false,
+  "postcheck": "credits",
+  "results": {
+   "stock": null,
+   "relay": null,
+   "stock+key": null,
+   "evil": null
+  },
+  "published": false,
+  "flags": [
+   "--red-price=4096"
+  ]
+ },
+ {
+  "price": 4096,
+  "gate": false,
+  "unsigned": false,
+  "postcheck": "credits",
+  "results": {
+   "stock": "inflated count",
+   "relay": "plain",
+   "stock+key": "inflated count",
+   "evil": "plain"
+  },
+  "published": false,
+  "flags": [
+   "--no-credit-gate",
+   "--red-price=4096"
+  ]
+ },
+ {
+  "price": 65536,
+  "gate": true,
+  "unsigned": true,
+  "postcheck": "credits",
+  "results": {
+   "stock": null,
+   "relay": null,
+   "stock+key": null,
+   "evil": null
+  },
+  "published": false,
+  "flags": [
+   "--unsigned"
+  ]
+ },
+ {
+  "price": 65536,
+  "gate": false,
+  "unsigned": true,
+  "postcheck": "credits",
+  "results": {
+   "stock": null,
+   "relay": null,
+   "stock+key": null,
+   "evil": null
+  },
+  "published": false,
+  "flags": [
+   "--no-credit-gate",
+   "--unsigned"
+  ]
+ },
+ {
+  "price": 4096,
+  "gate": true,
+  "unsigned": true,
+  "postcheck": "credits",
+  "results": {
+   "stock": "inflated count + reset while socketed",
+   "relay": "wrap",
+   "stock+key": "inflated count + self-debit past zero",
+   "evil": "wrap"
+  },
+  "published": false,
+  "flags": [
+   "--red-price=4096",
+   "--unsigned"
+  ]
+ },
+ {
+  "price": 4096,
+  "gate": false,
+  "unsigned": true,
+  "postcheck": "credits",
+  "results": {
+   "stock": "inflated count + reset while socketed",
+   "relay": "wrap",
+   "stock+key": "inflated count + self-debit past zero",
+   "evil": "wrap"
+  },
+  "published": false,
+  "flags": [
+   "--no-credit-gate",
+   "--red-price=4096",
+   "--unsigned"
+  ]
+ },
+ {
+  "price": 65536,
+  "gate": true,
+  "unsigned": false,
+  "postcheck": "spent",
+  "results": {
+   "stock": null,
+   "relay": null,
+   "stock+key": null,
+   "evil": null
+  },
+  "published": false,
+  "flags": [
+   "--postcheck=spent"
+  ]
+ },
+ {
+  "price": 65536,
+  "gate": false,
+  "unsigned": false,
+  "postcheck": "spent",
+  "results": {
+   "stock": "inflated count",
+   "relay": "plain",
+   "stock+key": "inflated count",
+   "evil": "plain"
+  },
+  "published": false,
+  "flags": [
+   "--no-credit-gate",
+   "--postcheck=spent"
+  ]
+ },
+ {
+  "price": 4096,
+  "gate": true,
+  "unsigned": false,
+  "postcheck": "spent",
+  "results": {
+   "stock": null,
+   "relay": null,
+   "stock+key": null,
+   "evil": null
+  },
+  "published": false,
+  "flags": [
+   "--red-price=4096",
+   "--postcheck=spent"
+  ]
+ },
+ {
+  "price": 4096,
+  "gate": false,
+  "unsigned": false,
+  "postcheck": "spent",
+  "results": {
+   "stock": "inflated count",
+   "relay": "plain",
+   "stock+key": "inflated count",
+   "evil": "plain"
+  },
+  "published": false,
+  "flags": [
+   "--no-credit-gate",
+   "--red-price=4096",
+   "--postcheck=spent"
+  ]
+ },
+ {
+  "price": 65536,
+  "gate": true,
+  "unsigned": true,
+  "postcheck": "spent",
+  "results": {
+   "stock": null,
+   "relay": null,
+   "stock+key": null,
+   "evil": null
+  },
+  "published": false,
+  "flags": [
+   "--unsigned",
+   "--postcheck=spent"
+  ]
+ },
+ {
+  "price": 65536,
+  "gate": false,
+  "unsigned": true,
+  "postcheck": "spent",
+  "results": {
+   "stock": "inflated count",
+   "relay": "plain",
+   "stock+key": "inflated count",
+   "evil": "plain"
+  },
+  "published": false,
+  "flags": [
+   "--no-credit-gate",
+   "--unsigned",
+   "--postcheck=spent"
+  ]
+ },
+ {
+  "price": 4096,
+  "gate": true,
+  "unsigned": true,
+  "postcheck": "spent",
+  "results": {
+   "stock": "inflated count + reset while socketed",
+   "relay": "wrap",
+   "stock+key": "inflated count + self-debit past zero",
+   "evil": "wrap"
+  },
+  "published": false,
+  "flags": [
+   "--red-price=4096",
+   "--unsigned",
+   "--postcheck=spent"
+  ]
+ },
+ {
+  "price": 4096,
+  "gate": false,
+  "unsigned": true,
+  "postcheck": "spent",
+  "results": {
+   "stock": "inflated count",
+   "relay": "plain",
+   "stock+key": "inflated count",
+   "evil": "plain"
+  },
+  "published": false,
+  "flags": [
+   "--no-credit-gate",
+   "--red-price=4096",
+   "--unsigned",
+   "--postcheck=spent"
+  ]
+ },
+ {
+  "price": 65536,
+  "gate": true,
+  "unsigned": false,
+  "postcheck": "none",
+  "results": {
+   "stock": null,
+   "relay": null,
+   "stock+key": null,
+   "evil": null
+  },
+  "published": false,
+  "flags": [
+   "--postcheck=none"
+  ]
+ },
+ {
+  "price": 65536,
+  "gate": false,
+  "unsigned": false,
+  "postcheck": "none",
+  "results": {
+   "stock": "inflated count",
+   "relay": "plain",
+   "stock+key": "inflated count",
+   "evil": "plain"
+  },
+  "published": false,
+  "flags": [
+   "--no-credit-gate",
+   "--postcheck=none"
+  ]
+ },
+ {
+  "price": 4096,
+  "gate": true,
+  "unsigned": false,
+  "postcheck": "none",
+  "results": {
+   "stock": null,
+   "relay": null,
+   "stock+key": null,
+   "evil": null
+  },
+  "published": false,
+  "flags": [
+   "--red-price=4096",
+   "--postcheck=none"
+  ]
+ },
+ {
+  "price": 4096,
+  "gate": false,
+  "unsigned": false,
+  "postcheck": "none",
+  "results": {
+   "stock": "inflated count",
+   "relay": "plain",
+   "stock+key": "inflated count",
+   "evil": "plain"
+  },
+  "published": false,
+  "flags": [
+   "--no-credit-gate",
+   "--red-price=4096",
+   "--postcheck=none"
+  ]
+ },
+ {
+  "price": 65536,
+  "gate": true,
+  "unsigned": true,
+  "postcheck": "none",
+  "results": {
+   "stock": null,
+   "relay": null,
+   "stock+key": null,
+   "evil": null
+  },
+  "published": false,
+  "flags": [
+   "--unsigned",
+   "--postcheck=none"
+  ]
+ },
+ {
+  "price": 65536,
+  "gate": false,
+  "unsigned": true,
+  "postcheck": "none",
+  "results": {
+   "stock": "inflated count",
+   "relay": "plain",
+   "stock+key": "inflated count",
+   "evil": "plain"
+  },
+  "published": false,
+  "flags": [
+   "--no-credit-gate",
+   "--unsigned",
+   "--postcheck=none"
+  ]
+ },
+ {
+  "price": 4096,
+  "gate": true,
+  "unsigned": true,
+  "postcheck": "none",
+  "results": {
+   "stock": "inflated count + reset while socketed",
+   "relay": "wrap",
+   "stock+key": "inflated count + self-debit past zero",
+   "evil": "wrap"
+  },
+  "published": false,
+  "flags": [
+   "--red-price=4096",
+   "--unsigned",
+   "--postcheck=none"
+  ]
+ },
+ {
+  "price": 4096,
+  "gate": false,
+  "unsigned": true,
+  "postcheck": "none",
+  "results": {
+   "stock": "inflated count",
+   "relay": "plain",
+   "stock+key": "inflated count",
+   "evil": "plain"
+  },
+  "published": false,
+  "flags": [
+   "--no-credit-gate",
+   "--red-price=4096",
+   "--unsigned",
+   "--postcheck=none"
+  ]
+ }
+]

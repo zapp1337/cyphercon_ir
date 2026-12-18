@@ -1,0 +1,35 @@
+# Cyphercon 9 badge (engineering spare), 2026-12-17 ~19:45: stock firmware died at boot, display blank.
+# Firmware: stock main.py (sha256 2045be0b..., identical to the backup taken before any change).
+#
+# Boot output (mpremote exec "import main", port held open), alias value omitted:
+#   init: loading local alias from alias_memory file
+#   init: summoning spirits
+#   Traceback (most recent call last):
+#     File "main.py", line 2095, in <module>
+#     File "main.py", line 2077, in init          <- write_alias_memory(0, text_to_array("/dev/null"))
+#     File "main.py", line 1268, in write_alias_memory
+#   OSError: 28                                    <- ENOSPC
+#
+# Flash (littlefs, 4096-byte blocks): statvfs (4096, 4096, 352, 132, 132, 0, 0, 0, 0, 255)
+#   = 352 blocks, 132 free. The same values are in the stock backup's MANIFEST.txt (taken before we
+#   wrote anything to the badge), so the badge was already in this state.
+#   alias_memory 751296 bytes (184 blocks); main.py 83112; social_memory 46956; inbox_memory 705; serial 18.
+#
+# Cause: create_empty_alias_memory() (main.py:1246-1251) makes 10816 bytes (676 slots x 16), but
+#   write_alias_memory(remote_index, ...) (main.py:1262-1268) seeks to remote_index*16 with no bound, and
+#   remote_index comes from received packets (from_index, 2 bytes): the file had grown to 751296 bytes
+#   (= 46956 x 16). Rewriting slot 0 at boot makes littlefs rewrite the file from its first block to the
+#   end (184 blocks) with only 132 free: ENOSPC, before initLCD() (main.py:2085), so the display never starts.
+#   This is the unbounded alias_memory write described in github.com/NathanFrasier/pager README.
+#
+# Fix applied on the badge: alias_memory truncated to its first 10816 bytes (copied on the badge, contents
+#   not read off it); free blocks 132 -> 313. Boot then completes, the main loop runs, the display works.
+#   The full original file is in the local stock backup (not published).
+#
+# Then, at the user's request, the patched firmware from github.com/NathanFrasier/pager (main.py,
+# sha256 0fb0c2616a790a2cf74c19013d39858e995c714279e98f351ec806ffd77e21c9, commits af096616d8 "Patch
+# badge_bricking buffer overwrite" and 13cb624cc1 "Patch crashing commands") replaced main.py on the badge.
+# Diff against stock: handle_command()/handle_chat() take no argument (main.py:804, 807, matching the callers
+# at 783, 785); write_alias_memory() only writes when remote_index <= 700 (main.py:1263); trailing newline.
+# Boot with it: completes through "init: starting display" and "menu system: starting menu".
+# From here on the badge runs the PATCHED firmware, not stock. Stock main.py: local backup.

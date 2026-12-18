@@ -1,0 +1,294 @@
+--- Cyphercon-5_3-2022/perl/Vendo_server.pl
++++ cyphercon_ir/vendo_server_flags/Vendo_server_flags.pl
+@@ -1,19 +1,193 @@
++###########################################################################################################
++# Vendo_server_flags.pl
++#
++# A MODIFIED COPY of perl/Vendo_server.pl from the Cyphercon 5.3 (2022) badge release,
++# upstream commit 211c0a6d4745c434b7796604d24386b4ffede251.
++#
++# Every modification is selected by a command-line flag and is off by default. With no flags this
++# program behaves as the published file, apart from one "Flags:" line printed at start-up.
++# The published file begins after the line "[flags] end of added block". From there on its lines are in
++# their original order, a constant number of lines lower, and every changed line calls something named
++# FLAG or flag_. README.md and flags.diff in this folder list each change with its published line number.
++#
++# The published file is distributed under the licence below, which is carried here as it requires.
++#
++# MIT License
++#
++# Copyright (c) 2022 Wire
++#
++# Permission is hereby granted, free of charge, to any person obtaining a copy
++# of this software and associated documentation files (the "Software"), to deal
++# in the Software without restriction, including without limitation the rights
++# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++# copies of the Software, and to permit persons to whom the Software is
++# furnished to do so, subject to the following conditions:
++#
++# The above copyright notice and this permission notice shall be included in all
++# copies or substantial portions of the Software.
++#
++# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++# SOFTWARE.
++###########################################################################################################
++# [flags] start of added block. "line N" below always means line N of the published file.
++use strict;
++use warnings;
++use Getopt::Long;
++
++my @FLAG_SPEC = (
++	# name, Getopt type, default, what it does
++	# Group A: the four changes that decide whether item 33 (code 1337) can be vended
++	["no-credit-gate",    "",   0,          "line 429: do not compare the price with the credits from the dump"],
++	["red-price",         "=s", 65536,      "line 78: price of item 33 in the live cost table, a whole number from 1 to 4294967295"],
++	["unsigned",         "",   0,          "line 935: keep credits as an unsigned 16-bit value"],
++	["postcheck",         "=s", "credits",  "line 573: rule applied to the rescan: credits | spent | none"],
++	# Group B: fixes for defects, one flag each
++	["fix-missing-key",   "",   0,          "line 429: refuse the sale when the id has no key (published: perl dies at line 467)"],
++	["fix-newline-regex", "",   0,          "lines 528, 747, 877: byte 0x0A no longer stops these three patterns from matching"],
++	["fix-notonce-and",   "",   0,          "line 563: reject the confirm only if both not-once bytes are unchanged"],
++	["fix-rescan-id",     "",   0,          "line 573: the rescan must be answered by the id that was charged"],
++	["fix-rescan-seen",   "",   0,          "line 573: ids first seen between the two scans do not fail the sale"],
++	# Group C: settings that are hard-coded in the published file; the defaults are the published values
++	["key-file",          "=s", "/home/pi/Tymkrs_Cyphercon_2020_keys.txt", "line 16: key file"],
++	["db-file",           "=s", "/home/pi/cyphercon2022.db",               "line 11: SQLite database; it must exist, the server does not create it"],
++	["display-port",      "=s", "/dev/ttyAMA0",                            "line 9: serial device of the display computer"],
++	["vendo-port",        "=s", "",         "lines 8, 217: serial device of the controller board; not given = find it by serial number"],
++	["vendo-serial-sn",   "=s", "A6006ZRY", "line 7: USB serial number looked for when --vendo-port is not given; letters, digits, '_' and '-'"],
++	["any-os",            "",   0,          "line 1904: do not refuse to run when the OS is not Linux"],
++);
++my %FLAG_DEFAULT = map { ${$_}[0] => ${$_}[2] } @FLAG_SPEC;
++my %FLAG = %FLAG_DEFAULT;
++
++sub flag_usage{
++	my $text = "usage: perl Vendo_server_flags.pl [flags]     (no flags = the published server)\n";
++	foreach my $spec(@FLAG_SPEC){
++		$text .= sprintf("  --%-22s %s%s\n", ${$spec}[0].(${$spec}[1] ne "" ? "=..." : ""), ${$spec}[3], (${$spec}[1] ne "" ? " (default: \"".${$spec}[2]."\")" : ""));
++	}
++	return($text);
++}
++
++# Checks the values once Getopt::Long has read the command line. Returns "" or the reason for refusing it.
++# It runs before anything is printed, connected or opened. A file is looked at only when its flag was given:
++# with no flags the published paths are used as the published file uses them, unchecked.
++sub flag_check{
++	if($FLAG{"postcheck"} !~ m/^(credits|spent|none)\z/){
++		return("--postcheck is one of credits, spent, none");
++	}
++	if($FLAG{"red-price"} !~ m/^0*([0-9]{1,10})\z/ || $1 < 1 || $1 > 4294967295){
++		return("--red-price is a whole number from 1 to 4294967295, written with digits only");
++	}
++	$FLAG{"red-price"} = $1 + 0;
++	foreach my $name("key-file", "db-file", "display-port", "vendo-port", "vendo-serial-sn"){
++		if($FLAG{$name} =~ m/^--/){
++			return("the value given to --".$name." begins with '--' (for a file of that name write ./ in front)");
++		}
++	}
++	if($FLAG{"vendo-serial-sn"} !~ m/^[0-9A-Za-z_-]+\z/){
++		return("--vendo-serial-sn is letters, digits, '_' and '-' only (line 227 puts it inside a regular expression)");
++	}
++	if($FLAG{"key-file"} ne $FLAG_DEFAULT{"key-file"} && !(-f $FLAG{"key-file"} && -r $FLAG{"key-file"})){
++		return("--key-file: there is no readable file ".$FLAG{"key-file"});
++	}
++	if($FLAG{"db-file"} ne $FLAG_DEFAULT{"db-file"} && !(-f $FLAG{"db-file"} && -r $FLAG{"db-file"} && -w $FLAG{"db-file"} && -s $FLAG{"db-file"})){
++		return("--db-file: ".$FLAG{"db-file"}." is not an existing, readable, writable, non-empty file");
++	}
++	return("");
++}
++
++# Only "--name" and "--name=value" (or "--name value") are flags: no abbreviations, no "-name", no "+name".
++# A bare "--" is refused as well (Getopt::Long would drop it without a word), and so is an empty argument:
++# a flag that takes a value never takes an empty one.
++Getopt::Long::Configure("no_auto_abbrev", "no_ignore_case", "prefix_pattern=--");
++my $flag_refused = (grep { $_ eq "--" || $_ eq "" } @ARGV) ? "'--' and '' are not flags or values" : "";
++if($flag_refused eq "" && !GetOptions(\%FLAG, "help", map { ${$_}[0].${$_}[1] } @FLAG_SPEC)){
++	$flag_refused = "see above";
++}
++if($flag_refused eq "" && scalar(@ARGV) != 0){
++	$flag_refused = "not a flag: ".$ARGV[0];
++}
++if($flag_refused eq "" && !$FLAG{"help"}){
++	$flag_refused = flag_check();
++}
++if($flag_refused ne ""){
++	print STDERR "Vendo_server_flags.pl: command line refused: ".$flag_refused."\n".flag_usage();
++	exit(2);
++}
++if($FLAG{"help"}){
++	print(flag_usage());
++	exit(0);
++}
+ 
++# the active flags, printed once
++print("Flags: ".(join(" ", map { ${$_}[1] ne "" ? "--".${$_}[0]."=".$FLAG{${$_}[0]} : "--".${$_}[0] } grep { $FLAG{${$_}[0]} ne ${$_}[2] } @FLAG_SPEC) || "none (published behaviour)")."\n");
++
++# --fix-newline-regex (lines 528 and 877): "(?s)" in front of a pattern makes '.' match 0x0A as well
++my $FLAG_DOTALL = $FLAG{"fix-newline-regex"} ? "(?s)" : "";
++
++# --fix-newline-regex (line 747): what may stand in front of the command that has just been carried out.
++# Published: ".*", any bytes but 0x0A. Fixed: any bytes at all, and as few as possible, so that exactly the
++# command line 715 found is removed and a second command waiting behind it is kept for the next pass.
++my $FLAG_BEFORE_COMMAND = $FLAG{"fix-newline-regex"} ? "(?s:.*?)" : ".*";
++
++# --unsigned (line 935)
++sub flag_credits{
++	return($FLAG{"unsigned"} ? ($_[0] & 0xFFFF) : $_[0]);
++}
++
++# --fix-missing-key (line 429): the same test crypt() and decrypt() make at lines 1376 and 1238
++sub flag_has_key{
++	my $key = ${$_[1]}[hex($_[0])];
++	return(defined($key) && $key =~ m/^[a-f0-9]{20}$/i);
++}
++
++# --fix-notonce-and (line 563): arguments are "high byte unchanged", "low byte unchanged"
++sub flag_once_unchanged{
++	return($FLAG{"fix-notonce-and"} ? ($_[0] && $_[1]) : ($_[0] || $_[1]));
++}
++
++# --postcheck, --fix-rescan-id, --fix-rescan-seen (line 573)
++# arguments: result of the published comparison, badge info of the first scan, badge info of the rescan,
++#            table price, the 16-bit amount that was requested from the badge
++sub flag_postcheck{
++	my ($published, $before, $after, $price, $request) = @_;
++
++	if($FLAG{"fix-rescan-id"} && ${$before}{"id"} ne ${$after}{"id"}){
++		print("	[fix-rescan-id] charged ".${$before}{"id"}." but the rescan was answered by ".${$after}{"id"}."\n");
++		return(0);
++	}
++	if($FLAG{"postcheck"} eq "none"){
++		return(1);
++	}
++	if($FLAG{"postcheck"} eq "spent"){
++		return((hex(${$after}{"spent"}) - hex(${$before}{"spent"})) == $request);
++	}
++	if($FLAG{"fix-rescan-seen"}){
++		# the published comparison, with the rescan's balance computed from the seen count of the first scan
++		return((${$before}{"credits"} - $price) == flag_credits(${$before}{"interaction_cnt"} - hex(${$after}{"spent"})));
++	}
++	return($published);
++}
++# [flags] end of added block
++
+ use strict;
+ use warnings;
+ use Time::HiRes;
+ use DBI;
+ 
+-my $vendo_serial_sn = "A6006ZRY";
+-my $vendo_serial_port = "";
+-my $display_serial_port = "/dev/ttyAMA0";
++my $vendo_serial_sn = $FLAG{"vendo-serial-sn"};
++my $vendo_serial_port = $FLAG{"vendo-port"};
++my $display_serial_port = $FLAG{"display-port"};
+ my $keypad_timeout = 20; 
+-my $dbfile = "/home/pi/cyphercon2022.db";
++my $dbfile = $FLAG{"db-file"};
+ my $dsn = "dbi:SQLite:dbname=".$dbfile;
+ my $db_user = "";
+ my $db_password = "";
+ my $dump_dump = 0;
+-my $key_file = "/home/pi/Tymkrs_Cyphercon_2020_keys.txt";
++my $key_file = $FLAG{"key-file"};
+ 
+ 
+ my @insert_badge_strings = ("insert badge", "Present bird", "Insert Bird", "Vendo Check-in", "Put it in", "don't be scared", "nothing to see here", "are you sure", "is it safe", "give me your eldest");
+@@ -75,7 +249,7 @@
+ );
+ 
+ #my @vend_costs = (-6, 75, 75, 50, 75, 30, 75, 10, 10, 10, 30, 100, 100, 20, 100, 10, 75, 25, 10, 10, 75, 75, 10, 50, 30, 75, 100, 30, 10, 30, 200, 50, 50, 65536, -1, -2, -3, -4, -5);
+-my @vend_costs = (-6, 37, 37, 25, 37, 10, 37,  1,  1,  1, 10,  50,  50, 10,  50,  1, 37, 15,  1,  1, 37, 37,  1, 25, 10, 37,  50, 10,  1, 10,  75, 25, 25, 65536, -1, -2, -3, -4, -5);
++my @vend_costs = (-6, 37, 37, 25, 37, 10, 37,  1,  1,  1, 10,  50,  50, 10,  50,  1, 37, 15,  1,  1, 37, 37,  1, 25, 10, 37,  50, 10,  1, 10,  75, 25, 25, $FLAG{"red-price"}, -1, -2, -3, -4, -5);
+ my @vend_row = (-6, 1, 2, 0, 4, 2, 1, 4, 2, 1, 4, 3, 2, 2, 3, 2, 3, 3, 3, 3, 3, 4, 0, 2, 4, 1, 4, 3, 4, 4, 4, 3, 0, 1, -1, -2, -3, -4, -5);
+ my @vend_col = (-6, 4, 4, 0, 0, 6, 3, 3, 1, 0, 2, 0, 5, 3, 1, 2, 4, 8, 5, 3, 2, 4, 1, 0, 7, 2, 6, 6, 5, 1, 8, 7, 2, 1, -1, -2, -3, -4, -5);
+ 
+@@ -214,7 +388,7 @@
+ 
+ 
+ $cmd = "ls /dev/ttyUSB*";
+-$rc = `$cmd`;
++$rc = ($FLAG{"vendo-port"} ne "") ? "" : `$cmd`;
+ #print($rc,"\n");
+ 
+ 
+@@ -426,7 +600,7 @@
+ 							#print("Item cost = ".$vend_costs[$vend_inputs{$keypad_buffer}]." credits\n");
+ 							#print("Badge has = ".$badge_info{"credits"}." credits\n");
+ 	
+-							if($vend_costs[$vend_inputs{$keypad_buffer}] <= $badge_info{"credits"} && $vend_costs[$vend_inputs{$keypad_buffer}] > 0 && $vend_row[$vend_inputs{$keypad_buffer}] >= 0 && $vend_col[$vend_inputs{$keypad_buffer}] >= 0){
++							if(($FLAG{"no-credit-gate"} || $vend_costs[$vend_inputs{$keypad_buffer}] <= $badge_info{"credits"}) && (!$FLAG{"fix-missing-key"} || flag_has_key($badge_info{"id"}, \@keys)) && $vend_costs[$vend_inputs{$keypad_buffer}] > 0 && $vend_row[$vend_inputs{$keypad_buffer}] >= 0 && $vend_col[$vend_inputs{$keypad_buffer}] >= 0){
+ 								#print("Start Crypto\n");
+ 								
+ 								$error = 0;
+@@ -525,7 +699,7 @@
+ 										
+ 											if($error == 0){
+ 												$badge_dump = $rc;
+-												$badge_dump =~ s/^\x15\x53\x6d\x61\x73\x68\x3f....//;
++												$badge_dump =~ s/${FLAG_DOTALL}^\x15\x53\x6d\x61\x73\x68\x3f....//;
+ 												$badge_dump =~ s/.\x0d\x0a\x44\x6f\x6e\x65\x0d\x0a$//;
+ 											
+ 												#print(unpack("H*",$rc)."\n");
+@@ -560,17 +734,17 @@
+ 												}elsif(chr(${$temp}[5]).chr(${$temp}[6]) ne $creditH.$creditL){
+ 													print("	Packet ERROR credits requeted wrong\n");
+ 													$error = 1;
+-												}elsif(chr(${$temp}[7]) eq chr(hex(substr($badge_info{"once"}, 0, 2))) || chr(${$temp}[8]) eq chr(hex(substr($badge_info{"once"}, 2, 2)))){
++												}elsif(flag_once_unchanged(chr(${$temp}[7]) eq chr(hex(substr($badge_info{"once"}, 0, 2))), chr(${$temp}[8]) eq chr(hex(substr($badge_info{"once"}, 2, 2))))){
+ 													print("	Packet ERROR badge ONCE matched (should be different now)\n");
+ 													$error = 1;
+ 												}else{
+ 												
+ 													print("rescan badge and verify credits taken off\n");
+ 													
+-													$temp = $badge_info{"credits"};
++													$temp = $badge_info{"credits"}; my %flag_first_scan = %badge_info;
+ 													$badge_ready = scan_badge(\%vendo_display, $vendo, \%badge_info, $dump_dump, $dbh, \$display_comm_error, $display);
+ 												
+-													if(($temp - $vend_costs[$vend_inputs{$keypad_buffer}])  == $badge_info{"credits"}){
++													if(flag_postcheck(($temp - $vend_costs[$vend_inputs{$keypad_buffer}])  == $badge_info{"credits"}, \%flag_first_scan, \%badge_info, $vend_costs[$vend_inputs{$keypad_buffer}], (ord($creditH) << 8) | ord($creditL))){
+ 														print("	Packet all good. Vend the LOOT!! ".$vend_inputs{$keypad_buffer}."\n");
+ 														
+ 														# update the spending table
+@@ -744,7 +918,7 @@
+ 		}
+ 		
+ 		# purge the buffer
+-		$whixr_buffer =~ s/^.*Vendo:(.)\n//;
++		$whixr_buffer =~ s/^${FLAG_BEFORE_COMMAND}Vendo:(.)\n//;
+ 	}
+ 	
+ 	if(length($whixr_buffer) > 20){
+@@ -874,7 +1048,7 @@
+ 					if($error == 0){
+ 						$badge_dump = $rc;
+ 						$badge_dump =~ s/^\x91\x53\x6d\x61\x73\x68\x3f//;
+-						$badge_dump =~ s/.\x0d\x0a\x44\x6f\x6e\x65\x0d\x0a$//;
++						$badge_dump =~ s/${FLAG_DOTALL}.\x0d\x0a\x44\x6f\x6e\x65\x0d\x0a$//;
+ 					
+ 						#print(unpack("H*",$rc)."\n");
+ 						#print(unpack("H*",$badge_dump)."\n");
+@@ -932,7 +1106,7 @@
+ 			}
+ 		}
+ 		${$badge_info}{"interactions"} = $msg;				
+-		${$badge_info}{"credits"} = ${$badge_info}{"interaction_cnt"} - hex(${$badge_info}{"spent"});
++		${$badge_info}{"credits"} = flag_credits(${$badge_info}{"interaction_cnt"} - hex(${$badge_info}{"spent"}));
+ 		${$badge_info}{"food"} = sprintf("%02X",ord($chars[132]));
+ 		${$badge_info}{"poop"} = sprintf("%02X",ord($chars[133]));
+ 		${$badge_info}{"state"} = sprintf("%02X",ord($chars[134])).sprintf("%02X",ord($chars[135]));
+@@ -1901,7 +2075,7 @@
+ #		$serial_handle->buffers(4096, 4096);
+ #		$serial_handle->write_settings;			# actualy use the settings above	
+ 
+-	if($^O =~ m/linux/i){
++	if($FLAG{"any-os"} || $^O =~ m/linux/i){
+ 		# For Linux 
+ 		use Device::SerialPort;
+ 		$serial_handle = Device::SerialPort->new($serial_port) || die("Can't open ".$serial_port.": ".$^E."\n");    # actualy opens the serial port

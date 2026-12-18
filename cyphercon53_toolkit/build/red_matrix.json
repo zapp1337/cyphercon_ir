@@ -1,0 +1,314 @@
+[
+ {
+  "price": 65536,
+  "gate": true,
+  "credits16": false,
+  "postcheck": "credits",
+  "results": {
+   "stock": null,
+   "relay": null,
+   "stock+key": null,
+   "evil": null
+  },
+  "published": true
+ },
+ {
+  "price": 65536,
+  "gate": false,
+  "credits16": false,
+  "postcheck": "credits",
+  "results": {
+   "stock": null,
+   "relay": "red-65536",
+   "stock+key": null,
+   "evil": "red-65536"
+  },
+  "published": false
+ },
+ {
+  "price": 4096,
+  "gate": true,
+  "credits16": false,
+  "postcheck": "credits",
+  "results": {
+   "stock": null,
+   "relay": null,
+   "stock+key": null,
+   "evil": null
+  },
+  "published": false
+ },
+ {
+  "price": 4096,
+  "gate": false,
+  "credits16": false,
+  "postcheck": "credits",
+  "results": {
+   "stock": "inflated count",
+   "relay": "plain",
+   "stock+key": "inflated count",
+   "evil": "plain"
+  },
+  "published": false
+ },
+ {
+  "price": 65536,
+  "gate": true,
+  "credits16": true,
+  "postcheck": "credits",
+  "results": {
+   "stock": null,
+   "relay": null,
+   "stock+key": null,
+   "evil": null
+  },
+  "published": false
+ },
+ {
+  "price": 65536,
+  "gate": false,
+  "credits16": true,
+  "postcheck": "credits",
+  "results": {
+   "stock": null,
+   "relay": null,
+   "stock+key": null,
+   "evil": null
+  },
+  "published": false
+ },
+ {
+  "price": 4096,
+  "gate": true,
+  "credits16": true,
+  "postcheck": "credits",
+  "results": {
+   "stock": "inflated count + reset while socketed",
+   "relay": "wrap",
+   "stock+key": "inflated count + self-debit past zero",
+   "evil": "wrap"
+  },
+  "published": false
+ },
+ {
+  "price": 4096,
+  "gate": false,
+  "credits16": true,
+  "postcheck": "credits",
+  "results": {
+   "stock": "inflated count + reset while socketed",
+   "relay": "wrap",
+   "stock+key": "inflated count + self-debit past zero",
+   "evil": "wrap"
+  },
+  "published": false
+ },
+ {
+  "price": 65536,
+  "gate": true,
+  "credits16": false,
+  "postcheck": "spent",
+  "results": {
+   "stock": null,
+   "relay": null,
+   "stock+key": null,
+   "evil": null
+  },
+  "published": false
+ },
+ {
+  "price": 65536,
+  "gate": false,
+  "credits16": false,
+  "postcheck": "spent",
+  "results": {
+   "stock": "inflated count",
+   "relay": "plain",
+   "stock+key": "inflated count",
+   "evil": "plain"
+  },
+  "published": false
+ },
+ {
+  "price": 4096,
+  "gate": true,
+  "credits16": false,
+  "postcheck": "spent",
+  "results": {
+   "stock": null,
+   "relay": null,
+   "stock+key": null,
+   "evil": null
+  },
+  "published": false
+ },
+ {
+  "price": 4096,
+  "gate": false,
+  "credits16": false,
+  "postcheck": "spent",
+  "results": {
+   "stock": "inflated count",
+   "relay": "plain",
+   "stock+key": "inflated count",
+   "evil": "plain"
+  },
+  "published": false
+ },
+ {
+  "price": 65536,
+  "gate": true,
+  "credits16": true,
+  "postcheck": "spent",
+  "results": {
+   "stock": null,
+   "relay": null,
+   "stock+key": null,
+   "evil": null
+  },
+  "published": false
+ },
+ {
+  "price": 65536,
+  "gate": false,
+  "credits16": true,
+  "postcheck": "spent",
+  "results": {
+   "stock": "inflated count",
+   "relay": "plain",
+   "stock+key": "inflated count",
+   "evil": "plain"
+  },
+  "published": false
+ },
+ {
+  "price": 4096,
+  "gate": true,
+  "credits16": true,
+  "postcheck": "spent",
+  "results": {
+   "stock": "inflated count + reset while socketed",
+   "relay": "wrap",
+   "stock+key": "inflated count + self-debit past zero",
+   "evil": "wrap"
+  },
+  "published": false
+ },
+ {
+  "price": 4096,
+  "gate": false,
+  "credits16": true,
+  "postcheck": "spent",
+  "results": {
+   "stock": "inflated count",
+   "relay": "plain",
+   "stock+key": "inflated count",
+   "evil": "plain"
+  },
+  "published": false
+ },
+ {
+  "price": 65536,
+  "gate": true,
+  "credits16": false,
+  "postcheck": "none",
+  "results": {
+   "stock": null,
+   "relay": null,
+   "stock+key": null,
+   "evil": null
+  },
+  "published": false
+ },
+ {
+  "price": 65536,
+  "gate": false,
+  "credits16": false,
+  "postcheck": "none",
+  "results": {
+   "stock": "inflated count",
+   "relay": "plain",
+   "stock+key": "inflated count",
+   "evil": "plain"
+  },
+  "published": false
+ },
+ {
+  "price": 4096,
+  "gate": true,
+  "credits16": false,
+  "postcheck": "none",
+  "results": {
+   "stock": null,
+   "relay": null,
+   "stock+key": null,
+   "evil": null
+  },
+  "published": false
+ },
+ {
+  "price": 4096,
+  "gate": false,
+  "credits16": false,
+  "postcheck": "none",
+  "results": {
+   "stock": "inflated count",
+   "relay": "plain",
+   "stock+key": "inflated count",
+   "evil": "plain"
+  },
+  "published": false
+ },
+ {
+  "price": 65536,
+  "gate": true,
+  "credits16": true,
+  "postcheck": "none",
+  "results": {
+   "stock": null,
+   "relay": null,
+   "stock+key": null,
+   "evil": null
+  },
+  "published": false
+ },
+ {
+  "price": 65536,
+  "gate": false,
+  "credits16": true,
+  "postcheck": "none",
+  "results": {
+   "stock": "inflated count",
+   "relay": "plain",
+   "stock+key": "inflated count",
+   "evil": "plain"
+  },
+  "published": false
+ },
+ {
+  "price": 4096,
+  "gate": true,
+  "credits16": true,
+  "postcheck": "none",
+  "results": {
+   "stock": "inflated count + reset while socketed",
+   "relay": "wrap",
+   "stock+key": "inflated count + self-debit past zero",
+   "evil": "wrap"
+  },
+  "published": false
+ },
+ {
+  "price": 4096,
+  "gate": false,
+  "credits16": true,
+  "postcheck": "none",
+  "results": {
+   "stock": "inflated count",
+   "relay": "plain",
+   "stock+key": "inflated count",
+   "evil": "plain"
+  },
+  "published": false
+ }
+]

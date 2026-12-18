@@ -1,0 +1,1893 @@
+{
+ "about": "Cyphercon 5.3 (2022) badge / vending protocol test vectors. See PROTOCOL.md. Hex is lowercase, no separators.",
+ "conventions": {
+  "frame": "536d6173683f status type idH idL data... checksum; all bytes sum to 0 mod 256",
+  "block": "10 bytes; y = bytes 0..4 little-endian, x = bytes 5..9 little-endian",
+  "ids": "integers",
+  "bitmap": "96 bytes; id n is bit (n & 7) of byte (n >> 3); 1 = seen (wire polarity)"
+ },
+ "frames": [
+  {
+   "note": "ping from badge 0x0123, con-started",
+   "status": 1,
+   "type": 0,
+   "sender_id": 291,
+   "data": "",
+   "frame": "536d6173683f01000123a0",
+   "checksum": 160
+  },
+  {
+   "note": "snake-oil button ping (real capture)",
+   "status": 0,
+   "type": 0,
+   "sender_id": 706,
+   "data": "",
+   "frame": "536d6173683f000002c201",
+   "checksum": 1
+  },
+  {
+   "note": "con-start button (real capture)",
+   "status": 1,
+   "type": 0,
+   "sender_id": 766,
+   "data": "",
+   "frame": "536d6173683f010002fec4",
+   "checksum": 196
+  },
+  {
+   "note": "dump request from the vending machine (real capture)",
+   "status": 0,
+   "type": 1,
+   "sender_id": 767,
+   "data": "",
+   "frame": "536d6173683f000102ffc3",
+   "checksum": 195
+  },
+  {
+   "note": "set Hyr0n id 0x0005",
+   "status": 0,
+   "type": 5,
+   "sender_id": 5,
+   "data": "0005",
+   "frame": "536d6173683f000500050005b6",
+   "checksum": 182
+  },
+  {
+   "note": "quest start for badge 0x0123",
+   "status": 0,
+   "type": 6,
+   "sender_id": 767,
+   "data": "0123",
+   "frame": "536d6173683f000602ff01239a",
+   "checksum": 154
+  },
+  {
+   "note": "food request: badge 0x0123, 0x10 food",
+   "status": 0,
+   "type": 7,
+   "sender_id": 767,
+   "data": "012310",
+   "frame": "536d6173683f000702ff01231089",
+   "checksum": 137
+  },
+  {
+   "note": "food confirm",
+   "status": 1,
+   "type": 8,
+   "sender_id": 291,
+   "data": "10",
+   "frame": "536d6173683f010801231088",
+   "checksum": 136
+  },
+  {
+   "note": "clear egg on 0x0123 given by 0x0200",
+   "status": 0,
+   "type": 9,
+   "sender_id": 767,
+   "data": "01230200",
+   "frame": "536d6173683f000902ff0123020095",
+   "checksum": 149
+  },
+  {
+   "note": "uber for 0x0123 (send at most once: a second one hangs real firmware)",
+   "status": 0,
+   "type": 10,
+   "sender_id": 767,
+   "data": "0123",
+   "frame": "536d6173683f000a02ff012396",
+   "checksum": 150
+  },
+  {
+   "note": "quest done for 0x0123",
+   "status": 0,
+   "type": 11,
+   "sender_id": 767,
+   "data": "0123",
+   "frame": "536d6173683f000b02ff012395",
+   "checksum": 149
+  },
+  {
+   "note": "mine animation",
+   "status": 0,
+   "type": 12,
+   "sender_id": 6,
+   "data": "",
+   "frame": "536d6173683f000c0006b3",
+   "checksum": 179
+  },
+  {
+   "note": "factory reset (real capture)",
+   "status": 0,
+   "type": 222,
+   "sender_id": 44478,
+   "data": "ef29d6a2",
+   "frame": "536d6173683f00deadbeef29d6a2ec",
+   "checksum": 236
+  }
+ ],
+ "data_length_by_type": {
+  "00": 0,
+  "01": 0,
+  "02": 134,
+  "03": 10,
+  "04": 10,
+  "05": 2,
+  "06": 2,
+  "07": 3,
+  "08": 1,
+  "09": 4,
+  "0a": 2,
+  "0b": 2,
+  "0c": 0,
+  "de": 4
+ },
+ "bad_frames": [
+  {
+   "frame": "536d6173683f000102ffc4",
+   "why": "checksum off by one"
+  },
+  {
+   "frame": "536d6173683e000102ffc4",
+   "why": "header is not Smash?"
+  }
+ ],
+ "streams": [
+  {
+   "note": "three frames back to back",
+   "bytes": "536d6173683f01000011b3536d6173683f000102ffc3536d6173683f00deadbeef29d6a2ec",
+   "frames": [
+    "536d6173683f01000011b3",
+    "536d6173683f000102ffc3",
+    "536d6173683f00deadbeef29d6a2ec"
+   ]
+  },
+  {
+   "note": "garbage before, between and after",
+   "bytes": "00ff536d6173683f01000011b3536d6173536d6173683f000102ffc353",
+   "frames": [
+    "536d6173683f01000011b3",
+    "536d6173683f000102ffc3"
+   ]
+  },
+  {
+   "note": "a frame with a bad checksum is skipped, the next is still found",
+   "bytes": "536d6173683f0100001100536d6173683f000102ffc3",
+   "frames": [
+    "536d6173683f000102ffc3"
+   ]
+  }
+ ],
+ "cipher": {
+  "rounds": 26,
+  "word_bits": 40,
+  "vectors": [
+   {
+    "source": "vending log, cyphercon_ir/decoded_credit_spent (type 3)",
+    "key": "e92fd2287edca7e2b18c",
+    "plain": "020d994400025bcefced",
+    "cipher": "82362897d7bbd2ac86cf"
+   },
+   {
+    "source": "same log (type 4)",
+    "key": "e92fd2287edca7e2b18c",
+    "plain": "020d5bcefc0002502e4c",
+    "cipher": "634fd39bf78fd742fc8e"
+   },
+   {
+    "source": "go_drand48_oracle_scan/example.txt (type 3)",
+    "key": "bcef2dd267562918292c",
+    "plain": "01b56ca30001b281b552",
+    "cipher": "758f477dd59482a8c5bb"
+   },
+   {
+    "source": "all zero",
+    "key": "00000000000000000000",
+    "plain": "00000000000000000000",
+    "cipher": "edca81f23b5badf52cfe"
+   },
+   {
+    "source": "firmware default key",
+    "key": "0102030405f0e0d0c0a0",
+    "plain": "00010203040506070809",
+    "cipher": "7758495ece2cb89e227f"
+   },
+   {
+    "source": "random",
+    "key": "93e29e1fd3a006dc9ee9",
+    "plain": "138714bc93cf22d587e2",
+    "cipher": "07c0ed1df3f84b400b99"
+   },
+   {
+    "source": "random",
+    "key": "55071a75f7d7233a36c7",
+    "plain": "e78d10a5df8301dd440e",
+    "cipher": "5d29ed6c0935edbc4ff7"
+   },
+   {
+    "source": "random",
+    "key": "0dd7a4d8902f365d33d3",
+    "plain": "cce5418ade5135634324",
+    "cipher": "e7ce8bfa836355bd8271"
+   },
+   {
+    "source": "random",
+    "key": "ee41cc32541fdd43b969",
+    "plain": "bda987a134edfeccd0c6",
+    "cipher": "1b415fea2e833b741423"
+   },
+   {
+    "source": "random",
+    "key": "6de2fe704a4cecc2912c",
+    "plain": "7b84865f9520925e456b",
+    "cipher": "4f463459ca969251ec7b"
+   },
+   {
+    "source": "random",
+    "key": "e99664014ea1088fcd0d",
+    "plain": "cf1c56dc6d4c4e9ea8f7",
+    "cipher": "ad657268af9070e33782"
+   },
+   {
+    "source": "random",
+    "key": "bbea16636ffead7edbff",
+    "plain": "1e0e06f5ad6967296c95",
+    "cipher": "cbb074c01e05eb3a57b3"
+   },
+   {
+    "source": "random",
+    "key": "978fa2f0c1aa87479818",
+    "plain": "371bd706be1e68f87163",
+    "cipher": "d328232c7be3c830b796"
+   },
+   {
+    "source": "random",
+    "key": "f204043fc4350dee2c6e",
+    "plain": "5986d91a83c97200408e",
+    "cipher": "6308695441e0611cf0ee"
+   },
+   {
+    "source": "random",
+    "key": "926c93ac7ade1a5c861c",
+    "plain": "9de9d0ff380f2feebbbb",
+    "cipher": "19ab18c9b594d05dce10"
+   },
+   {
+    "source": "random",
+    "key": "e4b618aa6ae94a9844b8",
+    "plain": "9eae9310a89b306bba44",
+    "cipher": "7119b85bcd447ca22a30"
+   },
+   {
+    "source": "random",
+    "key": "a2921c1e66f3d34720fe",
+    "plain": "9ac10d493124decc0e6c",
+    "cipher": "8d2070755c1e8814225d"
+   },
+   {
+    "source": "random",
+    "key": "5fe8de8770e8742a04d7",
+    "plain": "21cec954fff5df5de462",
+    "cipher": "94a8c980756d972e98ad"
+   },
+   {
+    "source": "random",
+    "key": "18b1f3af7075e3c59934",
+    "plain": "510614594c4a2d9625da",
+    "cipher": "4e9c1a90a628b75b93dd"
+   },
+   {
+    "source": "random",
+    "key": "364cb1afc616e78ab5df",
+    "plain": "8eb14304c940f2af57a6",
+    "cipher": "a279a32cf7860591b13e"
+   },
+   {
+    "source": "random",
+    "key": "673df4c408bdc93a1b11",
+    "plain": "f339fb4adb1b2a6bf6c6",
+    "cipher": "637b18174d2f728dac3c"
+   },
+   {
+    "source": "random",
+    "key": "c20523faf0791f7ebcd8",
+    "plain": "59ab21aec6923db41f3e",
+    "cipher": "aeedd977769b52bcf2c0"
+   },
+   {
+    "source": "random",
+    "key": "933d2798d2bfcba9484d",
+    "plain": "2047f20af8b3e7864cf5",
+    "cipher": "fb14850df518c2a265cd"
+   },
+   {
+    "source": "random",
+    "key": "6acc5a2aaddde7945f65",
+    "plain": "a1c9919b583262ec5c8e",
+    "cipher": "e0dee441f5d0c96394ef"
+   },
+   {
+    "source": "random",
+    "key": "f9092b0fa819e0118064",
+    "plain": "853788401e9c27398050",
+    "cipher": "67832275504b35693b5f"
+   },
+   {
+    "source": "random",
+    "key": "318a7be1d9e0260cfb51",
+    "plain": "d0559316e0fa05343060",
+    "cipher": "27e17350315549dbbb75"
+   },
+   {
+    "source": "random",
+    "key": "4cca93f75847ac3b7737",
+    "plain": "cd1ca82ec7ffa6565e10",
+    "cipher": "8045a6fa3d2042af6f83"
+   },
+   {
+    "source": "random",
+    "key": "ca7bd780f2ab1d8a18ae",
+    "plain": "fbf4e1772147bfc88071",
+    "cipher": "19a2247ebd7087d3d3bf"
+   },
+   {
+    "source": "random",
+    "key": "3d8a94e06da85ed4191e",
+    "plain": "e5befcddee9b2feea76b",
+    "cipher": "0c5607d748c4a62e1817"
+   },
+   {
+    "source": "random",
+    "key": "8501bcd4fa7627658bed",
+    "plain": "3e4b629cacd9e78f9d5c",
+    "cipher": "5654476502248b2f90d5"
+   },
+   {
+    "source": "random",
+    "key": "33431dae679da40995ed",
+    "plain": "00f71700fb73f5884d6e",
+    "cipher": "d2165fbcaacf268e337a"
+   },
+   {
+    "source": "random",
+    "key": "f2df1d21f538c8f79fe7",
+    "plain": "848e2246e75df3fb3f7c",
+    "cipher": "ac826c80721d3f6eca83"
+   },
+   {
+    "source": "random",
+    "key": "07d68c1eb616ec81c6b6",
+    "plain": "1c7658f3ecaefcf7205d",
+    "cipher": "e35457c46020b129fddd"
+   },
+   {
+    "source": "random",
+    "key": "099e1e49c79641ddbe2e",
+    "plain": "217b767f40324a5477d9",
+    "cipher": "d8f06b1fef1044aee8de"
+   },
+   {
+    "source": "random",
+    "key": "d969dc0ba4acf961b973",
+    "plain": "fe15a100b3482400c1ae",
+    "cipher": "e8896ca73b9ea3cd335e"
+   },
+   {
+    "source": "random",
+    "key": "e4e56b20719ea02aece3",
+    "plain": "26e9e9179080677a2905",
+    "cipher": "73d2b0cfd16d3d42b8f8"
+   },
+   {
+    "source": "random",
+    "key": "24493cfe2d43bbaa9454",
+    "plain": "f220c7b8ab17e48f383a",
+    "cipher": "93247d9d738f7f8e8104"
+   },
+   {
+    "source": "random",
+    "key": "ae119bb7802bedc4a881",
+    "plain": "dde7bf5b700d45f4a11e",
+    "cipher": "0e438a48be23b606388e"
+   },
+   {
+    "source": "random",
+    "key": "1bc44b21a064db1ff726",
+    "plain": "9f64a6332d1b70827600",
+    "cipher": "5d99758c0b6688a42b50"
+   },
+   {
+    "source": "random",
+    "key": "ce9d74e25b14af114357",
+    "plain": "c4df3e8ec5a8426aa382",
+    "cipher": "60a396cb629853412b27"
+   },
+   {
+    "source": "random",
+    "key": "8909614859c4d929e54b",
+    "plain": "edc21222fb336d30514d",
+    "cipher": "9ab3455bd2ecbe096a78"
+   },
+   {
+    "source": "random",
+    "key": "311c8bf887b8c5cd9136",
+    "plain": "c7a4d82bf74a0a0689b2",
+    "cipher": "920fa75a9bec7fb17a35"
+   },
+   {
+    "source": "random",
+    "key": "54dcf3500e95e570b834",
+    "plain": "78def999225f81e3c99c",
+    "cipher": "b0d76fc71aa8eb8757c5"
+   },
+   {
+    "source": "random",
+    "key": "e17790290f5f07229165",
+    "plain": "04c5fe6c684c23a84033",
+    "cipher": "b3ad7f19001fdad64cb0"
+   },
+   {
+    "source": "random",
+    "key": "ca0eac0e6f9de2d6b061",
+    "plain": "651e2ee4490b82400732",
+    "cipher": "462530ecaf01a1258113"
+   }
+  ],
+  "round_keys_for_first_vector": [
+   "7e28d22fe9",
+   "abf3156ddb",
+   "63d5619f31",
+   "4ebaa393ab",
+   "1adfa9de4c",
+   "e7b3fa61eb",
+   "4f7a9a1924",
+   "b139afab1e",
+   "67c9e07272",
+   "d1f8e69c07",
+   "e92faa6121",
+   "41ebc1f6a7",
+   "e6aa573c97",
+   "a1c6f27193",
+   "c06c1531b8",
+   "e55ad935bd",
+   "4b97da0b95",
+   "9947cb4381",
+   "0f339e42bd",
+   "b9645e12e1",
+   "0807a629f6",
+   "43f7facf10",
+   "fc4413e207",
+   "600890b788",
+   "17ce3d7b7b",
+   "f19423ef82"
+  ]
+ },
+ "dumps": [
+  {
+   "sender_id": 459,
+   "status": 1,
+   "fields": {
+    "flags": 165,
+    "spent": 25770,
+    "sick_from": 607,
+    "egg_from": 325,
+    "clicks": 9641312,
+    "sleep_time": 11470150,
+    "active_time": 16340110,
+    "hyper_time": 6695888,
+    "prego_time": 13249444,
+    "died": 22308,
+    "ate": 63847,
+    "pooped": 5527,
+    "knocked_up": 52162,
+    "quest_id": 61,
+    "bitmap": "fba4a1ca6e966d80bbe2556b9d6bf31d05a400c3e048dcd702d7bb0e0c9cae4a4e71ec13192f23ff91d231756cb54d3848265a5127c70d2b1875118e896543de72d76cd099107bb028c9e0ab3bfbc3500ca4edc369501b2fa29bb0ecfe00fcb5",
+    "food": 46,
+    "poop": 32,
+    "state": 22001,
+    "once": 18108
+   },
+   "seen_count": 376,
+   "server_credits": -25394,
+   "data": "a564aa025f0145931d60af0546f9548e662bd0ca2ba45724f9671597cbc2003dfba4a1ca6e966d80bbe2556b9d6bf31d05a400c3e048dcd702d7bb0e0c9cae4a4e71ec13192f23ff91d231756cb54d3848265a5127c70d2b1875118e896543de72d76cd099107bb028c9e0ab3bfbc3500ca4edc369501b2fa29bb0ecfe00fcb52e2055f146bc",
+   "frame": "536d6173683f010201cba564aa025f0145931d60af0546f9548e662bd0ca2ba45724f9671597cbc2003dfba4a1ca6e966d80bbe2556b9d6bf31d05a400c3e048dcd702d7bb0e0c9cae4a4e71ec13192f23ff91d231756cb54d3848265a5127c70d2b1875118e896543de72d76cd099107bb028c9e0ab3bfbc3500ca4edc369501b2fa29bb0ecfe00fcb52e2055f146bc83"
+  },
+  {
+   "sender_id": 617,
+   "status": 1,
+   "fields": {
+    "flags": 77,
+    "spent": 39196,
+    "sick_from": 694,
+    "egg_from": 327,
+    "clicks": 9481294,
+    "sleep_time": 15560682,
+    "active_time": 3110382,
+    "hyper_time": 8486195,
+    "prego_time": 4647551,
+    "died": 38153,
+    "ate": 37377,
+    "pooped": 60831,
+    "knocked_up": 54509,
+    "quest_id": 687,
+    "bitmap": "7ce9918fa712b67fc71688339b5f7a5485a4c03a0be0cac35179baa3f924be82e73e8df5eb2b93eac783f14ec7c239855e16794320d8ce440141392598a7e188f5bc3201a2a4a861d142b3089eb250ec9a9b2de483049e5012651eabd0e53e3e",
+    "food": 210,
+    "poop": 24,
+    "state": 11041,
+    "once": 15714
+   },
+   "seen_count": 369,
+   "server_credits": -38827,
+   "data": "4d991c02b6014790ac4eed6fea2f75ee817d3346ea7f95099201ed9fd4ed02af7ce9918fa712b67fc71688339b5f7a5485a4c03a0be0cac35179baa3f924be82e73e8df5eb2b93eac783f14ec7c239855e16794320d8ce440141392598a7e188f5bc3201a2a4a861d142b3089eb250ec9a9b2de483049e5012651eabd0e53e3ed2182b213d62",
+   "frame": "536d6173683f010202694d991c02b6014790ac4eed6fea2f75ee817d3346ea7f95099201ed9fd4ed02af7ce9918fa712b67fc71688339b5f7a5485a4c03a0be0cac35179baa3f924be82e73e8df5eb2b93eac783f14ec7c239855e16794320d8ce440141392598a7e188f5bc3201a2a4a861d142b3089eb250ec9a9b2de483049e5012651eabd0e53e3ed2182b213d62d8"
+  },
+  {
+   "sender_id": 423,
+   "status": 1,
+   "fields": {
+    "flags": 189,
+    "spent": 52513,
+    "sick_from": 661,
+    "egg_from": 536,
+    "clicks": 3838473,
+    "sleep_time": 13028455,
+    "active_time": 6905996,
+    "hyper_time": 6907253,
+    "prego_time": 541010,
+    "died": 53576,
+    "ate": 42720,
+    "pooped": 27888,
+    "knocked_up": 59447,
+    "quest_id": 168,
+    "bitmap": "3bf41f91d879b0687ea17c09d66bd51a176f3796afdd025ae31af12186159bd6f9ee674d6c631941cb9c12b6e63c513167b487dbb1696112a5205fcf51733ce39306062eee7422e42f8f57ab29ff0660b598137c200fdd60cf952ccb28e6a5cc",
+    "food": 148,
+    "poop": 115,
+    "state": 34558,
+    "once": 54527
+   },
+   "seen_count": 390,
+   "server_credits": -52123,
+   "data": "bdcd21029502183a9209c6cc6769608c696575084152d148a6e06cf0e83700a83bf41f91d879b0687ea17c09d66bd51a176f3796afdd025ae31af12186159bd6f9ee674d6c631941cb9c12b6e63c513167b487dbb1696112a5205fcf51733ce39306062eee7422e42f8f57ab29ff0660b598137c200fdd60cf952ccb28e6a5cc947386fed4ff",
+   "frame": "536d6173683f010201a7bdcd21029502183a9209c6cc6769608c696575084152d148a6e06cf0e83700a83bf41f91d879b0687ea17c09d66bd51a176f3796afdd025ae31af12186159bd6f9ee674d6c631941cb9c12b6e63c513167b487dbb1696112a5205fcf51733ce39306062eee7422e42f8f57ab29ff0660b598137c200fdd60cf952ccb28e6a5cc947386fed4ff0f"
+  },
+  {
+   "sender_id": 24,
+   "status": 1,
+   "fields": {
+    "flags": 4,
+    "spent": 12771,
+    "sick_from": 137,
+    "egg_from": 405,
+    "clicks": 13751179,
+    "sleep_time": 12997510,
+    "active_time": 5809393,
+    "hyper_time": 10369895,
+    "prego_time": 3189312,
+    "died": 27112,
+    "ate": 21395,
+    "pooped": 4330,
+    "knocked_up": 6002,
+    "quest_id": 240,
+    "bitmap": "2fa2598f46ce7b6369bfff2add08086c2a53f28a881a2d49f8b4c76491c645a92b1a03629a6e333722ed4229602cc2ced4872f5150ec83e4be69006f5726d6de0a198f464de3a915bec8ad1afa5498bc1681a85f94a4e01294a5e0020374b4a5",
+    "food": 188,
+    "poop": 155,
+    "state": 58863,
+    "once": 9724
+   },
+   "seen_count": 361,
+   "server_credits": -12410,
+   "data": "0431e300890195d1d38bc6538658a4f19e3b6730aa4069e8539310ea177200f02fa2598f46ce7b6369bfff2add08086c2a53f28a881a2d49f8b4c76491c645a92b1a03629a6e333722ed4229602cc2ced4872f5150ec83e4be69006f5726d6de0a198f464de3a915bec8ad1afa5498bc1681a85f94a4e01294a5e0020374b4a5bc9be5ef25fc",
+   "frame": "536d6173683f010200180431e300890195d1d38bc6538658a4f19e3b6730aa4069e8539310ea177200f02fa2598f46ce7b6369bfff2add08086c2a53f28a881a2d49f8b4c76491c645a92b1a03629a6e333722ed4229602cc2ced4872f5150ec83e4be69006f5726d6de0a198f464de3a915bec8ad1afa5498bc1681a85f94a4e01294a5e0020374b4a5bc9be5ef25fc67"
+  },
+  {
+   "sender_id": 713,
+   "status": 1,
+   "fields": {
+    "flags": 79,
+    "spent": 32481,
+    "sick_from": 635,
+    "egg_from": 599,
+    "clicks": 6316481,
+    "sleep_time": 10560974,
+    "active_time": 9261409,
+    "hyper_time": 1308241,
+    "prego_time": 2911677,
+    "died": 38598,
+    "ate": 26498,
+    "pooped": 63964,
+    "knocked_up": 1707,
+    "quest_id": 520,
+    "bitmap": "85042a15791e183096c5cbedd69be814ac791a15d8c29353c5f708d87b9aa9e571c2619551fe4fb5adfcfc11c1f1a0ce4b0876f1d14123b9f6994ef62b8473be2069ec4461a4612b9c0ae2926808db1b9d47e104b872413389879c0e0d4fe605",
+    "food": 224,
+    "poop": 1,
+    "state": 45857,
+    "once": 57679
+   },
+   "seen_count": 366,
+   "server_credits": -32115,
+   "data": "4f7ee1027b02576061c1a125ce8d516113f6512c6dbd96c66782f9dc06ab020885042a15791e183096c5cbedd69be814ac791a15d8c29353c5f708d87b9aa9e571c2619551fe4fb5adfcfc11c1f1a0ce4b0876f1d14123b9f6994ef62b8473be2069ec4461a4612b9c0ae2926808db1b9d47e104b872413389879c0e0d4fe605e001b321e14f",
+   "frame": "536d6173683f010202c94f7ee1027b02576061c1a125ce8d516113f6512c6dbd96c66782f9dc06ab020885042a15791e183096c5cbedd69be814ac791a15d8c29353c5f708d87b9aa9e571c2619551fe4fb5adfcfc11c1f1a0ce4b0876f1d14123b9f6994ef62b8473be2069ec4461a4612b9c0ae2926808db1b9d47e104b872413389879c0e0d4fe605e001b321e14f9b"
+  },
+  {
+   "sender_id": 658,
+   "status": 1,
+   "fields": {
+    "flags": 255,
+    "spent": 59194,
+    "sick_from": 149,
+    "egg_from": 410,
+    "clicks": 4543389,
+    "sleep_time": 14042579,
+    "active_time": 3179158,
+    "hyper_time": 16187054,
+    "prego_time": 8132892,
+    "died": 20398,
+    "ate": 56244,
+    "pooped": 32203,
+    "knocked_up": 43477,
+    "quest_id": 3,
+    "bitmap": "11d6ca20a4839eccaad8f593e70a92123f3a4b7d68f65449b9c4e51f6376a0c3478554bdc4ee39f6239d484d672cbf251286ce2ee6762456f0768dce52dc26fafd4714c268cf07b9a74d9280d342890320fec7d07951cb65ab410af9836dc147",
+    "food": 164,
+    "poop": 214,
+    "state": 24647,
+    "once": 60562
+   },
+   "seen_count": 379,
+   "server_credits": -58815,
+   "data": "ffe73a0095019a45539dd645d3308296f6feae7c191c4faedbb47dcba9d5000311d6ca20a4839eccaad8f593e70a92123f3a4b7d68f65449b9c4e51f6376a0c3478554bdc4ee39f6239d484d672cbf251286ce2ee6762456f0768dce52dc26fafd4714c268cf07b9a74d9280d342890320fec7d07951cb65ab410af9836dc147a4d66047ec92",
+   "frame": "536d6173683f01020292ffe73a0095019a45539dd645d3308296f6feae7c191c4faedbb47dcba9d5000311d6ca20a4839eccaad8f593e70a92123f3a4b7d68f65449b9c4e51f6376a0c3478554bdc4ee39f6239d484d672cbf251286ce2ee6762456f0768dce52dc26fafd4714c268cf07b9a74d9280d342890320fec7d07951cb65ab410af9836dc147a4d66047ec92e1"
+  }
+ ],
+ "dump_layout": [
+  [
+   "flags",
+   0,
+   1
+  ],
+  [
+   "spent",
+   1,
+   2
+  ],
+  [
+   "sick_from",
+   3,
+   2
+  ],
+  [
+   "egg_from",
+   5,
+   2
+  ],
+  [
+   "clicks",
+   7,
+   3
+  ],
+  [
+   "sleep_time",
+   10,
+   3
+  ],
+  [
+   "active_time",
+   13,
+   3
+  ],
+  [
+   "hyper_time",
+   16,
+   3
+  ],
+  [
+   "prego_time",
+   19,
+   3
+  ],
+  [
+   "died",
+   22,
+   2
+  ],
+  [
+   "ate",
+   24,
+   2
+  ],
+  [
+   "pooped",
+   26,
+   2
+  ],
+  [
+   "knocked_up",
+   28,
+   2
+  ],
+  [
+   "quest_id",
+   30,
+   2
+  ],
+  [
+   "bitmap",
+   32,
+   96
+  ],
+  [
+   "food",
+   128,
+   1
+  ],
+  [
+   "poop",
+   129,
+   1
+  ],
+  [
+   "state",
+   130,
+   2
+  ],
+  [
+   "once",
+   132,
+   2
+  ]
+ ],
+ "handshakes": [
+  {
+   "badge_id": 525,
+   "key": "e92fd2287edca7e2b18c",
+   "once_in_last_dump": 39236,
+   "requested_credits": 2,
+   "vendo_once": "5bcefc",
+   "request_plain": "020d994400025bcefced",
+   "request_block": "82362897d7bbd2ac86cf",
+   "request_frame": "536d6173683f000302ff82362897d7bbd2ac86cfe5",
+   "not_once": 20526,
+   "confirm_plain": "020d5bcefc0002502e4c",
+   "confirm_block": "634fd39bf78fd742fc8e",
+   "confirm_frame": "536d6173683f0104020d634fd39bf78fd742fc8e68",
+   "server_accepts_confirm": true
+  },
+  {
+   "badge_id": 437,
+   "key": "bcef2dd267562918292c",
+   "once_in_last_dump": 27811,
+   "requested_credits": 1,
+   "vendo_once": "b281b5",
+   "request_plain": "01b56ca30001b281b552",
+   "request_block": "758f477dd59482a8c5bb",
+   "request_frame": "536d6173683f000302ff758f477dd59482a8c5bbe6",
+   "not_once": 24303,
+   "confirm_plain": "01b5b281b500015eef14",
+   "confirm_block": "76460019673a1704f875",
+   "confirm_frame": "536d6173683f010401b576460019673a1704f8750c",
+   "server_accepts_confirm": true
+  },
+  {
+   "badge_id": 291,
+   "key": "297e3d00e91c79b15684",
+   "once_in_last_dump": 48879,
+   "requested_credits": 75,
+   "vendo_once": "0a0b0c",
+   "request_plain": "0123beef004b0a0b0cc3",
+   "request_block": "f8d644dab872f0159fd9",
+   "request_frame": "536d6173683f000302fff8d644dab872f0159fd92e",
+   "not_once": 4660,
+   "confirm_plain": "01230a0b0c004b12342a",
+   "confirm_block": "8238594c783ada5077bf",
+   "confirm_frame": "536d6173683f010401238238594c783ada5077bf2b",
+   "server_accepts_confirm": true
+  },
+  {
+   "badge_id": 437,
+   "key": "bcef2dd267562918292c",
+   "once_in_last_dump": 4660,
+   "requested_credits": 4096,
+   "vendo_once": "010203",
+   "request_plain": "01b512341000010203ee",
+   "request_block": "b85c484e5fd0a4b19424",
+   "request_frame": "536d6173683f000302ffb85c484e5fd0a4b19424db",
+   "not_once": 42405,
+   "confirm_plain": "01b50102031000a5a5ea",
+   "confirm_block": "191ce107b4e06d02e9e7",
+   "confirm_frame": "536d6173683f010401b5191ce107b4e06d02e9e71a",
+   "server_accepts_confirm": true
+  },
+  {
+   "badge_id": 291,
+   "key": "297e3d00e91c79b15684",
+   "once_in_last_dump": 48879,
+   "requested_credits": 75,
+   "vendo_once": "0a0b0c",
+   "request_plain": "0123beef004b0a0b0cc3",
+   "request_block": "f8d644dab872f0159fd9",
+   "request_frame": "536d6173683f000302fff8d644dab872f0159fd92e",
+   "not_once": 48692,
+   "confirm_plain": "01230a0b0c004bbe347e",
+   "confirm_block": "4e7b5128675137d1959c",
+   "confirm_frame": "536d6173683f010401234e7b5128675137d1959c69",
+   "server_accepts_confirm": false,
+   "note": "high not-once byte equals the old once high byte: the server rejects (line 563)"
+  }
+ ],
+ "price_to_request": [
+  {
+   "price": 1,
+   "sprintf_04X": "0001",
+   "request_field": 1
+  },
+  {
+   "price": 10,
+   "sprintf_04X": "000A",
+   "request_field": 10
+  },
+  {
+   "price": 15,
+   "sprintf_04X": "000F",
+   "request_field": 15
+  },
+  {
+   "price": 25,
+   "sprintf_04X": "0019",
+   "request_field": 25
+  },
+  {
+   "price": 37,
+   "sprintf_04X": "0025",
+   "request_field": 37
+  },
+  {
+   "price": 50,
+   "sprintf_04X": "0032",
+   "request_field": 50
+  },
+  {
+   "price": 75,
+   "sprintf_04X": "004B",
+   "request_field": 75
+  },
+  {
+   "price": 255,
+   "sprintf_04X": "00FF",
+   "request_field": 255
+  },
+  {
+   "price": 256,
+   "sprintf_04X": "0100",
+   "request_field": 256
+  },
+  {
+   "price": 4096,
+   "sprintf_04X": "1000",
+   "request_field": 4096
+  },
+  {
+   "price": 65535,
+   "sprintf_04X": "FFFF",
+   "request_field": 65535
+  },
+  {
+   "price": 65536,
+   "sprintf_04X": "10000",
+   "request_field": 4096
+  }
+ ],
+ "keygen": {
+  "rng": "x = (x * 0x5DEECE66D + 0xB) mod 2^48; srand(s): x = (s << 16) | 0x330E; byte = (x * 255) >> 48 after each step",
+  "vectors": [
+   {
+    "seed32": 4245513479,
+    "first_keys": [
+     "27de614313f70a4147ea",
+     "c14de9590b881da017f6",
+     "05eff1bf4d859ac35b04",
+     "a30c716b79d349babba1"
+    ]
+   },
+   {
+    "seed32": 2196460210,
+    "first_keys": [
+     "edcd78d7ea75ece78b81",
+     "f9a3892638137b0e3b75",
+     "8ed01d07e99c386ce61c",
+     "1ccc3e745c2fb072f82e"
+    ]
+   },
+   {
+    "seed32": 0,
+    "first_keys": [
+     "2bbf18dd93c8b05edebd",
+     "715aba4264c6d792b615",
+     "741c8b6390f4dd294642",
+     "eb6fc92014ef06276127"
+    ]
+   },
+   {
+    "seed32": 4294967295,
+    "first_keys": [
+     "4c0b5b67969132befe1f",
+     "89225474d5661aee9f06",
+     "490215353493d7ba289e",
+     "27a49d3e0dfeee8e77a9"
+    ]
+   },
+   {
+    "seed32": 1,
+    "first_keys": [
+     "0a73d45590002ffcbf5d",
+     "59922110f2279537cd23",
+     "9e350192ed56e39764e5",
+     "b13af5031ce11dbf4ba4"
+    ]
+   }
+  ],
+  "note": "seed 4245513479 key 0 is key-file entry 428,27de614313f70a4147ea; key 9 is badge 437 (0x01b5)"
+ },
+ "badge_scenarios": [
+  {
+   "name": "pings set seen bits; own id and out-of-range ids are ignored",
+   "badge_id": 291,
+   "key": "297e3d00e91c79b15684",
+   "initial": "con started, alive, active, has seen only itself",
+   "note": "",
+   "steps": [
+    {
+     "rx": "536d6173683f01000001c3",
+     "tx": [],
+     "after": {
+      "flags": 1,
+      "spent": 0,
+      "seen_count": 2,
+      "firmware_count": 2,
+      "mode": 2,
+      "once": 0,
+      "food": 255,
+      "poop": 0,
+      "egg_from": 0,
+      "sick_from": 0,
+      "quest_id": 0
+     }
+    },
+    {
+     "rx": "536d6173683f01000001c3",
+     "tx": [],
+     "after": {
+      "flags": 1,
+      "spent": 0,
+      "seen_count": 2,
+      "firmware_count": 2,
+      "mode": 2,
+      "once": 0,
+      "food": 255,
+      "poop": 0,
+      "egg_from": 0,
+      "sick_from": 0,
+      "quest_id": 0
+     },
+     "note": "repeat: no change"
+    },
+    {
+     "rx": "536d6173683f01000123a0",
+     "tx": [],
+     "after": {
+      "flags": 1,
+      "spent": 0,
+      "seen_count": 2,
+      "firmware_count": 2,
+      "mode": 2,
+      "once": 0,
+      "food": 255,
+      "poop": 0,
+      "egg_from": 0,
+      "sick_from": 0,
+      "quest_id": 0
+     },
+     "note": "own id: dropped"
+    },
+    {
+     "rx": "536d6173683f01000300c1",
+     "tx": [],
+     "after": {
+      "flags": 1,
+      "spent": 0,
+      "seen_count": 2,
+      "firmware_count": 2,
+      "mode": 2,
+      "once": 0,
+      "food": 255,
+      "poop": 0,
+      "egg_from": 0,
+      "sick_from": 0,
+      "quest_id": 0
+     },
+     "note": "id above 0x2FF: dropped"
+    },
+    {
+     "rx": "536d6173683f010002ffc3",
+     "tx": [],
+     "after": {
+      "flags": 1,
+      "spent": 0,
+      "seen_count": 3,
+      "firmware_count": 3,
+      "mode": 2,
+      "once": 0,
+      "food": 255,
+      "poop": 0,
+      "egg_from": 0,
+      "sick_from": 0,
+      "quest_id": 0
+     },
+     "note": "the vendo's id counts too"
+    }
+   ]
+  },
+  {
+   "name": "a sleeping badge ignores pings but still answers a dump request",
+   "badge_id": 291,
+   "key": "297e3d00e91c79b15684",
+   "initial": "con started, alive, active, has seen only itself",
+   "note": "",
+   "steps": [
+    {
+     "timers_expire": true,
+     "after": {
+      "flags": 1,
+      "spent": 0,
+      "seen_count": 1,
+      "firmware_count": 1,
+      "mode": 1,
+      "once": 0,
+      "food": 255,
+      "poop": 0,
+      "egg_from": 0,
+      "sick_from": 0,
+      "quest_id": 0
+     }
+    },
+    {
+     "rx": "536d6173683f01000001c3",
+     "tx": [],
+     "after": {
+      "flags": 1,
+      "spent": 0,
+      "seen_count": 1,
+      "firmware_count": 1,
+      "mode": 1,
+      "once": 0,
+      "food": 255,
+      "poop": 0,
+      "egg_from": 0,
+      "sick_from": 0,
+      "quest_id": 0
+     }
+    },
+    {
+     "rx": "536d6173683f000102ffc3",
+     "tx": [
+      "536d6173683f010201230100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ff000101230170"
+     ],
+     "after": {
+      "flags": 1,
+      "spent": 0,
+      "seen_count": 1,
+      "firmware_count": 1,
+      "mode": 1,
+      "once": 8961,
+      "food": 255,
+      "poop": 0,
+      "egg_from": 0,
+      "sick_from": 0,
+      "quest_id": 0
+     }
+    },
+    {
+     "button": true,
+     "after": {
+      "flags": 1,
+      "spent": 0,
+      "seen_count": 1,
+      "firmware_count": 1,
+      "mode": 3,
+      "once": 8961,
+      "food": 255,
+      "poop": 0,
+      "egg_from": 0,
+      "sick_from": 0,
+      "quest_id": 0
+     }
+    },
+    {
+     "rx": "536d6173683f01000001c3",
+     "tx": [],
+     "after": {
+      "flags": 1,
+      "spent": 0,
+      "seen_count": 2,
+      "firmware_count": 2,
+      "mode": 3,
+      "once": 8961,
+      "food": 255,
+      "poop": 0,
+      "egg_from": 0,
+      "sick_from": 0,
+      "quest_id": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "sender classes",
+   "badge_id": 291,
+   "key": "297e3d00e91c79b15684",
+   "initial": "con started, alive, active, has seen only itself",
+   "note": "",
+   "steps": [
+    {
+     "rx": "536d6173683f01000200c2",
+     "tx": [],
+     "after": {
+      "flags": 9,
+      "spent": 0,
+      "seen_count": 2,
+      "firmware_count": 2,
+      "mode": 2,
+      "once": 0,
+      "food": 255,
+      "poop": 0,
+      "egg_from": 512,
+      "sick_from": 0,
+      "quest_id": 0
+     },
+     "note": "speaker: egg"
+    },
+    {
+     "rx": "536d6173683f0300028937",
+     "tx": [],
+     "after": {
+      "flags": 11,
+      "spent": 0,
+      "seen_count": 3,
+      "firmware_count": 3,
+      "mode": 2,
+      "once": 0,
+      "food": 255,
+      "poop": 0,
+      "egg_from": 512,
+      "sick_from": 649,
+      "quest_id": 0
+     },
+     "note": "vendor with sick bit: food refilled and infected"
+    },
+    {
+     "rx": "536d6173683f010002a31f",
+     "tx": [],
+     "after": {
+      "flags": 11,
+      "spent": 0,
+      "seen_count": 4,
+      "firmware_count": 4,
+      "mode": 2,
+      "once": 0,
+      "food": 255,
+      "poop": 0,
+      "egg_from": 512,
+      "sick_from": 649,
+      "quest_id": 0
+     },
+     "note": "outhouse"
+    },
+    {
+     "rx": "536d6173683f010002c101",
+     "tx": [],
+     "after": {
+      "flags": 15,
+      "spent": 0,
+      "seen_count": 5,
+      "firmware_count": 5,
+      "mode": 2,
+      "once": 0,
+      "food": 255,
+      "poop": 0,
+      "egg_from": 512,
+      "sick_from": 649,
+      "quest_id": 0
+     },
+     "note": "snake oil: cured"
+    }
+   ]
+  },
+  {
+   "name": "reset, then con-start wakes for one frame only",
+   "badge_id": 291,
+   "key": "297e3d00e91c79b15684",
+   "initial": "con started, alive, active, has seen only itself",
+   "note": "after the power cycle the own bit is back and firmware_count equals seen_count again",
+   "steps": [
+    {
+     "rx": "536d6173683f01000001c3",
+     "tx": [],
+     "after": {
+      "flags": 1,
+      "spent": 0,
+      "seen_count": 2,
+      "firmware_count": 2,
+      "mode": 2,
+      "once": 0,
+      "food": 255,
+      "poop": 0,
+      "egg_from": 0,
+      "sick_from": 0,
+      "quest_id": 0
+     }
+    },
+    {
+     "rx": "536d6173683f01000002c2",
+     "tx": [],
+     "after": {
+      "flags": 1,
+      "spent": 0,
+      "seen_count": 3,
+      "firmware_count": 3,
+      "mode": 2,
+      "once": 0,
+      "food": 255,
+      "poop": 0,
+      "egg_from": 0,
+      "sick_from": 0,
+      "quest_id": 0
+     }
+    },
+    {
+     "rx": "536d6173683f00deadbeef29d6a2ec",
+     "tx": [],
+     "after": {
+      "flags": 0,
+      "spent": 0,
+      "seen_count": 0,
+      "firmware_count": 3,
+      "mode": 0,
+      "once": 0,
+      "food": 0,
+      "poop": 0,
+      "egg_from": 0,
+      "sick_from": 0,
+      "quest_id": 0
+     },
+     "note": "state wiped; firmware_count is NOT cleared"
+    },
+    {
+     "rx": "536d6173683f010002fec4",
+     "tx": [],
+     "after": {
+      "flags": 1,
+      "spent": 0,
+      "seen_count": 1,
+      "firmware_count": 4,
+      "mode": 2,
+      "once": 0,
+      "food": 255,
+      "poop": 0,
+      "egg_from": 0,
+      "sick_from": 0,
+      "quest_id": 0
+     },
+     "note": "con-start: logged, badge then falls asleep"
+    },
+    {
+     "rx": "536d6173683f01000003c1",
+     "tx": [],
+     "after": {
+      "flags": 1,
+      "spent": 0,
+      "seen_count": 1,
+      "firmware_count": 4,
+      "mode": 1,
+      "once": 0,
+      "food": 255,
+      "poop": 0,
+      "egg_from": 0,
+      "sick_from": 0,
+      "quest_id": 0
+     },
+     "note": "asleep: ignored"
+    },
+    {
+     "button": true,
+     "after": {
+      "flags": 1,
+      "spent": 0,
+      "seen_count": 1,
+      "firmware_count": 4,
+      "mode": 3,
+      "once": 0,
+      "food": 255,
+      "poop": 0,
+      "egg_from": 0,
+      "sick_from": 0,
+      "quest_id": 0
+     }
+    },
+    {
+     "rx": "536d6173683f01000003c1",
+     "tx": [],
+     "after": {
+      "flags": 1,
+      "spent": 0,
+      "seen_count": 2,
+      "firmware_count": 5,
+      "mode": 3,
+      "once": 0,
+      "food": 255,
+      "poop": 0,
+      "egg_from": 0,
+      "sick_from": 0,
+      "quest_id": 0
+     }
+    },
+    {
+     "power_cycle": true,
+     "after": {
+      "flags": 1,
+      "spent": 0,
+      "seen_count": 3,
+      "firmware_count": 3,
+      "mode": 1,
+      "once": 0,
+      "food": 255,
+      "poop": 0,
+      "egg_from": 0,
+      "sick_from": 0,
+      "quest_id": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "uber twice hangs the firmware",
+   "badge_id": 291,
+   "key": "297e3d00e91c79b15684",
+   "initial": "con started, alive, active, has seen only itself",
+   "note": "",
+   "steps": [
+    {
+     "rx": "536d6173683f000a02ff012396",
+     "tx": [],
+     "after": {
+      "flags": 65,
+      "spent": 0,
+      "seen_count": 2,
+      "firmware_count": 2,
+      "mode": 2,
+      "once": 0,
+      "food": 255,
+      "poop": 0,
+      "egg_from": 0,
+      "sick_from": 0,
+      "quest_id": 0
+     }
+    },
+    {
+     "rx": "536d6173683f000a02ff012396",
+     "tx": [],
+     "hung": true,
+     "note": "firmware never returns from its interrupt handler"
+    }
+   ]
+  },
+  {
+   "name": "quest: start, die elsewhere, founder ping revives and records the token, done",
+   "badge_id": 291,
+   "key": "297e3d00e91c79b15684",
+   "initial": "con started, alive, active, has seen only itself",
+   "note": "",
+   "steps": [
+    {
+     "rx": "536d6173683f000602ff01239a",
+     "tx": [],
+     "after": {
+      "flags": 17,
+      "spent": 0,
+      "seen_count": 2,
+      "firmware_count": 2,
+      "mode": 2,
+      "once": 0,
+      "food": 255,
+      "poop": 0,
+      "egg_from": 0,
+      "sick_from": 0,
+      "quest_id": 0
+     }
+    },
+    {
+     "rx": "536d6173683f000b02ff012395",
+     "tx": [],
+     "after": {
+      "flags": 17,
+      "spent": 0,
+      "seen_count": 2,
+      "firmware_count": 2,
+      "mode": 2,
+      "once": 0,
+      "food": 255,
+      "poop": 0,
+      "egg_from": 0,
+      "sick_from": 0,
+      "quest_id": 0
+     },
+     "note": "no token yet: ignored"
+    }
+   ]
+  },
+  {
+   "name": "spend handshake on the firmware model",
+   "badge_id": 291,
+   "key": "297e3d00e91c79b15684",
+   "initial": "con started, active, has seen ids 1..40 and itself",
+   "steps": [
+    {
+     "rx": "536d6173683f000102ffc3",
+     "tx": [
+      "536d6173683f010201230100000000000000000000000000000000000000000000000000000000000000feffffffff01000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080ff0002012301f4"
+     ],
+     "after": {
+      "flags": 1,
+      "spent": 0,
+      "seen_count": 42,
+      "firmware_count": 42,
+      "mode": 2,
+      "once": 8961,
+      "food": 255,
+      "poop": 0,
+      "egg_from": 0,
+      "sick_from": 0,
+      "quest_id": 0
+     }
+    },
+    {
+     "rx": "536d6173683f000302ff3c21a61a8d22f2104bdbcd",
+     "tx": [],
+     "after": {
+      "flags": 1,
+      "spent": 0,
+      "seen_count": 42,
+      "firmware_count": 42,
+      "mode": 2,
+      "once": 8961,
+      "food": 255,
+      "poop": 0,
+      "egg_from": 0,
+      "sick_from": 0,
+      "quest_id": 0
+     },
+     "note": "wrong once: silence, nothing changes"
+    },
+    {
+     "rx": "536d6173683f000302ff7bd48fe27c22e393d38f8b",
+     "tx": [],
+     "after": {
+      "flags": 1,
+      "spent": 0,
+      "seen_count": 42,
+      "firmware_count": 42,
+      "mode": 2,
+      "once": 8961,
+      "food": 255,
+      "poop": 0,
+      "egg_from": 0,
+      "sick_from": 0,
+      "quest_id": 0
+     },
+     "note": "more than available: silence"
+    },
+    {
+     "rx": "536d6173683f000302ffb0fd238ad66e17de700faf",
+     "tx": [
+      "536d6173683f0104012331f4ee4f123cee979c7a51"
+     ],
+     "after": {
+      "flags": 1,
+      "spent": 5,
+      "seen_count": 42,
+      "firmware_count": 42,
+      "mode": 2,
+      "once": 254,
+      "food": 255,
+      "poop": 0,
+      "egg_from": 0,
+      "sick_from": 0,
+      "quest_id": 0
+     },
+     "note": "accepted: spent +5, once becomes 00:~onceL"
+    },
+    {
+     "rx": "536d6173683f000302ff144bbca650d89530c8f05b",
+     "tx": [
+      "536d6173683f0104012356e6a5e54a64557a0dc785"
+     ],
+     "after": {
+      "flags": 1,
+      "spent": 5,
+      "seen_count": 42,
+      "firmware_count": 42,
+      "mode": 2,
+      "once": 1,
+      "food": 255,
+      "poop": 0,
+      "egg_from": 0,
+      "sick_from": 0,
+      "quest_id": 0
+     },
+     "note": "second request with the post-spend once and no dump in between: accepted"
+    }
+   ]
+  }
+ ],
+ "server": {
+  "credits": "seen_count - spent, signed; range -65535..768",
+  "gate": "price <= credits and price > 0 and row >= 0 and col >= 0 (line 429)",
+  "request_field": "first four characters of sprintf('%04X', price), as two bytes (lines 436-437)",
+  "confirm_checks_in_order": [
+   "byte sum of the 10 plaintext bytes is 0",
+   "bytes 0-1 equal the id from the dump",
+   "bytes 2-4 equal the three vendo-once bytes",
+   "bytes 5-6 equal the two request bytes",
+   "byte 7 differs from the old once high byte AND byte 8 differs from the old once low byte"
+  ],
+  "rescan_rule": "credits before - table price == credits after (line 573)",
+  "ir_buffer_reply_lengths": {
+   "dump": 154,
+   "confirm": 30
+  },
+  "items": [
+   {
+    "index": 1,
+    "code": "998001",
+    "price": 37,
+    "row": 1,
+    "col": 4
+   },
+   {
+    "index": 2,
+    "code": "ED209",
+    "price": 37,
+    "row": 2,
+    "col": 4
+   },
+   {
+    "index": 3,
+    "code": "42",
+    "price": 25,
+    "row": 0,
+    "col": 0
+   },
+   {
+    "index": 4,
+    "code": "2125554240",
+    "price": 37,
+    "row": 4,
+    "col": 0
+   },
+   {
+    "index": 5,
+    "code": "5558632",
+    "price": 10,
+    "row": 2,
+    "col": 6
+   },
+   {
+    "index": 6,
+    "code": "3119362364",
+    "price": 37,
+    "row": 1,
+    "col": 3
+   },
+   {
+    "index": 7,
+    "code": "5663",
+    "price": 1,
+    "row": 4,
+    "col": 3
+   },
+   {
+    "index": 8,
+    "code": "CHEE5E",
+    "price": 1,
+    "row": 2,
+    "col": 1
+   },
+   {
+    "index": 9,
+    "code": "53203",
+    "price": 1,
+    "row": 1,
+    "col": 0
+   },
+   {
+    "index": 10,
+    "code": "2",
+    "price": 10,
+    "row": 4,
+    "col": 2
+   },
+   {
+    "index": 11,
+    "code": "8675309",
+    "price": 50,
+    "row": 3,
+    "col": 0
+   },
+   {
+    "index": 12,
+    "code": "BEE5",
+    "price": 50,
+    "row": 2,
+    "col": 5
+   },
+   {
+    "index": 13,
+    "code": "44556767103",
+    "price": 10,
+    "row": 2,
+    "col": 3
+   },
+   {
+    "index": 14,
+    "code": "DEADBEEF",
+    "price": 50,
+    "row": 3,
+    "col": 1
+   },
+   {
+    "index": 15,
+    "code": "CHE55",
+    "price": 1,
+    "row": 2,
+    "col": 2
+   },
+   {
+    "index": 16,
+    "code": "127001",
+    "price": 37,
+    "row": 3,
+    "col": 4
+   },
+   {
+    "index": 17,
+    "code": "3125550690",
+    "price": 15,
+    "row": 3,
+    "col": 8
+   },
+   {
+    "index": 18,
+    "code": "1",
+    "price": 1,
+    "row": 3,
+    "col": 5
+   },
+   {
+    "index": 19,
+    "code": "9",
+    "price": 1,
+    "row": 3,
+    "col": 3
+   },
+   {
+    "index": 20,
+    "code": "C2",
+    "price": 37,
+    "row": 3,
+    "col": 2
+   },
+   {
+    "index": 21,
+    "code": "2600",
+    "price": 37,
+    "row": 4,
+    "col": 4
+   },
+   {
+    "index": 22,
+    "code": "007",
+    "price": 1,
+    "row": 0,
+    "col": 1
+   },
+   {
+    "index": 23,
+    "code": "AE35",
+    "price": 25,
+    "row": 2,
+    "col": 0
+   },
+   {
+    "index": 24,
+    "code": "6387",
+    "price": 10,
+    "row": 4,
+    "col": 7
+   },
+   {
+    "index": 25,
+    "code": "5912535122535",
+    "price": 37,
+    "row": 1,
+    "col": 2
+   },
+   {
+    "index": 26,
+    "code": "75",
+    "price": 50,
+    "row": 4,
+    "col": 6
+   },
+   {
+    "index": 27,
+    "code": "4152739164",
+    "price": 10,
+    "row": 3,
+    "col": 6
+   },
+   {
+    "index": 28,
+    "code": "80",
+    "price": 1,
+    "row": 4,
+    "col": 5
+   },
+   {
+    "index": 29,
+    "code": "2375345200",
+    "price": 10,
+    "row": 4,
+    "col": 1
+   },
+   {
+    "index": 30,
+    "code": "47688283",
+    "price": 75,
+    "row": 4,
+    "col": 8
+   },
+   {
+    "index": 31,
+    "code": "101",
+    "price": 25,
+    "row": 3,
+    "col": 7
+   },
+   {
+    "index": 32,
+    "code": "7446",
+    "price": 25,
+    "row": 0,
+    "col": 2
+   },
+   {
+    "index": 33,
+    "code": "1337",
+    "price": 65536,
+    "row": 1,
+    "col": 1
+   },
+   {
+    "index": 34,
+    "code": "A310D8D410",
+    "price": -1,
+    "row": -1,
+    "col": -1
+   },
+   {
+    "index": 35,
+    "code": "U4A102BC10E",
+    "price": -2,
+    "row": -2,
+    "col": -2
+   },
+   {
+    "index": 36,
+    "code": "A473D10D1C",
+    "price": -3,
+    "row": -3,
+    "col": -3
+   },
+   {
+    "index": 37,
+    "code": "1086710A20U",
+    "price": -4,
+    "row": -4,
+    "col": -4
+   },
+   {
+    "index": 38,
+    "code": "101234CDEF",
+    "price": -5,
+    "row": -5,
+    "col": -5
+   }
+  ],
+  "keypad_codes": {
+   "1-9": "1..9",
+   "0": 10,
+   "A-H": "11..18",
+   "U (up)": 19,
+   "Z (down = enter)": 20
+  }
+ },
+ "evil_badge_plans": [
+  {
+   "plan": "plain",
+   "dump_before": {
+    "seen": 768,
+    "spent": 0,
+    "signed_credits": 768,
+    "credits_16bit": 768
+   },
+   "request_frame": "536d6173683f000302ff66ac68e5508ac9334bff42",
+   "confirm_frame": "536d6173683f010401b5978c4507836ffb82f2a298",
+   "dump_after": {
+    "seen": 768,
+    "spent": 4096,
+    "signed_credits": -3328,
+    "credits_16bit": 62208
+   }
+  },
+  {
+   "plan": "red-65536",
+   "dump_before": {
+    "seen": 768,
+    "spent": 0,
+    "signed_credits": 768,
+    "credits_16bit": 768
+   },
+   "request_frame": "536d6173683f000302ff66ac68e5508ac9334bff42",
+   "confirm_frame": "536d6173683f010401b5978c4507836ffb82f2a298",
+   "dump_after": {
+    "seen": 767,
+    "spent": 65535,
+    "signed_credits": -64768,
+    "credits_16bit": 768
+   }
+  },
+  {
+   "plan": "wrap",
+   "dump_before": {
+    "seen": 0,
+    "spent": 1,
+    "signed_credits": -1,
+    "credits_16bit": 65535
+   },
+   "request_frame": "536d6173683f000302ff66ac68e5508ac9334bff42",
+   "confirm_frame": "536d6173683f010401b5978c4507836ffb82f2a298",
+   "dump_after": {
+    "seen": 0,
+    "spent": 4097,
+    "signed_credits": -4097,
+    "credits_16bit": 61439
+   }
+  }
+ ]
+}

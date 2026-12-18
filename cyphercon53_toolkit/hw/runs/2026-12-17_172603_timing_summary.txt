@@ -1,0 +1,16 @@
+# timing.py --port tigard --n 120, 2026-12-17 17:26. Output was captured through 'tail -12': the last 6 exchanges
+# and the summary survive; per-exchange and per-byte times of the others were not logged by that version of timing.py.
+114  156.0s echo clean   gap  28.70 ms  air  483.5 ms
+115  157.3s echo clean   gap  28.70 ms  air  483.5 ms
+116  158.7s echo clean   gap  28.73 ms  air  483.0 ms
+117  160.0s echo damaged no reply
+118  160.8s echo damaged no reply
+119  161.6s echo clean   gap  28.73 ms  air  483.0 ms
+gap_ms   n=104 min 12.61 median 28.71 max 29.15
+air_ms   n=104 min 482.93 median 483.33 max 483.61
+echo_ms  n=104 min 44.07 median 44.68 max 56.54
+answered with a valid checksum: 104/120
+echo damaged or missing: 13 at ['2.2s', '3.0s', '32.5s', '33.3s', '65.1s', '65.9s', '66.7s', '99.2s', '100.0s', '130.3s', '131.1s', '160.0s', '160.8s']
+dumps with flipped bytes vs the previous good dump: 0 (substitutions {})
+
+[exited with code 0]

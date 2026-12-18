@@ -1,0 +1,4770 @@
+[
+ {
+  "id": "C001",
+  "source": "raw0.txt:38",
+  "hex": "536d6173683f010002fec4",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 0,
+  "type_name": "social ping",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 766,
+  "badge_id_hex": "02fe",
+  "badge_id_class": "Start button",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: Flipper Zero raw IR timings (decoded to bytes by R4 at 3000 baud)",
+  "first_committed_utc": "2022-04-28T20:53Z",
+  "decoded": {},
+  "note": "Flipper raw signal 'Activate' (53 samples) decoded at 3000 baud; framing_errors=0",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "raw0.txt:38",
+    "note": "Flipper raw signal 'Activate' (53 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   },
+   {
+    "source": "raw0.txt:44",
+    "note": "Flipper raw signal 'RAW_53' (53 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   },
+   {
+    "source": "badge_notes.txt:36",
+    "note": "'--- alive code' (sent twice)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge_notes.txt:36",
+    "note": "'--- alive code' (sent twice)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge_notes.txt:75",
+    "note": "'--- activate'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge-notes.txt:36",
+    "note": "'--- alive code' (sent twice)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge-notes.txt:36",
+    "note": "'--- alive code' (sent twice)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge-notes.txt:88",
+    "note": "'--- activate'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "new_badge_tool.py:123",
+    "note": "start_con(): start_con_flag",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "cyphercon.ir:20",
+    "note": "Flipper raw signal 'Activate' (53 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C002",
+  "source": "raw0.txt:56",
+  "hex": "536d6173683f010001b90a",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 0,
+  "type_name": "social ping",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 441,
+  "badge_id_hex": "01b9",
+  "badge_id_class": "Standard badge",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: Flipper Zero raw IR timings (decoded to bytes by R4 at 3000 baud)",
+  "first_committed_utc": "2022-04-28T20:53Z",
+  "decoded": {},
+  "note": "Flipper raw signal 'K' (59 samples) decoded at 3000 baud; framing_errors=0",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "raw0.txt:56",
+    "note": "Flipper raw signal 'K' (59 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   },
+   {
+    "source": "raw0.txt:80",
+    "note": "Flipper raw signal 'Peacock' (59 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   },
+   {
+    "source": "raw0.txt:122",
+    "note": "Flipper raw signal 'K2' (59 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   },
+   {
+    "source": "raw0.txt:128",
+    "note": "Flipper raw signal 'K3' (59 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   },
+   {
+    "source": "raw0.txt:134",
+    "note": "Flipper raw signal 'K4' (59 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   },
+   {
+    "source": "raw0.txt:137",
+    "note": "Flipper raw signal '(unnamed bare data: line)' (59 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   },
+   {
+    "source": "raw0.txt:138",
+    "note": "Flipper raw signal '(unnamed bare data: line)' (59 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   },
+   {
+    "source": "raw0.txt:139",
+    "note": "Flipper raw signal '(unnamed bare data: line)' (59 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   },
+   {
+    "source": "mo_money_mo_problems.py:4",
+    "note": "comment in script: example ping '# 53 6D 61 73 68 3F 01 00 01 B9 0A'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge_spoof.py:4",
+    "note": "comment in script: example ping '# 53 6D 61 73 68 3F 01 00 01 B9 0A'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "new 5.txt:4",
+    "note": "comment in script: example ping '# 53 6D 61 73 68 3F 01 00 01 B9 0A'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "makeitwork.py:4",
+    "note": "comment in script: example ping '# 53 6D 61 73 68 3F 01 00 01 B9 0A'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "mogfuckery.py:4",
+    "note": "comment in script: example ping '# 53 6D 61 73 68 3F 01 00 01 B9 0A'",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C003",
+  "source": "raw0.txt:62",
+  "hex": "536d6173683f410101b90e",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 1,
+  "type_name": "request dump",
+  "status": 65,
+  "status_bits": [
+   "con_start",
+   "UNDEFINED_BITS_40"
+  ],
+  "badge_id": 441,
+  "badge_id_hex": "01b9",
+  "badge_id_class": "Standard badge",
+  "checksum_ok": false,
+  "byte_sum_mod256": 69,
+  "origin": "capture: Flipper Zero raw IR timings (decoded to bytes by R4 at 3000 baud)",
+  "first_committed_utc": "2022-04-28T20:53Z",
+  "decoded": {},
+  "note": "Flipper raw signal 'Ad' (63 samples) decoded at 3000 baud; framing_errors=0",
+  "defects": [
+   "Flipper signal 'Ad' has ragged timings (171-2281 us); differs from C002 in bytes [6, 7, 10]"
+  ],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "raw0.txt:62",
+    "note": "Flipper raw signal 'Ad' (63 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   }
+  ],
+  "links": {
+   "garbled_copy_of": "C002"
+  }
+ },
+ {
+  "id": "C004",
+  "source": "raw0.txt:68",
+  "hex": "536d6173683f0100024f73",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 0,
+  "type_name": "social ping",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 591,
+  "badge_id_hex": "024f",
+  "badge_id_class": "Founder",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: Flipper Zero raw IR timings (decoded to bytes by R4 at 3000 baud)",
+  "first_committed_utc": "2022-04-28T20:53Z",
+  "decoded": {},
+  "note": "Flipper raw signal 'C' (59 samples) decoded at 3000 baud; framing_errors=0",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "raw0.txt:68",
+    "note": "Flipper raw signal 'C' (59 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C005",
+  "source": "raw0.txt:74",
+  "hex": "536d6173683f010000368e",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 0,
+  "type_name": "social ping",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 54,
+  "badge_id_hex": "0036",
+  "badge_id_class": "Standard badge",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: Flipper Zero raw IR timings (decoded to bytes by R4 at 3000 baud)",
+  "first_committed_utc": "2022-04-28T20:53Z",
+  "decoded": {},
+  "note": "Flipper raw signal 'F' (111 samples) decoded at 3000 baud; framing_errors=0",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "raw0.txt:74",
+    "note": "Flipper raw signal 'F' (111 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   },
+   {
+    "source": "raw0.txt:74",
+    "note": "Flipper raw signal 'F' (111 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C006",
+  "source": "raw0.txt:86",
+  "hex": "536d6173683f0100024d75",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 0,
+  "type_name": "social ping",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 589,
+  "badge_id_hex": "024d",
+  "badge_id_class": "Founder",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: Flipper Zero raw IR timings (decoded to bytes by R4 at 3000 baud)",
+  "first_committed_utc": "2022-04-28T20:53Z",
+  "decoded": {},
+  "note": "Flipper raw signal 'Llama' (63 samples) decoded at 3000 baud; framing_errors=0",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "raw0.txt:86",
+    "note": "Flipper raw signal 'Llama' (63 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C007",
+  "source": "raw0.txt:92",
+  "hex": "536d6173683f0100021ba7",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 0,
+  "type_name": "social ping",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 539,
+  "badge_id_hex": "021b",
+  "badge_id_class": "Speaker or turkey baster",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: Flipper Zero raw IR timings (decoded to bytes by R4 at 3000 baud)",
+  "first_committed_utc": "2022-04-28T20:53Z",
+  "decoded": {},
+  "note": "Flipper raw signal 'L' (59 samples) decoded at 3000 baud; framing_errors=0",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "raw0.txt:92",
+    "note": "Flipper raw signal 'L' (59 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C008",
+  "source": "raw0.txt:98",
+  "hex": "536d6173683f000002a320",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 0,
+  "type_name": "social ping",
+  "status": 0,
+  "status_bits": [],
+  "badge_id": 675,
+  "badge_id_hex": "02a3",
+  "badge_id_class": "Outhouse or port-a-potty",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: Flipper Zero raw IR timings (decoded to bytes by R4 at 3000 baud)",
+  "first_committed_utc": "2022-04-28T20:53Z",
+  "decoded": {},
+  "note": "Flipper raw signal 'Outhouse' (111 samples) decoded at 3000 baud; framing_errors=0",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "raw0.txt:98",
+    "note": "Flipper raw signal 'Outhouse' (111 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   },
+   {
+    "source": "raw0.txt:98",
+    "note": "Flipper raw signal 'Outhouse' (111 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   },
+   {
+    "source": "raw0.txt:104",
+    "note": "Flipper raw signal 'Outhouse' (111 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   },
+   {
+    "source": "raw0.txt:104",
+    "note": "Flipper raw signal 'Outhouse' (111 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   },
+   {
+    "source": "badge_notes.txt:79",
+    "note": "'--- outhouse' (x4)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge_notes.txt:79",
+    "note": "'--- outhouse' (x4)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge_notes.txt:79-80",
+    "note": "'--- outhouse' (x4)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge_notes.txt:80",
+    "note": "'--- outhouse' (x4)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge-notes.txt:92",
+    "note": "'--- outhouse'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge-notes.txt:93",
+    "note": "'--- outhouse'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge-notes.txt:94",
+    "note": "'--- outhouse'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge-notes.txt:96",
+    "note": "'--- outhouse'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "new_badge_tool.py:111",
+    "note": "outhouse(): poop",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C009",
+  "source": "badge_notes.txt:1",
+  "hex": "536d6173683f030001b70a",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 0,
+  "type_name": "social ping",
+  "status": 3,
+  "status_bits": [
+   "con_start",
+   "sick"
+  ],
+  "badge_id": 439,
+  "badge_id_hex": "01b7",
+  "badge_id_class": "Standard badge",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T06:39Z, extended 2022-04-29T16:56Z",
+  "decoded": {},
+  "note": "labelled '-somebody'",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "badge_notes.txt:1",
+    "note": "labelled '-somebody'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge-notes.txt:1",
+    "note": "labelled '-somebody'",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C010",
+  "source": "badge_notes.txt:3",
+  "hex": "536d6173683f030000358d",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 0,
+  "type_name": "social ping",
+  "status": 3,
+  "status_bits": [
+   "con_start",
+   "sick"
+  ],
+  "badge_id": 53,
+  "badge_id_hex": "0035",
+  "badge_id_class": "Standard badge",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T06:39Z, extended 2022-04-29T16:56Z",
+  "decoded": {},
+  "note": "labelled '-winxp'",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "badge_notes.txt:3",
+    "note": "labelled '-winxp'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge-notes.txt:3",
+    "note": "labelled '-winxp'",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C011",
+  "source": "badge_notes.txt:4",
+  "hex": "536d6173683f0300020db3",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 0,
+  "type_name": "social ping",
+  "status": 3,
+  "status_bits": [
+   "con_start",
+   "sick"
+  ],
+  "badge_id": 525,
+  "badge_id_hex": "020d",
+  "badge_id_class": "Speaker or turkey baster",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T06:39Z, extended 2022-04-29T16:56Z",
+  "decoded": {},
+  "note": "labelled '-evilmog'",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "badge_notes.txt:4",
+    "note": "labelled '-evilmog'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge-notes.txt:4",
+    "note": "labelled '-evilmog'",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C012",
+  "source": "badge_notes.txt:5",
+  "hex": "536d6173683f01000103c0",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 0,
+  "type_name": "social ping",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 259,
+  "badge_id_hex": "0103",
+  "badge_id_class": "Standard badge",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T06:39Z, extended 2022-04-29T16:56Z",
+  "decoded": {},
+  "note": "labelled '- pink - 34c'",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "badge_notes.txt:5",
+    "note": "labelled '- pink - 34c'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge-notes.txt:5",
+    "note": "labelled '- pink - 34c'",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C013",
+  "source": "badge_notes.txt:6",
+  "hex": "536d6173683f030002427e",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 0,
+  "type_name": "social ping",
+  "status": 3,
+  "status_bits": [
+   "con_start",
+   "sick"
+  ],
+  "badge_id": 578,
+  "badge_id_hex": "0242",
+  "badge_id_class": "Founder",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T06:39Z, extended 2022-04-29T16:56Z",
+  "decoded": {},
+  "note": "labelled '- purple - 282'",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "badge_notes.txt:6",
+    "note": "labelled '- purple - 282'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge-notes.txt:6",
+    "note": "labelled '- purple - 282'",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C014",
+  "source": "badge_notes.txt:7",
+  "hex": "536d6173683f0300028d33",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 0,
+  "type_name": "social ping",
+  "status": 3,
+  "status_bits": [
+   "con_start",
+   "sick"
+  ],
+  "badge_id": 653,
+  "badge_id_hex": "028d",
+  "badge_id_class": "Vendor or bird seed bag",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T06:39Z, extended 2022-04-29T16:56Z",
+  "decoded": {},
+  "note": "labelled '2cd = 29a'",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "badge_notes.txt:7",
+    "note": "labelled '2cd = 29a'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge-notes.txt:7",
+    "note": "labelled '2cd = 29a'",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C015",
+  "source": "badge_notes.txt:8",
+  "hex": "536d6173683f010001a71c",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 0,
+  "type_name": "social ping",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 423,
+  "badge_id_hex": "01a7",
+  "badge_id_class": "Standard badge",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T06:39Z, extended 2022-04-29T16:56Z",
+  "decoded": {},
+  "note": "labelled '- pink'",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "badge_notes.txt:8",
+    "note": "labelled '- pink'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge-notes.txt:8",
+    "note": "labelled '- pink'",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C016",
+  "source": "badge_notes.txt:9",
+  "hex": "536d6173683f030000ccf6",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 0,
+  "type_name": "social ping",
+  "status": 3,
+  "status_bits": [
+   "con_start",
+   "sick"
+  ],
+  "badge_id": 204,
+  "badge_id_hex": "00cc",
+  "badge_id_class": "Standard badge",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T06:39Z, extended 2022-04-29T16:56Z",
+  "decoded": {},
+  "note": "labelled '- pink'",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "badge_notes.txt:9",
+    "note": "labelled '- pink'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge-notes.txt:9",
+    "note": "labelled '- pink'",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C017",
+  "source": "badge_notes.txt:15",
+  "hex": "536d6173683f030002b70a",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 0,
+  "type_name": "social ping",
+  "status": 3,
+  "status_bits": [
+   "con_start",
+   "sick"
+  ],
+  "badge_id": 695,
+  "badge_id_hex": "02b7",
+  "badge_id_class": "Outhouse or port-a-potty",
+  "checksum_ok": false,
+  "byte_sum_mod256": 1,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T06:39Z, extended 2022-04-29T16:56Z",
+  "decoded": {},
+  "note": "unlabelled \\x-escaped ping (hand-edited variant of line 1: id 01B7 -> 02B7, checksum not recomputed)",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "badge_notes.txt:15",
+    "note": "unlabelled \\x-escaped ping (hand-edited variant of line 1: id 01B7 -> 02B7, checksum not recomputed)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge-notes.txt:15",
+    "note": "unlabelled \\x-escaped ping (hand-edited variant of line 1: id 01B7 -> 02B7, checksum not recomputed)",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C018",
+  "source": "badge_notes.txt:17",
+  "hex": "536d6173683f000102ffc3",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 1,
+  "type_name": "request dump",
+  "status": 0,
+  "status_bits": [],
+  "badge_id": 767,
+  "badge_id_hex": "02ff",
+  "badge_id_class": "Vendo",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T06:39Z, extended 2022-04-29T16:56Z",
+  "decoded": {},
+  "note": "unlabelled: vendo dump request, dump (leading 0x53 of the dump header missing in the paste), then another request",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "badge_notes.txt:17",
+    "note": "unlabelled: vendo dump request, dump (leading 0x53 of the dump header missing in the paste), then another request",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge_notes.txt:22-23",
+    "note": "unlabelled: vendo dump request, dump (leading 0x53 of the dump header missing in the paste), then another request",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge_notes.txt:26",
+    "note": "'--- dead evilmog'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge_notes.txt:40",
+    "note": "'--- alive evilmog'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge_notes.txt:50",
+    "note": "'---alive evilmog + egg'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge_notes.txt:60",
+    "note": "bare vendo dump request after '---end'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge_notes.txt:83",
+    "note": "request + dump; '15 poo ** / 208 food ** / 9 credits ** / egg / asleep / alive' (badge_notes.txt:91-97); asterisks mark food/poop/once bytes",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge_notes.txt:100",
+    "note": "request + dump; 'cleared poop / 2 / 192 / 9' (badge_notes.txt:109-112)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge_notes.txt:115",
+    "note": "request + dump; 'not showing on big screen / 10 credits' (badge_notes.txt:123-125)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge_notes.txt:128-138",
+    "note": "request + dump, one byte per line with '<<<< Byte 48' markers on the 00 0A (pooped) bytes at lines 175-176",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge_notes.txt:183",
+    "note": "request + dump (unlabelled)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "mog_alive:1",
+    "note": "file name: mog_alive (evilmog badge alive)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "mog_dead:1",
+    "note": "file name: mog_dead (evilmog badge dead)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "zapp0.txt:1-11",
+    "note": "zapp capture 0; '<<<' marks on lines 48-49 (00 aa)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "zapp1.txt:1-11",
+    "note": "zapp capture 1; '<<<<' marks on lines 48-49 (00 aa)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "zapp3.txt:3-13",
+    "note": "zapp capture 3, headed 'Before Debit'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "zapp4.txt:1-11",
+    "note": "zapp capture 4 (after debit); per-byte labels incl. '58 SPENT' at line 24 (labels otherwise misaligned)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "zapp5555.txt:1-11",
+    "note": "zapp capture '5555' (byte-identical to zapp4 capture, no labels)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "decode_magic_evilmog:1",
+    "note": "request + dump of evilmog 0x020d after bitmap fill",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge_spoof.py:45",
+    "note": "bigmsg: request + forged dump WITHOUT checksum byte (make_cs() appends it at badge_spoof.py:53); car_fucker_notes:37-43 dump with sleep_time bytes 00 24 -> FF FF",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "car_fucker_notes:3",
+    "note": "'-- This is to request for vending' (pasted with a leading FF byte)",
+    "medium": "serial/hex text",
+    "defects": [
+     "preceded in source by stray byte(s) ff"
+    ]
+   },
+   {
+    "source": "car_fucker_notes:7",
+    "note": "request + dump (same as decode_magic_evilmog:1-7)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "car_fucker_notes:21",
+    "note": "request + dump, bitmap now all FF",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "car_fucker_notes:29",
+    "note": "request + dump",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "car_fucker_notes:37",
+    "note": "request + dump (this is the dump badge_spoof.py:45 was derived from)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "car_fucker_notes:45",
+    "note": "request + dump with one byte too many (\u2026 A7 21 32 DF)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "zapp_reset_state.txt:1-11",
+    "note": "zapp badge after reset (commit 'SPI flash ded end')",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "notes.txt:1",
+    "note": "request + dump; '15 poo ** / 208 food ** / 9 credits **; egg, asleep, alive'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "notes.txt:18",
+    "note": "request + dump; 'cleared poop / 2 / 192 / 9'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "notes.txt:33",
+    "note": "request + dump; 'not showing on big screen / 10 credits'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "notes.txt:46",
+    "note": "request + dump (unlabelled)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "notes.txt:54",
+    "note": "request + dump (unlabelled)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "new 1.txt:1",
+    "note": "vendo dump request alone",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "new 2.txt:1",
+    "note": "request + dump; '15 poo / 208 food / 9 credits / egg / asleep / alive'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "new 2.txt:18",
+    "note": "request + dump; 'cleared poop / 2 / 192 / 9'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "new 2.txt:33",
+    "note": "request + dump; 'not showing on big screen / 10 credits'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "new 2.txt:46",
+    "note": "request + dump (unlabelled)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "new 2.txt:54",
+    "note": "request + dump (unlabelled), followed by 'VENDING MACHINE / 1 / 251 / 26' at lines 62-66",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "new 2.txt:78",
+    "note": "request + dump (unlabelled)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "new 2.txt:87",
+    "note": "request + dump (unlabelled)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "new 2.txt:96",
+    "note": "request + dump (unlabelled)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "new 4.txt:6",
+    "note": "vendo dump request",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge-notes.txt:17",
+    "note": "unlabelled: vendo dump request, dump (leading 0x53 of the dump header missing in the paste), then another request",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge-notes.txt:22-23",
+    "note": "unlabelled: vendo dump request, dump (leading 0x53 of the dump header missing in the paste), then another request",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge-notes.txt:26",
+    "note": "'--- dead evilmog'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge-notes.txt:40",
+    "note": "'--- alive evilmog'; followed by free text 'why does vending is checking two of the values ... social bits and how much you spent' (badge-notes.txt:55-58)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge-notes.txt:61",
+    "note": "'---alive evilmog + egg'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge-notes.txt:71",
+    "note": "bare vendo dump request after '---end'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "Never Die.txt:3",
+    "note": "request + dump inside a ''' block; decode text at lines 15-41 describes this badge (spent 732, seen 768, 36 credits left)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "random_notes.txt:1",
+    "note": "request + dump (same as decode_magic_evilmog:1-7)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "makeitwork.py:45",
+    "note": "bigmsg (same as badge_spoof.py:45), unused (commented out at makeitwork.py:52-55)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "new_badge_tool.py:26",
+    "note": "vendo(): 'pretend to be a vending machine - send a code, badge dumps status back'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "cyphercon.ir:80",
+    "note": "Flipper raw signal 'Dump_v' (53 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C019",
+  "source": "badge_notes.txt:17-22",
+  "hex": "536d6173683f010201030f0000001c021b00009100067a000903001166000da20000001b000e000a00000020001008800000000000000000000000000000020010400000000000092004002020010000200a000021200060808200a080f800809e808000000021a00038412b00000d00000002000000000000c0ff000501d8cd25",
+  "len": 129,
+  "expected_len": 145,
+  "length_ok": false,
+  "type": 2,
+  "type_name": "data dump",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 259,
+  "badge_id_hex": "0103",
+  "badge_id_class": "Standard badge",
+  "checksum_ok": false,
+  "byte_sum_mod256": 126,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T06:39Z, extended 2022-04-29T16:56Z",
+  "decoded": {
+   "flags": 15,
+   "flags_hex": "0f",
+   "flags_set": [
+    "con_started",
+    "has_or_had_pink_eye",
+    "pink_eye_cured",
+    "has_egg"
+   ],
+   "spent": 0,
+   "sick_from": 28,
+   "egg_from": 539,
+   "clicks_social_pings_sent": 145,
+   "sleep_time_s": 1658,
+   "active_time_s": 2307,
+   "hyper_time_s": 4454,
+   "prego_time_s": 3490,
+   "died": 0,
+   "ate": 27,
+   "pooped": 14,
+   "knocked_up": 10,
+   "quest_id": 0,
+   "fields_trustworthy": false,
+   "why": "frame length != 145; only header-side fields decoded positionally; bitmap/food/poop/state/once NOT decoded",
+   "tail_if_last_7_bytes_intact": {
+    "anchor": "byte before tail is c0 as in clean dumps",
+    "food": 255,
+    "poop": 0,
+    "state_hex": "0501",
+    "once_hex": "d8cd",
+    "checksum_byte": "25"
+   }
+  },
+  "note": "unlabelled: vendo dump request, dump (leading 0x53 of the dump header missing in the paste), then another request",
+  "defects": [
+   "leading 0x53 absent in source text; restored in hex"
+  ],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "badge_notes.txt:17-22",
+    "note": "unlabelled: vendo dump request, dump (leading 0x53 of the dump header missing in the paste), then another request",
+    "medium": "serial/hex text",
+    "defects": [
+     "leading 0x53 absent in source text; restored in hex"
+    ]
+   },
+   {
+    "source": "badge-notes.txt:17-22",
+    "note": "unlabelled: vendo dump request, dump (leading 0x53 of the dump header missing in the paste), then another request",
+    "medium": "serial/hex text",
+    "defects": [
+     "leading 0x53 absent in source text; restored in hex"
+    ]
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C020",
+  "source": "badge_notes.txt:26-31",
+  "hex": "536d6173683f0302020d83004b013b02ff00014d00082b0012590023a6000532000200230006000400000004c0d20000020000022002000042220000000108010400000c81080201030081024216032e44000001c01a0004000000000000012000003a00000004b5080000000008012b00001a00000000000000000000c000560001639290",
+  "len": 133,
+  "expected_len": 145,
+  "length_ok": false,
+  "type": 2,
+  "type_name": "data dump",
+  "status": 3,
+  "status_bits": [
+   "con_start",
+   "sick"
+  ],
+  "badge_id": 525,
+  "badge_id_hex": "020d",
+  "badge_id_class": "Speaker or turkey baster",
+  "checksum_ok": false,
+  "byte_sum_mod256": 115,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T06:39Z, extended 2022-04-29T16:56Z",
+  "decoded": {
+   "flags": 131,
+   "flags_hex": "83",
+   "flags_set": [
+    "con_started",
+    "has_or_had_pink_eye",
+    "is_dead"
+   ],
+   "spent": 75,
+   "sick_from": 315,
+   "egg_from": 767,
+   "clicks_social_pings_sent": 333,
+   "sleep_time_s": 2091,
+   "active_time_s": 4697,
+   "hyper_time_s": 9126,
+   "prego_time_s": 1330,
+   "died": 2,
+   "ate": 35,
+   "pooped": 6,
+   "knocked_up": 4,
+   "quest_id": 0,
+   "fields_trustworthy": false,
+   "why": "frame length != 145; only header-side fields decoded positionally; bitmap/food/poop/state/once NOT decoded",
+   "tail_if_last_7_bytes_intact": {
+    "anchor": "byte before tail is c0 as in clean dumps",
+    "food": 0,
+    "poop": 86,
+    "state_hex": "0001",
+    "once_hex": "6392",
+    "checksum_byte": "90"
+   },
+   "alignment_vs_clean_dump": {
+    "reference_id": "C029",
+    "differing_bytes": 36,
+    "ops": [
+     "replace ref[6:7]=01 cap[6:7]=03",
+     "replace ref[10:11]=07 cap[10:11]=83",
+     "replace ref[19:20]=60 cap[19:20]=4d",
+     "replace ref[21:23]=09ec cap[21:23]=082b",
+     "replace ref[24:26]=1528 cap[24:26]=1259",
+     "replace ref[27:29]=279f cap[27:29]=23a6",
+     "replace ref[30:32]=0b26 cap[30:32]=0532",
+     "replace ref[35:36]=26 cap[35:36]=23",
+     "replace ref[37:38]=0a cap[37:38]=06",
+     "replace ref[39:40]=07 cap[39:40]=04",
+     "delete ref[46:58]=044030011800000000000000 cap[46:46]=",
+     "replace ref[74:75]=09 cap[62:63]=08",
+     "replace ref[109:110]=08 cap[97:98]=00",
+     "replace ref[130:131]=02 cap[118:119]=00",
+     "replace ref[138:145]=cc1302097b9da5 cap[126:133]=00560001639290"
+    ],
+    "reading": "differences in counter fields (offsets 10-45) are expected between two dumps; delete/insert ops and 00->80 / xx->xx|80 substitutions are capture damage"
+   }
+  },
+  "note": "'--- dead evilmog'",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "badge_notes.txt:26-31",
+    "note": "'--- dead evilmog'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "mog_dead:1-6",
+    "note": "file name: mog_dead (evilmog badge dead)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge-notes.txt:26-31",
+    "note": "'--- dead evilmog'",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C021",
+  "source": "badge_notes.txt:40-46",
+  "hex": "536d6173683f0302020d03004b013b02ff00014d0008720012590023a6000532000200230006000400000004c0d20440300118000000000000000000020000022002000042220000000108010400000c81080201030081024216032e44000001c01a0004000000000000012000003a00800086808080012b00001a00000000000000000000c0ff000101ba0258",
+  "len": 141,
+  "expected_len": 145,
+  "length_ok": false,
+  "type": 2,
+  "type_name": "data dump",
+  "status": 3,
+  "status_bits": [
+   "con_start",
+   "sick"
+  ],
+  "badge_id": 525,
+  "badge_id_hex": "020d",
+  "badge_id_class": "Speaker or turkey baster",
+  "checksum_ok": false,
+  "byte_sum_mod256": 189,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T06:39Z, extended 2022-04-29T16:56Z",
+  "decoded": {
+   "flags": 3,
+   "flags_hex": "03",
+   "flags_set": [
+    "con_started",
+    "has_or_had_pink_eye"
+   ],
+   "spent": 75,
+   "sick_from": 315,
+   "egg_from": 767,
+   "clicks_social_pings_sent": 333,
+   "sleep_time_s": 2162,
+   "active_time_s": 4697,
+   "hyper_time_s": 9126,
+   "prego_time_s": 1330,
+   "died": 2,
+   "ate": 35,
+   "pooped": 6,
+   "knocked_up": 4,
+   "quest_id": 0,
+   "fields_trustworthy": false,
+   "why": "frame length != 145; only header-side fields decoded positionally; bitmap/food/poop/state/once NOT decoded",
+   "tail_if_last_7_bytes_intact": {
+    "anchor": "byte before tail is c0 as in clean dumps",
+    "food": 255,
+    "poop": 0,
+    "state_hex": "0101",
+    "once_hex": "ba02",
+    "checksum_byte": "58"
+   },
+   "alignment_vs_clean_dump": {
+    "reference_id": "C029",
+    "differing_bytes": 36,
+    "ops": [
+     "replace ref[6:7]=01 cap[6:7]=03",
+     "replace ref[10:11]=07 cap[10:11]=03",
+     "replace ref[19:20]=60 cap[19:20]=4d",
+     "replace ref[21:23]=09ec cap[21:23]=0872",
+     "replace ref[24:26]=1528 cap[24:26]=1259",
+     "replace ref[27:29]=279f cap[27:29]=23a6",
+     "replace ref[30:32]=0b26 cap[30:32]=0532",
+     "replace ref[35:36]=26 cap[35:36]=23",
+     "replace ref[37:38]=0a cap[37:38]=06",
+     "replace ref[39:40]=07 cap[39:40]=04",
+     "replace ref[74:75]=09 cap[74:75]=08",
+     "replace ref[109:110]=08 cap[109:110]=00",
+     "insert ref[112:112]= cap[112:113]=80",
+     "replace ref[113:122]=0004b5080000000008 cap[114:118]=86808080",
+     "replace ref[130:131]=02 cap[126:127]=00",
+     "replace ref[138:140]=cc13 cap[134:139]=ff000101ba",
+     "replace ref[141:145]=097b9da5 cap[140:141]=58"
+    ],
+    "reading": "differences in counter fields (offsets 10-45) are expected between two dumps; delete/insert ops and 00->80 / xx->xx|80 substitutions are capture damage"
+   }
+  },
+  "note": "'--- alive evilmog'",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "badge_notes.txt:40-46",
+    "note": "'--- alive evilmog'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "mog_alive:1-7",
+    "note": "file name: mog_alive (evilmog badge alive)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge-notes.txt:41-53",
+    "note": "'--- alive evilmog'; followed by free text 'why does vending is checking two of the values ... social bits and how much you spent' (badge-notes.txt:55-58)",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C022",
+  "source": "badge_notes.txt:50-56",
+  "hex": "536d6173683f0102020d0f004b013b021b00014e0008ec0014b10024d2000909000200230006000500000004c0d20440300118000000000000000000020000022002000042220000000108010400000c81080201030081024216032e44000001c01a0004000000000000012000883a800004b5080000000008012b00001a00000002000000000000c0d00f05091d9766",
+  "len": 144,
+  "expected_len": 145,
+  "length_ok": false,
+  "type": 2,
+  "type_name": "data dump",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 525,
+  "badge_id_hex": "020d",
+  "badge_id_class": "Speaker or turkey baster",
+  "checksum_ok": false,
+  "byte_sum_mod256": 0,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T06:39Z, extended 2022-04-29T16:56Z",
+  "decoded": {
+   "flags": 15,
+   "flags_hex": "0f",
+   "flags_set": [
+    "con_started",
+    "has_or_had_pink_eye",
+    "pink_eye_cured",
+    "has_egg"
+   ],
+   "spent": 75,
+   "sick_from": 315,
+   "egg_from": 539,
+   "clicks_social_pings_sent": 334,
+   "sleep_time_s": 2284,
+   "active_time_s": 5297,
+   "hyper_time_s": 9426,
+   "prego_time_s": 2313,
+   "died": 2,
+   "ate": 35,
+   "pooped": 6,
+   "knocked_up": 5,
+   "quest_id": 0,
+   "fields_trustworthy": false,
+   "why": "frame length != 145; only header-side fields decoded positionally; bitmap/food/poop/state/once NOT decoded",
+   "tail_if_last_7_bytes_intact": {
+    "anchor": "byte before tail is c0 as in clean dumps",
+    "food": 208,
+    "poop": 15,
+    "state_hex": "0509",
+    "once_hex": "1d97",
+    "checksum_byte": "66"
+   },
+   "alignment_vs_clean_dump": {
+    "reference_id": "C029",
+    "differing_bytes": 35,
+    "ops": [
+     "replace ref[10:11]=07 cap[10:11]=0f",
+     "replace ref[16:17]=ff cap[16:17]=1b",
+     "replace ref[19:20]=60 cap[19:29]=4e0008ec0014b10024d2",
+     "replace ref[22:32]=ec00152800279f000b26 cap[31:32]=09",
+     "replace ref[35:36]=26 cap[35:36]=23",
+     "replace ref[37:38]=0a cap[37:38]=06",
+     "replace ref[39:40]=07 cap[39:40]=05",
+     "replace ref[74:75]=09 cap[74:75]=08",
+     "replace ref[109:110]=08 cap[109:110]=88",
+     "replace ref[111:113]=0000 cap[111:112]=80",
+     "replace ref[138:141]=cc1302 cap[137:140]=d00f05",
+     "replace ref[142:145]=7b9da5 cap[141:144]=1d9766"
+    ],
+    "reading": "differences in counter fields (offsets 10-45) are expected between two dumps; delete/insert ops and 00->80 / xx->xx|80 substitutions are capture damage"
+   }
+  },
+  "note": "'---alive evilmog + egg'",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "badge_notes.txt:50-56",
+    "note": "'---alive evilmog + egg'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge-notes.txt:61-67",
+    "note": "'---alive evilmog + egg'",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C023",
+  "source": "badge_notes.txt:63",
+  "hex": "536d6173683f0300028937",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 0,
+  "type_name": "social ping",
+  "status": 3,
+  "status_bits": [
+   "con_start",
+   "sick"
+  ],
+  "badge_id": 649,
+  "badge_id_hex": "0289",
+  "badge_id_class": "Vendor or bird seed bag",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T06:39Z, extended 2022-04-29T16:56Z",
+  "decoded": {},
+  "note": "'--- feed code'",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "badge_notes.txt:63",
+    "note": "'--- feed code'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge-notes.txt:74",
+    "note": "'--- feed code'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "new_badge_tool.py:103",
+    "note": "feed(): feed_me",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C024",
+  "source": "badge_notes.txt:67",
+  "hex": "536d6173683f000002c102",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 0,
+  "type_name": "social ping",
+  "status": 0,
+  "status_bits": [],
+  "badge_id": 705,
+  "badge_id_hex": "02c1",
+  "badge_id_class": "Snake oil",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T06:39Z, extended 2022-04-29T16:56Z",
+  "decoded": {},
+  "note": "'--- pinkeye cure' (sent twice)",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "badge_notes.txt:67",
+    "note": "'--- pinkeye cure' (sent twice)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge_notes.txt:67",
+    "note": "'--- pinkeye cure' (sent twice)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge_notes.txt:71",
+    "note": "'---test' (same bytes as pinkeye cure)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge_notes.txt:71",
+    "note": "'---test' (same bytes as pinkeye cure)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge-notes.txt:78",
+    "note": "'--- pinkeye cure'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge-notes.txt:79",
+    "note": "'--- pinkeye cure'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge-notes.txt:83",
+    "note": "'---test'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "badge-notes.txt:84",
+    "note": "'---test'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "new_badge_tool.py:107",
+    "note": "pinkeye(): pinkeye_cure",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C025",
+  "source": "badge_notes.txt:84-88",
+  "hex": "536d6173683f0102020d07004b013b02ff00014e00099b0014b10024d2000966000200230006000500000004c0d20000020000022002000042220000000108010400000c81080201030081024216032e44000001c01a0004000000000000012000083a00000004b5080000000008012b00001a00000002000000000000c0d00f01095121c3",
+  "len": 133,
+  "expected_len": 145,
+  "length_ok": false,
+  "type": 2,
+  "type_name": "data dump",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 525,
+  "badge_id_hex": "020d",
+  "badge_id_class": "Speaker or turkey baster",
+  "checksum_ok": false,
+  "byte_sum_mod256": 115,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T06:39Z, extended 2022-04-29T16:56Z",
+  "decoded": {
+   "flags": 7,
+   "flags_hex": "07",
+   "flags_set": [
+    "con_started",
+    "has_or_had_pink_eye",
+    "pink_eye_cured"
+   ],
+   "spent": 75,
+   "sick_from": 315,
+   "egg_from": 767,
+   "clicks_social_pings_sent": 334,
+   "sleep_time_s": 2459,
+   "active_time_s": 5297,
+   "hyper_time_s": 9426,
+   "prego_time_s": 2406,
+   "died": 2,
+   "ate": 35,
+   "pooped": 6,
+   "knocked_up": 5,
+   "quest_id": 0,
+   "fields_trustworthy": false,
+   "why": "frame length != 145; only header-side fields decoded positionally; bitmap/food/poop/state/once NOT decoded",
+   "tail_if_last_7_bytes_intact": {
+    "anchor": "byte before tail is c0 as in clean dumps",
+    "food": 208,
+    "poop": 15,
+    "state_hex": "0109",
+    "once_hex": "5121",
+    "checksum_byte": "c3"
+   },
+   "alignment_vs_clean_dump": {
+    "reference_id": "C029",
+    "differing_bytes": 30,
+    "ops": [
+     "replace ref[19:20]=60 cap[19:20]=4e",
+     "replace ref[22:23]=ec cap[22:23]=9b",
+     "replace ref[24:26]=1528 cap[24:26]=14b1",
+     "replace ref[27:29]=279f cap[27:29]=24d2",
+     "replace ref[30:32]=0b26 cap[30:32]=0966",
+     "replace ref[35:36]=26 cap[35:36]=23",
+     "replace ref[37:38]=0a cap[37:38]=06",
+     "replace ref[39:40]=07 cap[39:40]=05",
+     "delete ref[46:58]=044030011800000000000000 cap[46:46]=",
+     "replace ref[74:75]=09 cap[62:63]=08",
+     "replace ref[138:141]=cc1302 cap[126:129]=d00f01",
+     "replace ref[142:145]=7b9da5 cap[130:133]=5121c3"
+    ],
+    "reading": "differences in counter fields (offsets 10-45) are expected between two dumps; delete/insert ops and 00->80 / xx->xx|80 substitutions are capture damage"
+   }
+  },
+  "note": "request + dump; '15 poo ** / 208 food ** / 9 credits ** / egg / asleep / alive' (badge_notes.txt:91-97); asterisks mark food/poop/once bytes",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "badge_notes.txt:84-88",
+    "note": "request + dump; '15 poo ** / 208 food ** / 9 credits ** / egg / asleep / alive' (badge_notes.txt:91-97); asterisks mark food/poop/once bytes",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "notes.txt:2-6",
+    "note": "request + dump; '15 poo ** / 208 food ** / 9 credits **; egg, asleep, alive'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "new 2.txt:2-6",
+    "note": "request + dump; '15 poo / 208 food / 9 credits / egg / asleep / alive'",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C026",
+  "source": "badge_notes.txt:101-107",
+  "hex": "536d6173683f0102020d0f004b013b021b0001510009ec0014b100251c0009b000020023000a000600000004c0d20440300118000000000000000000020000022002000042220000000108010400000c81080201030081024216032e44000001c01a000400000000000001200008ba000080040000000008012b00001a00000002000000000000c0c80007092cf810",
+  "len": 143,
+  "expected_len": 145,
+  "length_ok": false,
+  "type": 2,
+  "type_name": "data dump",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 525,
+  "badge_id_hex": "020d",
+  "badge_id_class": "Speaker or turkey baster",
+  "checksum_ok": false,
+  "byte_sum_mod256": 67,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T06:39Z, extended 2022-04-29T16:56Z",
+  "decoded": {
+   "flags": 15,
+   "flags_hex": "0f",
+   "flags_set": [
+    "con_started",
+    "has_or_had_pink_eye",
+    "pink_eye_cured",
+    "has_egg"
+   ],
+   "spent": 75,
+   "sick_from": 315,
+   "egg_from": 539,
+   "clicks_social_pings_sent": 337,
+   "sleep_time_s": 2540,
+   "active_time_s": 5297,
+   "hyper_time_s": 9500,
+   "prego_time_s": 2480,
+   "died": 2,
+   "ate": 35,
+   "pooped": 10,
+   "knocked_up": 6,
+   "quest_id": 0,
+   "fields_trustworthy": false,
+   "why": "frame length != 145; only header-side fields decoded positionally; bitmap/food/poop/state/once NOT decoded",
+   "tail_if_last_7_bytes_intact": {
+    "anchor": "byte before tail is c0 as in clean dumps",
+    "food": 200,
+    "poop": 0,
+    "state_hex": "0709",
+    "once_hex": "2cf8",
+    "checksum_byte": "10"
+   },
+   "alignment_vs_clean_dump": {
+    "reference_id": "C029",
+    "differing_bytes": 22,
+    "ops": [
+     "replace ref[10:11]=07 cap[10:11]=0f",
+     "replace ref[16:17]=ff cap[16:17]=1b",
+     "replace ref[19:20]=60 cap[19:20]=51",
+     "replace ref[24:26]=1528 cap[24:26]=14b1",
+     "replace ref[27:29]=279f cap[27:29]=251c",
+     "replace ref[30:32]=0b26 cap[30:32]=09b0",
+     "replace ref[35:36]=26 cap[35:36]=23",
+     "replace ref[39:40]=07 cap[39:40]=06",
+     "replace ref[74:75]=09 cap[74:75]=08",
+     "replace ref[110:111]=3a cap[110:111]=ba",
+     "replace ref[113:114]=00 cap[113:114]=80",
+     "delete ref[115:117]=b508 cap[115:115]=",
+     "replace ref[138:141]=cc1302 cap[136:139]=c80007",
+     "replace ref[142:145]=7b9da5 cap[140:143]=2cf810"
+    ],
+    "reading": "differences in counter fields (offsets 10-45) are expected between two dumps; delete/insert ops and 00->80 / xx->xx|80 substitutions are capture damage"
+   }
+  },
+  "note": "request + dump; 'cleared poop / 2 / 192 / 9' (badge_notes.txt:109-112)",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "badge_notes.txt:101-107",
+    "note": "request + dump; 'cleared poop / 2 / 192 / 9' (badge_notes.txt:109-112)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "notes.txt:19-25",
+    "note": "request + dump; 'cleared poop / 2 / 192 / 9'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "new 2.txt:19-25",
+    "note": "request + dump; 'cleared poop / 2 / 192 / 9'",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C027",
+  "source": "badge_notes.txt:115-121",
+  "hex": "536d6173683f0102020d0f004b013b021b0001510009ec0014b100259f000a1b00020026000a000700000004c0d20440300118000000000000000000020000022002000042220000000108010400000c81080201030081024216032e44000001c01a0004000000000000012000083a00000004b5080000000008012b00801a008080000000000000c0fb0407010e56ae",
+  "len": 144,
+  "expected_len": 145,
+  "length_ok": false,
+  "type": 2,
+  "type_name": "data dump",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 525,
+  "badge_id_hex": "020d",
+  "badge_id_class": "Speaker or turkey baster",
+  "checksum_ok": false,
+  "byte_sum_mod256": 126,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T06:39Z, extended 2022-04-29T16:56Z",
+  "decoded": {
+   "flags": 15,
+   "flags_hex": "0f",
+   "flags_set": [
+    "con_started",
+    "has_or_had_pink_eye",
+    "pink_eye_cured",
+    "has_egg"
+   ],
+   "spent": 75,
+   "sick_from": 315,
+   "egg_from": 539,
+   "clicks_social_pings_sent": 337,
+   "sleep_time_s": 2540,
+   "active_time_s": 5297,
+   "hyper_time_s": 9631,
+   "prego_time_s": 2587,
+   "died": 2,
+   "ate": 38,
+   "pooped": 10,
+   "knocked_up": 7,
+   "quest_id": 0,
+   "fields_trustworthy": false,
+   "why": "frame length != 145; only header-side fields decoded positionally; bitmap/food/poop/state/once NOT decoded",
+   "tail_if_last_7_bytes_intact": {
+    "anchor": "byte before tail is c0 as in clean dumps",
+    "food": 251,
+    "poop": 4,
+    "state_hex": "0701",
+    "once_hex": "0e56",
+    "checksum_byte": "ae"
+   },
+   "alignment_vs_clean_dump": {
+    "reference_id": "C029",
+    "differing_bytes": 20,
+    "ops": [
+     "replace ref[10:11]=07 cap[10:11]=0f",
+     "replace ref[16:17]=ff cap[16:17]=1b",
+     "replace ref[19:20]=60 cap[19:20]=51",
+     "replace ref[24:26]=1528 cap[24:26]=14b1",
+     "replace ref[27:28]=27 cap[27:28]=25",
+     "replace ref[30:32]=0b26 cap[30:32]=0a1b",
+     "replace ref[74:75]=09 cap[74:75]=08",
+     "replace ref[125:126]=00 cap[125:126]=80",
+     "replace ref[128:131]=000002 cap[128:130]=8080",
+     "replace ref[138:145]=cc1302097b9da5 cap[137:144]=fb0407010e56ae"
+    ],
+    "reading": "differences in counter fields (offsets 10-45) are expected between two dumps; delete/insert ops and 00->80 / xx->xx|80 substitutions are capture damage"
+   }
+  },
+  "note": "request + dump; 'not showing on big screen / 10 credits' (badge_notes.txt:123-125)",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "badge_notes.txt:115-121",
+    "note": "request + dump; 'not showing on big screen / 10 credits' (badge_notes.txt:123-125)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "notes.txt:33-39",
+    "note": "request + dump; 'not showing on big screen / 10 credits'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "new 2.txt:33-39",
+    "note": "request + dump; 'not showing on big screen / 10 credits'",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C028",
+  "source": "badge_notes.txt:139-181",
+  "hex": "536d6173683f0102020d07004b013b02ff0001600009ec001528002737000b2600020026000a000700000004c0d20440300118000000000000000000020000022002000042220000000109010400000c81080201030081024216032e44000001c01a0004000000000000012000083a00000004b508000000008c20001a00000002000000000000c0d41103097b1a89",
+  "len": 143,
+  "expected_len": 145,
+  "length_ok": false,
+  "type": 2,
+  "type_name": "data dump",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 525,
+  "badge_id_hex": "020d",
+  "badge_id_class": "Speaker or turkey baster",
+  "checksum_ok": false,
+  "byte_sum_mod256": 120,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T06:39Z, extended 2022-04-29T16:56Z",
+  "decoded": {
+   "flags": 7,
+   "flags_hex": "07",
+   "flags_set": [
+    "con_started",
+    "has_or_had_pink_eye",
+    "pink_eye_cured"
+   ],
+   "spent": 75,
+   "sick_from": 315,
+   "egg_from": 767,
+   "clicks_social_pings_sent": 352,
+   "sleep_time_s": 2540,
+   "active_time_s": 5416,
+   "hyper_time_s": 10039,
+   "prego_time_s": 2854,
+   "died": 2,
+   "ate": 38,
+   "pooped": 10,
+   "knocked_up": 7,
+   "quest_id": 0,
+   "fields_trustworthy": false,
+   "why": "frame length != 145; only header-side fields decoded positionally; bitmap/food/poop/state/once NOT decoded",
+   "tail_if_last_7_bytes_intact": {
+    "anchor": "byte before tail is c0 as in clean dumps",
+    "food": 212,
+    "poop": 17,
+    "state_hex": "0309",
+    "once_hex": "7b1a",
+    "checksum_byte": "89"
+   },
+   "alignment_vs_clean_dump": {
+    "reference_id": "C029",
+    "differing_bytes": 10,
+    "ops": [
+     "replace ref[28:29]=9f cap[28:29]=37",
+     "replace ref[121:125]=08012b00 cap[121:123]=8c20",
+     "replace ref[138:141]=cc1302 cap[136:139]=d41103",
+     "replace ref[143:145]=9da5 cap[141:143]=1a89"
+    ],
+    "reading": "differences in counter fields (offsets 10-45) are expected between two dumps; delete/insert ops and 00->80 / xx->xx|80 substitutions are capture damage"
+   }
+  },
+  "note": "request + dump, one byte per line with '<<<< Byte 48' markers on the 00 0A (pooped) bytes at lines 175-176",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "badge_notes.txt:139-181",
+    "note": "request + dump, one byte per line with '<<<< Byte 48' markers on the 00 0A (pooped) bytes at lines 175-176",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "notes.txt:46-52",
+    "note": "request + dump (unlabelled)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "new 2.txt:46-52",
+    "note": "request + dump (unlabelled)",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C029",
+  "source": "badge_notes.txt:183-189",
+  "hex": "536d6173683f0102020d07004b013b02ff0001600009ec00152800279f000b2600020026000a000700000004c0d20440300118000000000000000000020000022002000042220000000109010400000c81080201030081024216032e44000001c01a0004000000000000012000083a00000004b5080000000008012b00001a00000002000000000000c0cc1302097b9da5",
+  "len": 145,
+  "expected_len": 145,
+  "length_ok": true,
+  "type": 2,
+  "type_name": "data dump",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 525,
+  "badge_id_hex": "020d",
+  "badge_id_class": "Speaker or turkey baster",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T06:39Z, extended 2022-04-29T16:56Z",
+  "decoded": {
+   "flags": 7,
+   "flags_hex": "07",
+   "flags_set": [
+    "con_started",
+    "has_or_had_pink_eye",
+    "pink_eye_cured"
+   ],
+   "spent": 75,
+   "sick_from": 315,
+   "egg_from": 767,
+   "clicks_social_pings_sent": 352,
+   "sleep_time_s": 2540,
+   "active_time_s": 5416,
+   "hyper_time_s": 10143,
+   "prego_time_s": 2854,
+   "died": 2,
+   "ate": 38,
+   "pooped": 10,
+   "knocked_up": 7,
+   "quest_id": 0,
+   "interactions_bitmap_hex": "0004c0d20440300118000000000000000000020000022002000042220000000109010400000c81080201030081024216032e44000001c01a0004000000000000012000083a00000004b5080000000008012b00001a00000002000000000000c0",
+   "bitmap_popcount": 85,
+   "credits_as_server_computes": 10,
+   "food": 204,
+   "poop": 19,
+   "state_hex": "0209",
+   "once_hex": "7b9d",
+   "frame_checksum_byte": "a5"
+  },
+  "note": "request + dump (unlabelled)",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "badge_notes.txt:183-189",
+    "note": "request + dump (unlabelled)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "notes.txt:54-60",
+    "note": "request + dump (unlabelled)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "new 2.txt:54-60",
+    "note": "request + dump (unlabelled), followed by 'VENDING MACHINE / 1 / 251 / 26' at lines 62-66",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C030",
+  "source": "zapp0.txt:12-118",
+  "hex": "536d6173683f0102021b07004b028902ff00022b0038120024d100323e00414a0001005900aa000500000100001204404000040000000000e2fd01c0020000907b02009040030000040249418400e0800800022201000000000642060000a8100814008000808289acd9ff",
+  "len": 107,
+  "expected_len": 145,
+  "length_ok": false,
+  "type": 2,
+  "type_name": "data dump",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 539,
+  "badge_id_hex": "021b",
+  "badge_id_class": "Speaker or turkey baster",
+  "checksum_ok": false,
+  "byte_sum_mod256": 24,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T16:56Z",
+  "decoded": {
+   "flags": 7,
+   "flags_hex": "07",
+   "flags_set": [
+    "con_started",
+    "has_or_had_pink_eye",
+    "pink_eye_cured"
+   ],
+   "spent": 75,
+   "sick_from": 649,
+   "egg_from": 767,
+   "clicks_social_pings_sent": 555,
+   "sleep_time_s": 14354,
+   "active_time_s": 9425,
+   "hyper_time_s": 12862,
+   "prego_time_s": 16714,
+   "died": 1,
+   "ate": 89,
+   "pooped": 170,
+   "knocked_up": 5,
+   "quest_id": 0,
+   "fields_trustworthy": false,
+   "why": "frame length != 145; only header-side fields decoded positionally; bitmap/food/poop/state/once NOT decoded",
+   "tail_destroyed": "last 8 bytes are 8000808289acd9ff: no c0 anchor before the 7-byte tail, so food/poop/state/once cannot be located",
+   "alignment_vs_clean_dump": {
+    "reference_id": "C033",
+    "differing_bytes": 51,
+    "ops": [
+     "replace ref[22:23]=3b cap[22:23]=12",
+     "replace ref[24:26]=250d cap[24:26]=24d1",
+     "replace ref[27:29]=334e cap[27:29]=323e",
+     "replace ref[33:34]=02 cap[33:34]=01",
+     "delete ref[97:99]=0700 cap[97:97]=",
+     "insert ref[101:101]= cap[99:100]=80",
+     "replace ref[102:138]=000000000020000842000000c4a1040000000008000200000800000002000000000000c0 cap[101:106]=808289acd9",
+     "delete ref[139:145]=0001019beacb cap[107:107]="
+    ],
+    "reading": "differences in counter fields (offsets 10-45) are expected between two dumps; delete/insert ops and 00->80 / xx->xx|80 substitutions are capture damage"
+   }
+  },
+  "note": "zapp capture 0; '<<<' marks on lines 48-49 (00 aa)",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "zapp0.txt:12-118",
+    "note": "zapp capture 0; '<<<' marks on lines 48-49 (00 aa)",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C031",
+  "source": "zapp1.txt:12-146",
+  "hex": "536d6173683f0102021b07004b028902ff00022b0038120024d100326900414a0001005900aa000500000100001204404000040000000000e2fd01c0020000907b02009040030000040249418400e0800800022201000000000642060000a810080700140000000000000020000842000000c4a1040000000008000200008c8080308380a0faff",
+  "len": 135,
+  "expected_len": 145,
+  "length_ok": false,
+  "type": 2,
+  "type_name": "data dump",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 539,
+  "badge_id_hex": "021b",
+  "badge_id_class": "Speaker or turkey baster",
+  "checksum_ok": false,
+  "byte_sum_mod256": 240,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T16:56Z",
+  "decoded": {
+   "flags": 7,
+   "flags_hex": "07",
+   "flags_set": [
+    "con_started",
+    "has_or_had_pink_eye",
+    "pink_eye_cured"
+   ],
+   "spent": 75,
+   "sick_from": 649,
+   "egg_from": 767,
+   "clicks_social_pings_sent": 555,
+   "sleep_time_s": 14354,
+   "active_time_s": 9425,
+   "hyper_time_s": 12905,
+   "prego_time_s": 16714,
+   "died": 1,
+   "ate": 89,
+   "pooped": 170,
+   "knocked_up": 5,
+   "quest_id": 0,
+   "fields_trustworthy": false,
+   "why": "frame length != 145; only header-side fields decoded positionally; bitmap/food/poop/state/once NOT decoded",
+   "tail_destroyed": "last 8 bytes are 8080308380a0faff: no c0 anchor before the 7-byte tail, so food/poop/state/once cannot be located",
+   "alignment_vs_clean_dump": {
+    "reference_id": "C033",
+    "differing_bytes": 24,
+    "ops": [
+     "replace ref[22:23]=3b cap[22:23]=12",
+     "replace ref[24:26]=250d cap[24:26]=24d1",
+     "replace ref[27:29]=334e cap[27:29]=3269",
+     "replace ref[33:34]=02 cap[33:34]=01",
+     "replace ref[126:138]=0800000002000000000000c0 cap[126:134]=8c8080308380a0fa",
+     "delete ref[139:145]=0001019beacb cap[135:135]="
+    ],
+    "reading": "differences in counter fields (offsets 10-45) are expected between two dumps; delete/insert ops and 00->80 / xx->xx|80 substitutions are capture damage"
+   }
+  },
+  "note": "zapp capture 1; '<<<<' marks on lines 48-49 (00 aa)",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "zapp1.txt:12-146",
+    "note": "zapp capture 1; '<<<<' marks on lines 48-49 (00 aa)",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C032",
+  "source": "zapp2.txt:1-9",
+  "hex": "536d6173683f00b0c3",
+  "len": 9,
+  "expected_len": null,
+  "length_ok": false,
+  "type": 176,
+  "type_name": "UNKNOWN (not a type the firmware defines; garbled capture)",
+  "status": 0,
+  "status_bits": [],
+  "badge_id": null,
+  "badge_id_hex": null,
+  "badge_id_class": null,
+  "checksum_ok": false,
+  "byte_sum_mod256": 174,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T16:56Z",
+  "decoded": {},
+  "note": "zapp capture 2; '<<<<' marks on lines 48-49; request frame garbled to 'Smash? 00 b0 c3'",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "zapp2.txt:1-9",
+    "note": "zapp capture 2; '<<<<' marks on lines 48-49; request frame garbled to 'Smash? 00 b0 c3'",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C033",
+  "source": "zapp2.txt:10-154",
+  "hex": "536d6173683f0102021b07004b028902ff00022b00383b00250d00334e00414a0002005900aa000500000100001204404000040000000000e2fd01c0020000907b02009040030000040249418400e0800800022201000000000642060000a810080700140000000000000020000842000000c4a1040000000008000200000800000002000000000000c0ff0001019beacb",
+  "len": 145,
+  "expected_len": 145,
+  "length_ok": true,
+  "type": 2,
+  "type_name": "data dump",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 539,
+  "badge_id_hex": "021b",
+  "badge_id_class": "Speaker or turkey baster",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T16:56Z",
+  "decoded": {
+   "flags": 7,
+   "flags_hex": "07",
+   "flags_set": [
+    "con_started",
+    "has_or_had_pink_eye",
+    "pink_eye_cured"
+   ],
+   "spent": 75,
+   "sick_from": 649,
+   "egg_from": 767,
+   "clicks_social_pings_sent": 555,
+   "sleep_time_s": 14395,
+   "active_time_s": 9485,
+   "hyper_time_s": 13134,
+   "prego_time_s": 16714,
+   "died": 2,
+   "ate": 89,
+   "pooped": 170,
+   "knocked_up": 5,
+   "quest_id": 0,
+   "interactions_bitmap_hex": "0100001204404000040000000000e2fd01c0020000907b02009040030000040249418400e0800800022201000000000642060000a810080700140000000000000020000842000000c4a1040000000008000200000800000002000000000000c0",
+   "bitmap_popcount": 87,
+   "credits_as_server_computes": 12,
+   "food": 255,
+   "poop": 0,
+   "state_hex": "0101",
+   "once_hex": "9bea",
+   "frame_checksum_byte": "cb"
+  },
+  "note": "zapp capture 2; '<<<<' marks on lines 48-49; request frame garbled to 'Smash? 00 b0 c3'",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "zapp2.txt:10-154",
+    "note": "zapp capture 2; '<<<<' marks on lines 48-49; request frame garbled to 'Smash? 00 b0 c3'",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C034",
+  "source": "zapp3.txt:14-146",
+  "hex": "536d6173683f0102021b07004b028902ff00022b0038e700250d00334e00414a0002005900aa000500000100001204404000040000000000e2fd01c0020000907b02009040030000040249418400e0800800022201000000000642060000a810080700140000000000000020000842000000c4a104000000000800020000088092c5a3c0ff",
+  "len": 133,
+  "expected_len": 145,
+  "length_ok": false,
+  "type": 2,
+  "type_name": "data dump",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 539,
+  "badge_id_hex": "021b",
+  "badge_id_class": "Speaker or turkey baster",
+  "checksum_ok": false,
+  "byte_sum_mod256": 210,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T16:56Z",
+  "decoded": {
+   "flags": 7,
+   "flags_hex": "07",
+   "flags_set": [
+    "con_started",
+    "has_or_had_pink_eye",
+    "pink_eye_cured"
+   ],
+   "spent": 75,
+   "sick_from": 649,
+   "egg_from": 767,
+   "clicks_social_pings_sent": 555,
+   "sleep_time_s": 14567,
+   "active_time_s": 9485,
+   "hyper_time_s": 13134,
+   "prego_time_s": 16714,
+   "died": 2,
+   "ate": 89,
+   "pooped": 170,
+   "knocked_up": 5,
+   "quest_id": 0,
+   "fields_trustworthy": false,
+   "why": "frame length != 145; only header-side fields decoded positionally; bitmap/food/poop/state/once NOT decoded",
+   "tail_destroyed": "last 8 bytes are 00088092c5a3c0ff: no c0 anchor before the 7-byte tail, so food/poop/state/once cannot be located",
+   "alignment_vs_clean_dump": {
+    "reference_id": "C033",
+    "differing_bytes": 17,
+    "ops": [
+     "replace ref[22:23]=3b cap[22:23]=e7",
+     "replace ref[127:137]=00000002000000000000 cap[127:131]=8092c5a3",
+     "delete ref[139:145]=0001019beacb cap[133:133]="
+    ],
+    "reading": "differences in counter fields (offsets 10-45) are expected between two dumps; delete/insert ops and 00->80 / xx->xx|80 substitutions are capture damage"
+   }
+  },
+  "note": "zapp capture 3, headed 'Before Debit'",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "zapp3.txt:14-146",
+    "note": "zapp capture 3, headed 'Before Debit'",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {
+   "pair": "before/after debit",
+   "after": "C037"
+  }
+ },
+ {
+  "id": "C035",
+  "source": "maybe_debit.txt:1-21",
+  "hex": "536d6173683f000302ff99df1510a9d149ae6eff46",
+  "len": 21,
+  "expected_len": 21,
+  "length_ok": true,
+  "type": 3,
+  "type_name": "request credits",
+  "status": 0,
+  "status_bits": [],
+  "badge_id": 767,
+  "badge_id_hex": "02ff",
+  "badge_id_class": "Vendo",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T16:56Z",
+  "decoded": {
+   "ciphertext_hex": "99df1510a9d149ae6eff",
+   "decrypted": true,
+   "n_key_hits": 1,
+   "key_file_line": 13,
+   "key_hex": "ad5851a5f0f05e0876f3",
+   "key_badge_id": 642,
+   "key_is_live_entry_for_id": true,
+   "key_entries_for_id": 1,
+   "plaintext_hex": "0282d762004b6096fa08",
+   "plain_checksum_ok": true,
+   "plain_fields": {
+    "badge_id": "0282",
+    "badge_once": "d762",
+    "requested_credits": 75,
+    "vendo_once": "6096fa",
+    "checksum": "08"
+   }
+  },
+  "note": "file name 'maybe_debit': xxd slice offsets 0x6a-0x93 of a longer capture; type 3 then type 4",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "maybe_debit.txt:1-21",
+    "note": "file name 'maybe_debit': xxd slice offsets 0x6a-0x93 of a longer capture; type 3 then type 4",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "debit.txt:1-21",
+    "note": "file name 'debit' (commit 'debits'): type 3 then type 4",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {
+   "txn": "TXN-B",
+   "role": "type3 spend request (vendo -> badge)",
+   "confirm": "C036",
+   "dump": "not in repo (no dump of badge 0x0282 was saved)",
+   "context": "sniffed at the con 2022-04-29; plaintext says badge 0x0282, 75 credits. cyphercon2022.db spending table has exactly two rows for id 0282, both item 1 cost 75"
+  }
+ },
+ {
+  "id": "C036",
+  "source": "maybe_debit.txt:22-42",
+  "hex": "536d6173683f010402826dd6d281c5b01a90893bc3",
+  "len": 21,
+  "expected_len": 21,
+  "length_ok": true,
+  "type": 4,
+  "type_name": "confirm credits",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 642,
+  "badge_id_hex": "0282",
+  "badge_id_class": "Vendor or bird seed bag",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T16:56Z",
+  "decoded": {
+   "ciphertext_hex": "6dd6d281c5b01a90893b",
+   "decrypted": true,
+   "n_key_hits": 1,
+   "key_file_line": 13,
+   "key_hex": "ad5851a5f0f05e0876f3",
+   "key_badge_id": 642,
+   "key_is_live_entry_for_id": true,
+   "key_entries_for_id": 1,
+   "plaintext_hex": "02826096fa004be7e377",
+   "plain_checksum_ok": true,
+   "plain_fields": {
+    "badge_id": "0282",
+    "vendo_once": "6096fa",
+    "requested_credits": 75,
+    "new_badge_once": "e7e3",
+    "checksum": "77"
+   }
+  },
+  "note": "file name 'maybe_debit': xxd slice offsets 0x6a-0x93 of a longer capture; type 3 then type 4",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "maybe_debit.txt:22-42",
+    "note": "file name 'maybe_debit': xxd slice offsets 0x6a-0x93 of a longer capture; type 3 then type 4",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "debit.txt:22-42",
+    "note": "file name 'debit' (commit 'debits'): type 3 then type 4",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {
+   "txn": "TXN-B",
+   "role": "type4 confirm (badge -> vendo)",
+   "request": "C035",
+   "dump": "not in repo (no dump of badge 0x0282 was saved)",
+   "context": "sniffed at the con 2022-04-29; plaintext says badge 0x0282, 75 credits. cyphercon2022.db spending table has exactly two rows for id 0282, both item 1 cost 75",
+   "pair_checks": {
+    "same_key": true,
+    "badge_id_match": true,
+    "vendo_once_echoed": true,
+    "credits_echoed": true,
+    "new_once_high_differs": true,
+    "new_once_low_differs": true,
+    "would_pass_Vendo_server_pl_550_565": true
+   }
+  }
+ },
+ {
+  "id": "C037",
+  "source": "zapp4.txt:12-129",
+  "hex": "536d6173683f0102021b070058028902ff00022c003a2200250d00337100414a0002005900aa000500000100001204404000040000000000e2fd01c0020000907b02009040030000040249418400e0800800022201000000000642060000a8100807001400000000000000200008e380c0c0e69ff8ff",
+  "len": 118,
+  "expected_len": 145,
+  "length_ok": false,
+  "type": 2,
+  "type_name": "data dump",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 539,
+  "badge_id_hex": "021b",
+  "badge_id_class": "Speaker or turkey baster",
+  "checksum_ok": false,
+  "byte_sum_mod256": 169,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T16:56Z, relabelled 17:45Z",
+  "decoded": {
+   "flags": 7,
+   "flags_hex": "07",
+   "flags_set": [
+    "con_started",
+    "has_or_had_pink_eye",
+    "pink_eye_cured"
+   ],
+   "spent": 88,
+   "sick_from": 649,
+   "egg_from": 767,
+   "clicks_social_pings_sent": 556,
+   "sleep_time_s": 14882,
+   "active_time_s": 9485,
+   "hyper_time_s": 13169,
+   "prego_time_s": 16714,
+   "died": 2,
+   "ate": 89,
+   "pooped": 170,
+   "knocked_up": 5,
+   "quest_id": 0,
+   "fields_trustworthy": false,
+   "why": "frame length != 145; only header-side fields decoded positionally; bitmap/food/poop/state/once NOT decoded",
+   "tail_destroyed": "last 8 bytes are e380c0c0e69ff8ff: no c0 anchor before the 7-byte tail, so food/poop/state/once cannot be located",
+   "alignment_vs_clean_dump": {
+    "reference_id": "C033",
+    "differing_bytes": 42,
+    "ops": [
+     "replace ref[12:13]=4b cap[12:13]=58",
+     "replace ref[19:20]=2b cap[19:20]=2c",
+     "replace ref[21:23]=383b cap[21:23]=3a22",
+     "replace ref[28:29]=4e cap[28:29]=71",
+     "replace ref[110:137]=42000000c4a1040000000008000200000800000002000000000000 cap[110:112]=e380",
+     "insert ref[138:138]= cap[113:117]=c0e69ff8",
+     "delete ref[139:145]=0001019beacb cap[118:118]="
+    ],
+    "reading": "differences in counter fields (offsets 10-45) are expected between two dumps; delete/insert ops and 00->80 / xx->xx|80 substitutions are capture damage"
+   }
+  },
+  "note": "zapp capture 4 (after debit); per-byte labels incl. '58 SPENT' at line 24 (labels otherwise misaligned)",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "zapp4.txt:12-129",
+    "note": "zapp capture 4 (after debit); per-byte labels incl. '58 SPENT' at line 24 (labels otherwise misaligned)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "zapp5555.txt:12-129",
+    "note": "zapp capture '5555' (byte-identical to zapp4 capture, no labels)",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {
+   "pair": "before/after debit",
+   "before": "C034",
+   "spent_delta": 13
+  }
+ },
+ {
+  "id": "C038",
+  "source": "bee.txt:1-11",
+  "hex": "536d6173683f0000023f84",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 0,
+  "type_name": "social ping",
+  "status": 0,
+  "status_bits": [],
+  "badge_id": 575,
+  "badge_id_hex": "023f",
+  "badge_id_class": "Speaker or turkey baster",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T17:45Z",
+  "decoded": {},
+  "note": "file name 'bee' (commit 'send and bees'); ping sent twice",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "bee.txt:1-11",
+    "note": "file name 'bee' (commit 'send and bees'); ping sent twice",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "bee.txt:12-22",
+    "note": "file name 'bee' (commit 'send and bees'); ping sent twice",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C039",
+  "source": "decode_magic_evilmog:1-7",
+  "hex": "536d6173683f0102020d0702dc013b02ff000240002063002a6e004d49002d1c0002012c00db000e0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcfffffcfffffe7fffff3ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe116020158359a",
+  "len": 145,
+  "expected_len": 145,
+  "length_ok": true,
+  "type": 2,
+  "type_name": "data dump",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 525,
+  "badge_id_hex": "020d",
+  "badge_id_class": "Speaker or turkey baster",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T17:50Z",
+  "decoded": {
+   "flags": 7,
+   "flags_hex": "07",
+   "flags_set": [
+    "con_started",
+    "has_or_had_pink_eye",
+    "pink_eye_cured"
+   ],
+   "spent": 732,
+   "sick_from": 315,
+   "egg_from": 767,
+   "clicks_social_pings_sent": 576,
+   "sleep_time_s": 8291,
+   "active_time_s": 10862,
+   "hyper_time_s": 19785,
+   "prego_time_s": 11548,
+   "died": 2,
+   "ate": 300,
+   "pooped": 219,
+   "knocked_up": 14,
+   "quest_id": 0,
+   "interactions_bitmap_hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcfffffcfffffe7fffff3ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "bitmap_popcount": 760,
+   "credits_as_server_computes": 28,
+   "food": 225,
+   "poop": 22,
+   "state_hex": "0201",
+   "once_hex": "5835",
+   "frame_checksum_byte": "9a"
+  },
+  "note": "request + dump of evilmog 0x020d after bitmap fill",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "decode_magic_evilmog:1-7",
+    "note": "request + dump of evilmog 0x020d after bitmap fill",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "car_fucker_notes:7-13",
+    "note": "request + dump (same as decode_magic_evilmog:1-7)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "Never Die.txt:3-9",
+    "note": "request + dump inside a ''' block; decode text at lines 15-41 describes this badge (spent 732, seen 768, 36 credits left)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "random_notes.txt:1-7",
+    "note": "request + dump (same as decode_magic_evilmog:1-7)",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C040",
+  "source": "badge_spoof.py:45",
+  "hex": "536d6173683f0102020d0702dc013b02ff000242ffff0e002e74004fa100309a000201bc016a000f0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb70b020983a7",
+  "len": 144,
+  "expected_len": 145,
+  "length_ok": false,
+  "type": 2,
+  "type_name": "data dump",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 525,
+  "badge_id_hex": "020d",
+  "badge_id_class": "Speaker or turkey baster",
+  "checksum_ok": false,
+  "byte_sum_mod256": 235,
+  "origin": "constant embedded in attacker tool source (not itself a capture)",
+  "first_committed_utc": "2022-04-29T17:51Z",
+  "decoded": {
+   "flags": 7,
+   "flags_hex": "07",
+   "flags_set": [
+    "con_started",
+    "has_or_had_pink_eye",
+    "pink_eye_cured"
+   ],
+   "spent": 732,
+   "sick_from": 315,
+   "egg_from": 767,
+   "clicks_social_pings_sent": 578,
+   "sleep_time_s": 16776974,
+   "active_time_s": 11892,
+   "hyper_time_s": 20385,
+   "prego_time_s": 12442,
+   "died": 2,
+   "ate": 444,
+   "pooped": 362,
+   "knocked_up": 15,
+   "quest_id": 0,
+   "fields_trustworthy": false,
+   "why": "144 bytes by design (no checksum byte); see fields_of_transmitted_frame",
+   "tail_destroyed": "last 8 bytes are ffffb70b020983a7: no c0 anchor before the 7-byte tail, so food/poop/state/once cannot be located",
+   "alignment_vs_clean_dump": {
+    "reference_id": "C043",
+    "differing_bytes": 3,
+    "ops": [
+     "replace ref[20:22]=0024 cap[20:22]=ffff",
+     "delete ref[144:145]=ef cap[144:144]="
+    ],
+    "reading": "differences in counter fields (offsets 10-45) are expected between two dumps; delete/insert ops and 00->80 / xx->xx|80 substitutions are capture damage"
+   },
+   "as_transmitted_by_badge_spoof_py": "536d6173683f0102020d0702dc013b02ff000242ffff0e002e74004fa100309a000201bc016a000f0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb70b020983a715",
+   "checksum_of_transmitted_ok": true,
+   "fields_of_transmitted_frame": {
+    "flags": 7,
+    "flags_hex": "07",
+    "flags_set": [
+     "con_started",
+     "has_or_had_pink_eye",
+     "pink_eye_cured"
+    ],
+    "spent": 732,
+    "sick_from": 315,
+    "egg_from": 767,
+    "clicks_social_pings_sent": 578,
+    "sleep_time_s": 16776974,
+    "active_time_s": 11892,
+    "hyper_time_s": 20385,
+    "prego_time_s": 12442,
+    "died": 2,
+    "ate": 444,
+    "pooped": 362,
+    "knocked_up": 15,
+    "quest_id": 0,
+    "interactions_bitmap_hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "bitmap_popcount": 768,
+    "credits_as_server_computes": 36,
+    "food": 183,
+    "poop": 11,
+    "state_hex": "0209",
+    "once_hex": "83a7",
+    "frame_checksum_byte": "15"
+   },
+   "diff_vs_C043": [
+    "offset 20: 00 -> ff",
+    "offset 21: 24 -> ff",
+    "offset 144: ef -> 15"
+   ]
+  },
+  "note": "bigmsg: request + forged dump WITHOUT checksum byte (make_cs() appends it at badge_spoof.py:53); car_fucker_notes:37-43 dump with sleep_time bytes 00 24 -> FF FF",
+  "defects": [
+   "constant deliberately stops before the checksum byte; make_cs() (badge_spoof.py:35-43) appends it at send time"
+  ],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "badge_spoof.py:45",
+    "note": "bigmsg: request + forged dump WITHOUT checksum byte (make_cs() appends it at badge_spoof.py:53); car_fucker_notes:37-43 dump with sleep_time bytes 00 24 -> FF FF",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "makeitwork.py:45",
+    "note": "bigmsg (same as badge_spoof.py:45), unused (commented out at makeitwork.py:52-55)",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {
+   "derived_from": "C043"
+  }
+ },
+ {
+  "id": "C041",
+  "source": "car_fucker_notes:21-27",
+  "hex": "536d6173683f0102020d0702dc013b02ff00024200240e002e71004ee600309a000201bc016a000f0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffc7060309d0926a",
+  "len": 145,
+  "expected_len": 145,
+  "length_ok": true,
+  "type": 2,
+  "type_name": "data dump",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 525,
+  "badge_id_hex": "020d",
+  "badge_id_class": "Speaker or turkey baster",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T18:01Z",
+  "decoded": {
+   "flags": 7,
+   "flags_hex": "07",
+   "flags_set": [
+    "con_started",
+    "has_or_had_pink_eye",
+    "pink_eye_cured"
+   ],
+   "spent": 732,
+   "sick_from": 315,
+   "egg_from": 767,
+   "clicks_social_pings_sent": 578,
+   "sleep_time_s": 9230,
+   "active_time_s": 11889,
+   "hyper_time_s": 20198,
+   "prego_time_s": 12442,
+   "died": 2,
+   "ate": 444,
+   "pooped": 362,
+   "knocked_up": 15,
+   "quest_id": 0,
+   "interactions_bitmap_hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "bitmap_popcount": 768,
+   "credits_as_server_computes": 36,
+   "food": 199,
+   "poop": 6,
+   "state_hex": "0309",
+   "once_hex": "d092",
+   "frame_checksum_byte": "6a"
+  },
+  "note": "request + dump, bitmap now all FF",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "car_fucker_notes:21-27",
+    "note": "request + dump, bitmap now all FF",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C042",
+  "source": "car_fucker_notes:29-35",
+  "hex": "536d6173683f0102020d0702dc013b02ff00024200240e002e71004f4d00309a000201bc016a000f0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffbf080309c80e94",
+  "len": 145,
+  "expected_len": 145,
+  "length_ok": true,
+  "type": 2,
+  "type_name": "data dump",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 525,
+  "badge_id_hex": "020d",
+  "badge_id_class": "Speaker or turkey baster",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T18:01Z",
+  "decoded": {
+   "flags": 7,
+   "flags_hex": "07",
+   "flags_set": [
+    "con_started",
+    "has_or_had_pink_eye",
+    "pink_eye_cured"
+   ],
+   "spent": 732,
+   "sick_from": 315,
+   "egg_from": 767,
+   "clicks_social_pings_sent": 578,
+   "sleep_time_s": 9230,
+   "active_time_s": 11889,
+   "hyper_time_s": 20301,
+   "prego_time_s": 12442,
+   "died": 2,
+   "ate": 444,
+   "pooped": 362,
+   "knocked_up": 15,
+   "quest_id": 0,
+   "interactions_bitmap_hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "bitmap_popcount": 768,
+   "credits_as_server_computes": 36,
+   "food": 191,
+   "poop": 8,
+   "state_hex": "0309",
+   "once_hex": "c80e",
+   "frame_checksum_byte": "94"
+  },
+  "note": "request + dump",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "car_fucker_notes:29-35",
+    "note": "request + dump",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C043",
+  "source": "car_fucker_notes:37-43",
+  "hex": "536d6173683f0102020d0702dc013b02ff00024200240e002e74004fa100309a000201bc016a000f0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb70b020983a7ef",
+  "len": 145,
+  "expected_len": 145,
+  "length_ok": true,
+  "type": 2,
+  "type_name": "data dump",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 525,
+  "badge_id_hex": "020d",
+  "badge_id_class": "Speaker or turkey baster",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T18:01Z",
+  "decoded": {
+   "flags": 7,
+   "flags_hex": "07",
+   "flags_set": [
+    "con_started",
+    "has_or_had_pink_eye",
+    "pink_eye_cured"
+   ],
+   "spent": 732,
+   "sick_from": 315,
+   "egg_from": 767,
+   "clicks_social_pings_sent": 578,
+   "sleep_time_s": 9230,
+   "active_time_s": 11892,
+   "hyper_time_s": 20385,
+   "prego_time_s": 12442,
+   "died": 2,
+   "ate": 444,
+   "pooped": 362,
+   "knocked_up": 15,
+   "quest_id": 0,
+   "interactions_bitmap_hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "bitmap_popcount": 768,
+   "credits_as_server_computes": 36,
+   "food": 183,
+   "poop": 11,
+   "state_hex": "0209",
+   "once_hex": "83a7",
+   "frame_checksum_byte": "ef"
+  },
+  "note": "request + dump (this is the dump badge_spoof.py:45 was derived from)",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "car_fucker_notes:37-43",
+    "note": "request + dump (this is the dump badge_spoof.py:45 was derived from)",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C044",
+  "source": "car_fucker_notes:45-51",
+  "hex": "536d6173683f0102020d0702dc013b02ff00024200240e002e94004fa100309a000201bc016a000f0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb60b0209a72132",
+  "len": 145,
+  "expected_len": 145,
+  "length_ok": true,
+  "type": 2,
+  "type_name": "data dump",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 525,
+  "badge_id_hex": "020d",
+  "badge_id_class": "Speaker or turkey baster",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T18:01Z",
+  "decoded": {
+   "flags": 7,
+   "flags_hex": "07",
+   "flags_set": [
+    "con_started",
+    "has_or_had_pink_eye",
+    "pink_eye_cured"
+   ],
+   "spent": 732,
+   "sick_from": 315,
+   "egg_from": 767,
+   "clicks_social_pings_sent": 578,
+   "sleep_time_s": 9230,
+   "active_time_s": 11924,
+   "hyper_time_s": 20385,
+   "prego_time_s": 12442,
+   "died": 2,
+   "ate": 444,
+   "pooped": 362,
+   "knocked_up": 15,
+   "quest_id": 0,
+   "interactions_bitmap_hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "bitmap_popcount": 768,
+   "credits_as_server_computes": 36,
+   "food": 182,
+   "poop": 11,
+   "state_hex": "0209",
+   "once_hex": "a721",
+   "frame_checksum_byte": "32"
+  },
+  "note": "request + dump with one byte too many (\u2026 A7 21 32 DF)",
+  "defects": [
+   "1 trailing byte(s) after the frame in source: df"
+  ],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "car_fucker_notes:45-51",
+    "note": "request + dump with one byte too many (\u2026 A7 21 32 DF)",
+    "medium": "serial/hex text",
+    "defects": [
+     "1 trailing byte(s) after the frame in source: df"
+    ]
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C045",
+  "source": "reset to default:1",
+  "hex": "536d6173683f00deadbeef29d6a2ec",
+  "len": 15,
+  "expected_len": 15,
+  "length_ok": true,
+  "type": 222,
+  "type_name": "clear badge (DE AD BE EF 29 D6 A2)",
+  "status": 0,
+  "status_bits": [],
+  "badge_id": 44478,
+  "badge_id_hex": "adbe",
+  "badge_id_class": "Unknown badge type (id out of range)",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T18:20Z",
+  "decoded": {
+   "data_hex": "ef29d6a2",
+   "meaning": "clear-badge magic. Wire: type DE, id AD BE, data EF 29 D6 A2. Badge asm:743-774 requires type==DE, idH==AD, idL==BE and rx buffer == A2 D6 29 EF (data is stored back-to-front, asm:709-719)"
+  },
+  "note": "file name 'reset to default'",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "reset to default:1",
+    "note": "file name 'reset to default'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "new_badge_tool.py:117",
+    "note": "reset_badge(): reset_badge_evil",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "cyphercon.ir:92",
+    "note": "Flipper raw signal 'Default' (83 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C046",
+  "source": "zapp_reset_state.txt:12-156",
+  "hex": "536d6173683f0302021b030000021b00000000000000a000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000040ff000101e0a121",
+  "len": 145,
+  "expected_len": 145,
+  "length_ok": true,
+  "type": 2,
+  "type_name": "data dump",
+  "status": 3,
+  "status_bits": [
+   "con_start",
+   "sick"
+  ],
+  "badge_id": 539,
+  "badge_id_hex": "021b",
+  "badge_id_class": "Speaker or turkey baster",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-29T21:08Z",
+  "decoded": {
+   "flags": 3,
+   "flags_hex": "03",
+   "flags_set": [
+    "con_started",
+    "has_or_had_pink_eye"
+   ],
+   "spent": 0,
+   "sick_from": 539,
+   "egg_from": 0,
+   "clicks_social_pings_sent": 0,
+   "sleep_time_s": 160,
+   "active_time_s": 0,
+   "hyper_time_s": 0,
+   "prego_time_s": 0,
+   "died": 0,
+   "ate": 0,
+   "pooped": 0,
+   "knocked_up": 0,
+   "quest_id": 0,
+   "interactions_bitmap_hex": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000040",
+   "bitmap_popcount": 1,
+   "credits_as_server_computes": 1,
+   "food": 255,
+   "poop": 0,
+   "state_hex": "0101",
+   "once_hex": "e0a1",
+   "frame_checksum_byte": "21"
+  },
+  "note": "zapp badge after reset (commit 'SPI flash ded end')",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "zapp_reset_state.txt:12-156",
+    "note": "zapp badge after reset (commit 'SPI flash ded end')",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C047",
+  "source": "new 2.txt:69-75",
+  "hex": "536d6173683f0102020d07004b013b02ff0001f3000a040018440033c800176f0002006a0037000800000004c0d20440300118000000000000000000020000022002001042230000080109018400608c89080221030081024216032e44000801c01b0014000000000000812000183a00000044b5080000008008052b00001a00000002000000000000c0df0a0301dc4d3c",
+  "len": 145,
+  "expected_len": 145,
+  "length_ok": true,
+  "type": 2,
+  "type_name": "data dump",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 525,
+  "badge_id_hex": "020d",
+  "badge_id_class": "Speaker or turkey baster",
+  "checksum_ok": false,
+  "byte_sum_mod256": 128,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-30T04:35Z",
+  "decoded": {
+   "flags": 7,
+   "flags_hex": "07",
+   "flags_set": [
+    "con_started",
+    "has_or_had_pink_eye",
+    "pink_eye_cured"
+   ],
+   "spent": 75,
+   "sick_from": 315,
+   "egg_from": 767,
+   "clicks_social_pings_sent": 499,
+   "sleep_time_s": 2564,
+   "active_time_s": 6212,
+   "hyper_time_s": 13256,
+   "prego_time_s": 5999,
+   "died": 2,
+   "ate": 106,
+   "pooped": 55,
+   "knocked_up": 8,
+   "quest_id": 0,
+   "interactions_bitmap_hex": "0004c0d20440300118000000000000000000020000022002001042230000080109018400608c89080221030081024216032e44000801c01b0014000000000000812000183a00000044b5080000008008052b00001a00000002000000000000c0",
+   "bitmap_popcount": 102,
+   "credits_as_server_computes": 27,
+   "food": 223,
+   "poop": 10,
+   "state_hex": "0301",
+   "once_hex": "dc4d",
+   "frame_checksum_byte": "3c",
+   "fields_trustworthy": false,
+   "why": "length is 145 but byte sum != 0: at least one byte is corrupt; treat every field as unverified",
+   "alignment_vs_clean_dump": {
+    "reference_id": "C051",
+    "differing_bytes": 16,
+    "ops": [
+     "replace ref[10:11]=0f cap[10:11]=07",
+     "replace ref[16:17]=21 cap[16:17]=ff",
+     "replace ref[19:20]=fe cap[19:20]=f3",
+     "replace ref[27:29]=35d7 cap[27:29]=33c8",
+     "replace ref[31:32]=f5 cap[31:32]=6f",
+     "replace ref[35:36]=85 cap[35:36]=6a",
+     "replace ref[37:38]=3e cap[37:38]=37",
+     "replace ref[39:40]=09 cap[39:40]=08",
+     "replace ref[120:121]=00 cap[120:121]=80",
+     "replace ref[139:145]=0d07095347cd cap[139:145]=0a0301dc4d3c"
+    ],
+    "reading": "differences in counter fields (offsets 10-45) are expected between two dumps; delete/insert ops and 00->80 / xx->xx|80 substitutions are capture damage"
+   }
+  },
+  "note": "dump under 'VENDING MACHINE / 1 / 251 / 26' heading (poo/food/credits by the earlier convention)",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "new 2.txt:69-75",
+    "note": "dump under 'VENDING MACHINE / 1 / 251 / 26' heading (poo/food/credits by the earlier convention)",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C048",
+  "source": "new 2.txt:78-85",
+  "hex": "536d6173683f0102020d07004b013b02ff0001f8000a0400184400353800176f00020085003e000800000004c0d20440300118000000000000000000020000022002001042230000080109018400608c89080221030081024216032e44000801c01b0014000000000000812000183a00000046b50800000080052b00001a00000002000000000000c0ef080301243f5b",
+  "len": 144,
+  "expected_len": 145,
+  "length_ok": false,
+  "type": 2,
+  "type_name": "data dump",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 525,
+  "badge_id_hex": "020d",
+  "badge_id_class": "Speaker or turkey baster",
+  "checksum_ok": false,
+  "byte_sum_mod256": 122,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-30T04:35Z",
+  "decoded": {
+   "flags": 7,
+   "flags_hex": "07",
+   "flags_set": [
+    "con_started",
+    "has_or_had_pink_eye",
+    "pink_eye_cured"
+   ],
+   "spent": 75,
+   "sick_from": 315,
+   "egg_from": 767,
+   "clicks_social_pings_sent": 504,
+   "sleep_time_s": 2564,
+   "active_time_s": 6212,
+   "hyper_time_s": 13624,
+   "prego_time_s": 5999,
+   "died": 2,
+   "ate": 133,
+   "pooped": 62,
+   "knocked_up": 8,
+   "quest_id": 0,
+   "fields_trustworthy": false,
+   "why": "frame length != 145; only header-side fields decoded positionally; bitmap/food/poop/state/once NOT decoded",
+   "tail_if_last_7_bytes_intact": {
+    "anchor": "byte before tail is c0 as in clean dumps",
+    "food": 239,
+    "poop": 8,
+    "state_hex": "0301",
+    "once_hex": "243f",
+    "checksum_byte": "5b"
+   },
+   "alignment_vs_clean_dump": {
+    "reference_id": "C051",
+    "differing_bytes": 16,
+    "ops": [
+     "replace ref[10:11]=0f cap[10:11]=07",
+     "replace ref[16:17]=21 cap[16:17]=ff",
+     "replace ref[19:20]=fe cap[19:20]=f8",
+     "replace ref[28:29]=d7 cap[28:29]=38",
+     "replace ref[31:32]=f5 cap[31:32]=6f",
+     "replace ref[39:40]=09 cap[39:40]=08",
+     "replace ref[114:115]=44 cap[114:115]=46",
+     "replace ref[120:122]=0008 cap[120:121]=80",
+     "replace ref[138:145]=df0d07095347cd cap[137:144]=ef080301243f5b"
+    ],
+    "reading": "differences in counter fields (offsets 10-45) are expected between two dumps; delete/insert ops and 00->80 / xx->xx|80 substitutions are capture damage"
+   }
+  },
+  "note": "request + dump (unlabelled)",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "new 2.txt:78-85",
+    "note": "request + dump (unlabelled)",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C049",
+  "source": "new 2.txt:87-94",
+  "hex": "536d6173683f0102020d0f004b013b02210001fe000a040018440035980017b600020085003e000900000004c0d20440300118000000000000000000020000022002001042230000080109018400608c89080221030081024216032e44000801c01b0014000000000000812000183a00000044b508800080808c001a00000002000000000000c0e70a0709d17798",
+  "len": 142,
+  "expected_len": 145,
+  "length_ok": false,
+  "type": 2,
+  "type_name": "data dump",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 525,
+  "badge_id_hex": "020d",
+  "badge_id_class": "Speaker or turkey baster",
+  "checksum_ok": false,
+  "byte_sum_mod256": 212,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-30T04:35Z",
+  "decoded": {
+   "flags": 15,
+   "flags_hex": "0f",
+   "flags_set": [
+    "con_started",
+    "has_or_had_pink_eye",
+    "pink_eye_cured",
+    "has_egg"
+   ],
+   "spent": 75,
+   "sick_from": 315,
+   "egg_from": 545,
+   "clicks_social_pings_sent": 510,
+   "sleep_time_s": 2564,
+   "active_time_s": 6212,
+   "hyper_time_s": 13720,
+   "prego_time_s": 6070,
+   "died": 2,
+   "ate": 133,
+   "pooped": 62,
+   "knocked_up": 9,
+   "quest_id": 0,
+   "fields_trustworthy": false,
+   "why": "frame length != 145; only header-side fields decoded positionally; bitmap/food/poop/state/once NOT decoded",
+   "tail_if_last_7_bytes_intact": {
+    "anchor": "byte before tail is c0 as in clean dumps",
+    "food": 231,
+    "poop": 10,
+    "state_hex": "0709",
+    "once_hex": "d177",
+    "checksum_byte": "98"
+   },
+   "alignment_vs_clean_dump": {
+    "reference_id": "C051",
+    "differing_bytes": 15,
+    "ops": [
+     "replace ref[28:29]=d7 cap[28:29]=98",
+     "replace ref[31:32]=f5 cap[31:32]=b6",
+     "insert ref[117:117]= cap[117:118]=80",
+     "replace ref[118:125]=00000008052b00 cap[119:122]=80808c",
+     "replace ref[138:140]=df0d cap[135:137]=e70a",
+     "replace ref[142:145]=5347cd cap[139:142]=d17798"
+    ],
+    "reading": "differences in counter fields (offsets 10-45) are expected between two dumps; delete/insert ops and 00->80 / xx->xx|80 substitutions are capture damage"
+   }
+  },
+  "note": "request + dump (unlabelled)",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "new 2.txt:87-94",
+    "note": "request + dump (unlabelled)",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C050",
+  "source": "new 2.txt:96-103",
+  "hex": "536d6173683f0102020d0f004b013b02210001fe000a040018440035c60017e400020085003e000900000004c0d20440300118000000000000000000020000022002001042230000080109018400608c89080221030081024216032e44000801c01b0014000000000000812000183a00000044b5080000000008052b00001a000000020000000000c0e30c0709b94786",
+  "len": 144,
+  "expected_len": 145,
+  "length_ok": false,
+  "type": 2,
+  "type_name": "data dump",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 525,
+  "badge_id_hex": "020d",
+  "badge_id_class": "Speaker or turkey baster",
+  "checksum_ok": false,
+  "byte_sum_mod256": 0,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-30T04:35Z",
+  "decoded": {
+   "flags": 15,
+   "flags_hex": "0f",
+   "flags_set": [
+    "con_started",
+    "has_or_had_pink_eye",
+    "pink_eye_cured",
+    "has_egg"
+   ],
+   "spent": 75,
+   "sick_from": 315,
+   "egg_from": 545,
+   "clicks_social_pings_sent": 510,
+   "sleep_time_s": 2564,
+   "active_time_s": 6212,
+   "hyper_time_s": 13766,
+   "prego_time_s": 6116,
+   "died": 2,
+   "ate": 133,
+   "pooped": 62,
+   "knocked_up": 9,
+   "quest_id": 0,
+   "fields_trustworthy": false,
+   "why": "frame length != 145; only header-side fields decoded positionally; bitmap/food/poop/state/once NOT decoded",
+   "tail_if_last_7_bytes_intact": {
+    "anchor": "byte before tail is c0 as in clean dumps",
+    "food": 227,
+    "poop": 12,
+    "state_hex": "0709",
+    "once_hex": "b947",
+    "checksum_byte": "86"
+   },
+   "alignment_vs_clean_dump": {
+    "reference_id": "C051",
+    "differing_bytes": 7,
+    "ops": [
+     "replace ref[28:29]=d7 cap[28:29]=c6",
+     "replace ref[31:32]=f5 cap[31:32]=e4",
+     "delete ref[136:137]=00 cap[136:136]=",
+     "replace ref[138:140]=df0d cap[137:139]=e30c",
+     "replace ref[142:143]=53 cap[141:142]=b9",
+     "replace ref[144:145]=cd cap[143:144]=86"
+    ],
+    "reading": "differences in counter fields (offsets 10-45) are expected between two dumps; delete/insert ops and 00->80 / xx->xx|80 substitutions are capture damage"
+   }
+  },
+  "note": "request + dump (unlabelled)",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "new 2.txt:96-103",
+    "note": "request + dump (unlabelled)",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C051",
+  "source": "new 2.txt:105-111",
+  "hex": "536d6173683f0102020d0f004b013b02210001fe000a040018440035d70017f500020085003e000900000004c0d20440300118000000000000000000020000022002001042230000080109018400608c89080221030081024216032e44000801c01b0014000000000000812000183a00000044b5080000000008052b00001a00000002000000000000c0df0d07095347cd",
+  "len": 145,
+  "expected_len": 145,
+  "length_ok": true,
+  "type": 2,
+  "type_name": "data dump",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 525,
+  "badge_id_hex": "020d",
+  "badge_id_class": "Speaker or turkey baster",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-30T04:35Z",
+  "decoded": {
+   "flags": 15,
+   "flags_hex": "0f",
+   "flags_set": [
+    "con_started",
+    "has_or_had_pink_eye",
+    "pink_eye_cured",
+    "has_egg"
+   ],
+   "spent": 75,
+   "sick_from": 315,
+   "egg_from": 545,
+   "clicks_social_pings_sent": 510,
+   "sleep_time_s": 2564,
+   "active_time_s": 6212,
+   "hyper_time_s": 13783,
+   "prego_time_s": 6133,
+   "died": 2,
+   "ate": 133,
+   "pooped": 62,
+   "knocked_up": 9,
+   "quest_id": 0,
+   "interactions_bitmap_hex": "0004c0d20440300118000000000000000000020000022002001042230000080109018400608c89080221030081024216032e44000801c01b0014000000000000812000183a00000044b5080000000008052b00001a00000002000000000000c0",
+   "bitmap_popcount": 101,
+   "credits_as_server_computes": 26,
+   "food": 223,
+   "poop": 13,
+   "state_hex": "0709",
+   "once_hex": "5347",
+   "frame_checksum_byte": "cd"
+  },
+  "note": "dump; followed by '17 / 211 / 27' at lines 116-118",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "new 2.txt:105-111",
+    "note": "dump; followed by '17 / 211 / 27' at lines 116-118",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "new 4.txt:1-3",
+    "note": "hand-edited paste: header reads 'Smash? 00 01 02' and runs straight into dump body (bytes 'FF C3 Smash? 01 02' removed)",
+    "medium": "serial/hex text",
+    "defects": [
+     "RECONSTRUCTED: source text is 'Smash? 00 01 02' followed directly by 137 bytes (idH..checksum) of a dump; R4 supplied status=01,type=02 (assumed). With type=02 the byte sum is zero only for status=0x01. as-pasted hex: 536d6173683f000102020d0f004b013b02210001fe000a040018440035d70017f500020085003e000900000004c0d20440300118000000000000000000020000022002001042230000080109018400608c89080221030081024216032e44000801c01b0014000000000000812000183a00000044b5080000000008052b00001a00000002000000000000c0df0d07095347cd"
+    ]
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C052",
+  "source": "new 4.txt:7-9",
+  "hex": "536d6173683f0102020d07004b013b02ff000203000a040018440036ba00188400020085003e000900000004c0d204403001180000000000000000000200000220020010422300000c0109018400608c89080221030081024216032e44000801c01b0014000000000000812000183a00000044b5080000000088052b00009f00800002000000000000c0cb140301b3d0a9",
+  "len": 145,
+  "expected_len": 145,
+  "length_ok": true,
+  "type": 2,
+  "type_name": "data dump",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 525,
+  "badge_id_hex": "020d",
+  "badge_id_class": "Speaker or turkey baster",
+  "checksum_ok": false,
+  "byte_sum_mod256": 133,
+  "origin": "hand-edited paste",
+  "first_committed_utc": "2022-04-30T04:35Z",
+  "decoded": {
+   "flags": 7,
+   "flags_hex": "07",
+   "flags_set": [
+    "con_started",
+    "has_or_had_pink_eye",
+    "pink_eye_cured"
+   ],
+   "spent": 75,
+   "sick_from": 315,
+   "egg_from": 767,
+   "clicks_social_pings_sent": 515,
+   "sleep_time_s": 2564,
+   "active_time_s": 6212,
+   "hyper_time_s": 14010,
+   "prego_time_s": 6276,
+   "died": 2,
+   "ate": 133,
+   "pooped": 62,
+   "knocked_up": 9,
+   "quest_id": 0,
+   "interactions_bitmap_hex": "0004c0d204403001180000000000000000000200000220020010422300000c0109018400608c89080221030081024216032e44000801c01b0014000000000000812000183a00000044b5080000000088052b00009f00800002000000000000c0",
+   "bitmap_popcount": 107,
+   "credits_as_server_computes": 32,
+   "food": 203,
+   "poop": 20,
+   "state_hex": "0301",
+   "once_hex": "b3d0",
+   "frame_checksum_byte": "a9",
+   "fields_trustworthy": false,
+   "why": "length is 145 but byte sum != 0: at least one byte is corrupt; treat every field as unverified",
+   "alignment_vs_clean_dump": {
+    "reference_id": "C051",
+    "differing_bytes": 19,
+    "ops": [
+     "replace ref[10:11]=0f cap[10:11]=07",
+     "replace ref[16:17]=21 cap[16:17]=ff",
+     "replace ref[18:20]=01fe cap[18:20]=0203",
+     "replace ref[27:29]=35d7 cap[27:29]=36ba",
+     "replace ref[30:32]=17f5 cap[30:32]=1884",
+     "replace ref[72:73]=08 cap[72:73]=0c",
+     "replace ref[121:122]=08 cap[121:122]=88",
+     "replace ref[126:127]=1a cap[126:127]=9f",
+     "replace ref[128:129]=00 cap[128:129]=80",
+     "replace ref[138:145]=df0d07095347cd cap[138:145]=cb140301b3d0a9"
+    ],
+    "reading": "differences in counter fields (offsets 10-45) are expected between two dumps; delete/insert ops and 00->80 / xx->xx|80 substitutions are capture damage"
+   }
+  },
+  "note": "hand-edited paste: 'Smash? 00 01 02' + dump body without its own header",
+  "defects": [
+   "RECONSTRUCTED: source text is 'Smash? 00 01 02' followed directly by 137 bytes (idH..checksum) of a dump; R4 supplied status=01,type=02 (assumed). With type=02 the byte sum is zero only for status=0x7c. as-pasted hex: 536d6173683f000102020d07004b013b02ff000203000a040018440036ba00188400020085003e000900000004c0d204403001180000000000000000000200000220020010422300000c0109018400608c89080221030081024216032e44000801c01b0014000000000000812000183a00000044b5080000000088052b00009f00800002000000000000c0cb140301b3d0a9"
+  ],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "new 4.txt:7-9",
+    "note": "hand-edited paste: 'Smash? 00 01 02' + dump body without its own header",
+    "medium": "serial/hex text",
+    "defects": [
+     "RECONSTRUCTED: source text is 'Smash? 00 01 02' followed directly by 137 bytes (idH..checksum) of a dump; R4 supplied status=01,type=02 (assumed). With type=02 the byte sum is zero only for status=0x7c. as-pasted hex: 536d6173683f000102020d07004b013b02ff000203000a040018440036ba00188400020085003e000900000004c0d204403001180000000000000000000200000220020010422300000c0109018400608c89080221030081024216032e44000801c01b0014000000000000812000183a00000044b5080000000088052b00009f00800002000000000000c0cb140301b3d0a9"
+    ]
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C053",
+  "source": "random_notes.txt:41",
+  "hex": "536d6173683f0100020db5",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 0,
+  "type_name": "social ping",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 525,
+  "badge_id_hex": "020d",
+  "badge_id_class": "Speaker or turkey baster",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: HackIR serial bridge, hex pasted into notes",
+  "first_committed_utc": "2022-04-30T04:35Z",
+  "decoded": {},
+  "note": "unlabelled ping at end of file",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "random_notes.txt:41",
+    "note": "unlabelled ping at end of file",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C054",
+  "source": "cyphercon.ir:14",
+  "hex": "536d6173683f000502ff0005ba",
+  "len": 13,
+  "expected_len": 13,
+  "length_ok": true,
+  "type": 5,
+  "type_name": "HBDH",
+  "status": 0,
+  "status_bits": [],
+  "badge_id": 767,
+  "badge_id_hex": "02ff",
+  "badge_id_class": "Vendo",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: Flipper Zero raw IR timings (decoded by R4); post-release recordings whose contents match the designer test-tool menu (Cyphercon_2020_test.pl:101-198)",
+  "first_committed_utc": "2022-05-09T23:46Z, rewritten 2022-05-13T03:55Z",
+  "decoded": {
+   "data_hex": "0005",
+   "meaning": "HBDH / 'set Hyr0n' with 2-byte id argument (Cyphercon_2020_test.pl:188-190)"
+  },
+  "note": "Flipper raw signal 'Hyron' (65 samples) decoded at 3000 baud; framing_errors=0",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "cyphercon.ir:14",
+    "note": "Flipper raw signal 'Hyron' (65 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C055",
+  "source": "cyphercon.ir:26",
+  "hex": "536d6173683f02000001c2",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 0,
+  "type_name": "social ping",
+  "status": 2,
+  "status_bits": [
+   "sick"
+  ],
+  "badge_id": 1,
+  "badge_id_hex": "0001",
+  "badge_id_class": "Standard badge",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: Flipper Zero raw IR timings (decoded by R4); post-release recordings whose contents match the designer test-tool menu (Cyphercon_2020_test.pl:101-198)",
+  "first_committed_utc": "2022-05-09T23:46Z, rewritten 2022-05-13T03:55Z",
+  "decoded": {},
+  "note": "Flipper raw signal 'Sick' (53 samples) decoded at 3000 baud; framing_errors=0",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "cyphercon.ir:26",
+    "note": "Flipper raw signal 'Sick' (53 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   },
+   {
+    "source": "Beard_Oil_flipper_research.md:79",
+    "note": "Flipper raw signal 'RAW' (53 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C056",
+  "source": "cyphercon.ir:32",
+  "hex": "536d6173683f00000000c5",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 0,
+  "type_name": "social ping",
+  "status": 0,
+  "status_bits": [],
+  "badge_id": 0,
+  "badge_id_hex": "0000",
+  "badge_id_class": "Standard badge",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: Flipper Zero raw IR timings (decoded by R4); post-release recordings whose contents match the designer test-tool menu (Cyphercon_2020_test.pl:101-198)",
+  "first_committed_utc": "2022-05-09T23:46Z, rewritten 2022-05-13T03:55Z",
+  "decoded": {},
+  "note": "Flipper raw signal 'Normal' (51 samples) decoded at 3000 baud; framing_errors=0",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "cyphercon.ir:32",
+    "note": "Flipper raw signal 'Normal' (51 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C057",
+  "source": "cyphercon.ir:38",
+  "hex": "536d6173683f00000200c3",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 0,
+  "type_name": "social ping",
+  "status": 0,
+  "status_bits": [],
+  "badge_id": 512,
+  "badge_id_hex": "0200",
+  "badge_id_class": "Speaker or turkey baster",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: Flipper Zero raw IR timings (decoded by R4); post-release recordings whose contents match the designer test-tool menu (Cyphercon_2020_test.pl:101-198)",
+  "first_committed_utc": "2022-05-09T23:46Z, rewritten 2022-05-13T03:55Z",
+  "decoded": {},
+  "note": "Flipper raw signal 'Speaker' (51 samples) decoded at 3000 baud; framing_errors=0",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "cyphercon.ir:38",
+    "note": "Flipper raw signal 'Speaker' (51 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C058",
+  "source": "cyphercon.ir:44",
+  "hex": "536d6173683f0000024083",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 0,
+  "type_name": "social ping",
+  "status": 0,
+  "status_bits": [],
+  "badge_id": 576,
+  "badge_id_hex": "0240",
+  "badge_id_class": "Founder",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: Flipper Zero raw IR timings (decoded by R4); post-release recordings whose contents match the designer test-tool menu (Cyphercon_2020_test.pl:101-198)",
+  "first_committed_utc": "2022-05-09T23:46Z, rewritten 2022-05-13T03:55Z",
+  "decoded": {},
+  "note": "Flipper raw signal 'Founder' (53 samples) decoded at 3000 baud; framing_errors=0",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "cyphercon.ir:44",
+    "note": "Flipper raw signal 'Founder' (53 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C059",
+  "source": "cyphercon.ir:50",
+  "hex": "536d6173683f0000028043",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 0,
+  "type_name": "social ping",
+  "status": 0,
+  "status_bits": [],
+  "badge_id": 640,
+  "badge_id_hex": "0280",
+  "badge_id_class": "Vendor or bird seed bag",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: Flipper Zero raw IR timings (decoded by R4); post-release recordings whose contents match the designer test-tool menu (Cyphercon_2020_test.pl:101-198)",
+  "first_committed_utc": "2022-05-09T23:46Z, rewritten 2022-05-13T03:55Z",
+  "decoded": {},
+  "note": "Flipper raw signal 'Vendor' (53 samples) decoded at 3000 baud; framing_errors=0",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "cyphercon.ir:50",
+    "note": "Flipper raw signal 'Vendor' (53 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C060",
+  "source": "cyphercon.ir:56",
+  "hex": "536d6173683f000002a023",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 0,
+  "type_name": "social ping",
+  "status": 0,
+  "status_bits": [],
+  "badge_id": 672,
+  "badge_id_hex": "02a0",
+  "badge_id_class": "Outhouse or port-a-potty",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: Flipper Zero raw IR timings (decoded by R4); post-release recordings whose contents match the designer test-tool menu (Cyphercon_2020_test.pl:101-198)",
+  "first_committed_utc": "2022-05-09T23:46Z, rewritten 2022-05-13T03:55Z",
+  "decoded": {},
+  "note": "Flipper raw signal 'Outhouse' (55 samples) decoded at 3000 baud; framing_errors=0",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "cyphercon.ir:56",
+    "note": "Flipper raw signal 'Outhouse' (55 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C061",
+  "source": "cyphercon.ir:62",
+  "hex": "536d6173683f000002c003",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 0,
+  "type_name": "social ping",
+  "status": 0,
+  "status_bits": [],
+  "badge_id": 704,
+  "badge_id_hex": "02c0",
+  "badge_id_class": "Snake oil",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: Flipper Zero raw IR timings (decoded by R4); post-release recordings whose contents match the designer test-tool menu (Cyphercon_2020_test.pl:101-198)",
+  "first_committed_utc": "2022-05-09T23:46Z, rewritten 2022-05-13T03:55Z",
+  "decoded": {},
+  "note": "Flipper raw signal 'Snake_oil' (51 samples) decoded at 3000 baud; framing_errors=0",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "cyphercon.ir:62",
+    "note": "Flipper raw signal 'Snake_oil' (51 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C062",
+  "source": "cyphercon.ir:68",
+  "hex": "536d6173683f000002e0e3",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 0,
+  "type_name": "social ping",
+  "status": 0,
+  "status_bits": [],
+  "badge_id": 736,
+  "badge_id_hex": "02e0",
+  "badge_id_class": "Necrollamacon",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: Flipper Zero raw IR timings (decoded by R4); post-release recordings whose contents match the designer test-tool menu (Cyphercon_2020_test.pl:101-198)",
+  "first_committed_utc": "2022-05-09T23:46Z, rewritten 2022-05-13T03:55Z",
+  "decoded": {},
+  "note": "Flipper raw signal 'Necrollamacon' (51 samples) decoded at 3000 baud; framing_errors=0",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "cyphercon.ir:68",
+    "note": "Flipper raw signal 'Necrollamacon' (51 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C063",
+  "source": "cyphercon.ir:74",
+  "hex": "536d6173683f000002ffc4",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 0,
+  "type_name": "social ping",
+  "status": 0,
+  "status_bits": [],
+  "badge_id": 767,
+  "badge_id_hex": "02ff",
+  "badge_id_class": "Vendo",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: Flipper Zero raw IR timings (decoded by R4); post-release recordings whose contents match the designer test-tool menu (Cyphercon_2020_test.pl:101-198)",
+  "first_committed_utc": "2022-05-09T23:46Z, rewritten 2022-05-13T03:55Z",
+  "decoded": {},
+  "note": "Flipper raw signal 'Vendo' (51 samples) decoded at 3000 baud; framing_errors=0",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "cyphercon.ir:74",
+    "note": "Flipper raw signal 'Vendo' (51 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C064",
+  "source": "cyphercon.ir:86",
+  "hex": "536d6173683f00010012b2",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 1,
+  "type_name": "request dump",
+  "status": 0,
+  "status_bits": [],
+  "badge_id": 18,
+  "badge_id_hex": "0012",
+  "badge_id_class": "Standard badge",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: Flipper Zero raw IR timings (decoded by R4); post-release recordings whose contents match the designer test-tool menu (Cyphercon_2020_test.pl:101-198)",
+  "first_committed_utc": "2022-05-09T23:46Z, rewritten 2022-05-13T03:55Z",
+  "decoded": {},
+  "note": "Flipper raw signal 'Dump_n' (57 samples) decoded at 3000 baud; framing_errors=0",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "cyphercon.ir:86",
+    "note": "Flipper raw signal 'Dump_n' (57 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C065",
+  "source": "cyphercon.ir:98",
+  "hex": "536d6173683f00000005c0",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 0,
+  "type_name": "social ping",
+  "status": 0,
+  "status_bits": [],
+  "badge_id": 5,
+  "badge_id_hex": "0005",
+  "badge_id_class": "Standard badge",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: Flipper Zero raw IR timings (decoded by R4); post-release recordings whose contents match the designer test-tool menu (Cyphercon_2020_test.pl:101-198)",
+  "first_committed_utc": "2022-05-09T23:46Z, rewritten 2022-05-13T03:55Z",
+  "decoded": {},
+  "note": "Flipper raw signal 'Hyron_ping' (51 samples) decoded at 3000 baud; framing_errors=0",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "cyphercon.ir:98",
+    "note": "Flipper raw signal 'Hyron_ping' (51 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C066",
+  "source": "cyphercon.ir:104",
+  "hex": "536d6173683f000c0006b3",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 12,
+  "type_name": "mine?",
+  "status": 0,
+  "status_bits": [],
+  "badge_id": 6,
+  "badge_id_hex": "0006",
+  "badge_id_class": "Standard badge",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: Flipper Zero raw IR timings (decoded by R4); post-release recordings whose contents match the designer test-tool menu (Cyphercon_2020_test.pl:101-198)",
+  "first_committed_utc": "2022-05-09T23:46Z, rewritten 2022-05-13T03:55Z",
+  "decoded": {},
+  "note": "Flipper raw signal 'Mine' (55 samples) decoded at 3000 baud; framing_errors=0",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "cyphercon.ir:104",
+    "note": "Flipper raw signal 'Mine' (55 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C067",
+  "source": "Beard_Oil_flipper_research.md:25",
+  "hex": "536d6173683f000002c201",
+  "len": 11,
+  "expected_len": 11,
+  "length_ok": true,
+  "type": 0,
+  "type_name": "social ping",
+  "status": 0,
+  "status_bits": [],
+  "badge_id": 706,
+  "badge_id_hex": "02c2",
+  "badge_id_class": "Snake oil",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "capture: Flipper Zero raw IR timings and the researcher's own decode",
+  "first_committed_utc": "2022-05-11T15:11Z .. 2022-06-13T00:13Z",
+  "decoded": {},
+  "note": "'Decoded Data ... type = 0x00 Social ping, Badge ID = 0x02c2 / 706 Snake oil, Checksum = 0x00 [ok]' (repeated x4 at lines 25,31,37,43)",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "Beard_Oil_flipper_research.md:25",
+    "note": "'Decoded Data ... type = 0x00 Social ping, Badge ID = 0x02c2 / 706 Snake oil, Checksum = 0x00 [ok]' (repeated x4 at lines 25,31,37,43)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "Beard_Oil_flipper_research.md:53",
+    "note": "'Each press sends the badge twice it looks like'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "Beard_Oil_flipper_research.md:53",
+    "note": "'Each press sends the badge twice it looks like'",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "Beard_Oil_flipper_research.md:7",
+    "note": "Flipper raw signal 'RAW' (107 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   },
+   {
+    "source": "Beard_Oil_flipper_research.md:7",
+    "note": "Flipper raw signal 'RAW' (107 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   },
+   {
+    "source": "Beard_Oil_flipper_research.md:14",
+    "note": "Flipper raw signal 'RAW' (107 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   },
+   {
+    "source": "Beard_Oil_flipper_research.md:14",
+    "note": "Flipper raw signal 'RAW' (107 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   },
+   {
+    "source": "Beard_Oil_flipper_research.md:16",
+    "note": "Flipper raw signal 'RAW' (107 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   },
+   {
+    "source": "Beard_Oil_flipper_research.md:16",
+    "note": "Flipper raw signal 'RAW' (107 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   },
+   {
+    "source": "Beard_Oil_flipper_research.md:18",
+    "note": "Flipper raw signal 'RAW' (107 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   },
+   {
+    "source": "Beard_Oil_flipper_research.md:18",
+    "note": "Flipper raw signal 'RAW' (107 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   },
+   {
+    "source": "Beard_Oil_flipper_research.md:20",
+    "note": "Flipper raw signal 'RAW' (107 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   },
+   {
+    "source": "Beard_Oil_flipper_research.md:20",
+    "note": "Flipper raw signal 'RAW' (107 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   },
+   {
+    "source": "Beard_Oil_flipper_research.md:62",
+    "note": "Flipper raw signal 'RAW' (107 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   },
+   {
+    "source": "Beard_Oil_flipper_research.md:62",
+    "note": "Flipper raw signal 'RAW' (107 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   },
+   {
+    "source": "Beard_Oil_flipper_research.md:221",
+    "note": "Flipper raw signal 'Learn-IR Raw(107)' (107 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   },
+   {
+    "source": "Beard_Oil_flipper_research.md:221",
+    "note": "Flipper raw signal 'Learn-IR Raw(107)' (107 samples) decoded at 3000 baud; framing_errors=0",
+    "medium": "flipper raw timings (decoded by R4)",
+    "defects": []
+   },
+   {
+    "source": "Beard_Oil_flipper_research.md:100-208",
+    "note": "Learn-IR '+/-' pulse list (listed in descending index) decoded at 3000 baud",
+    "medium": "pulse list (decoded by R4)",
+    "defects": []
+   },
+   {
+    "source": "Beard_Oil_flipper_research.md:100-208",
+    "note": "Learn-IR '+/-' pulse list (listed in descending index) decoded at 3000 baud",
+    "medium": "pulse list (decoded by R4)",
+    "defects": []
+   },
+   {
+    "source": "Beard_Oil_flipper_research.md:226",
+    "note": "Pronto hex code decoded at 3000 baud",
+    "medium": "Pronto code (decoded by R4)",
+    "defects": []
+   },
+   {
+    "source": "Beard_Oil_flipper_research.md:226",
+    "note": "Pronto hex code decoded at 3000 baud",
+    "medium": "Pronto code (decoded by R4)",
+    "defects": []
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C068",
+  "source": "decoded_credit_spent:15",
+  "hex": "536d6173683f000302ff82362897d7bbd2ac86cfe5",
+  "len": 21,
+  "expected_len": 21,
+  "length_ok": true,
+  "type": 3,
+  "type_name": "request credits",
+  "status": 0,
+  "status_bits": [],
+  "badge_id": 767,
+  "badge_id_hex": "02ff",
+  "badge_id_class": "Vendo",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "console output in the format of the designer's Cyphercon_2020_test.pl (lines 168-186, 509-547), pasted by researcher after the 2022-05-02 release",
+  "first_committed_utc": "2022-05-13T03:45Z",
+  "decoded": {
+   "ciphertext_hex": "82362897d7bbd2ac86cf",
+   "decrypted": true,
+   "n_key_hits": 1,
+   "key_file_line": 63,
+   "key_hex": "e92fd2287edca7e2b18c",
+   "key_badge_id": 525,
+   "key_is_live_entry_for_id": true,
+   "key_entries_for_id": 1,
+   "plaintext_hex": "020d994400025bcefced",
+   "plain_checksum_ok": true,
+   "plain_fields": {
+    "badge_id": "020d",
+    "badge_once": "9944",
+    "requested_credits": 2,
+    "vendo_once": "5bcefc",
+    "checksum": "ed"
+   }
+  },
+  "note": "output of designer test tool: 'sending spend 0x02 credit request to badge 0x020d once = 0x9944'; 'type = 0x03 Request credits'",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "decoded_credit_spent:15",
+    "note": "output of designer test tool: 'sending spend 0x02 credit request to badge 0x020d once = 0x9944'; 'type = 0x03 Request credits'",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {
+   "txn": "TXN-A",
+   "role": "type3 spend request (vendo -> badge)",
+   "confirm": "C069",
+   "dump": "not in repo (badge 0x020d dump with once=9944 was not saved)",
+   "context": "post-release bench run of designer test tool, 2 credits"
+  }
+ },
+ {
+  "id": "C069",
+  "source": "decoded_credit_spent:35",
+  "hex": "536d6173683f0104020d634fd39bf78fd742fc8e68",
+  "len": 21,
+  "expected_len": 21,
+  "length_ok": true,
+  "type": 4,
+  "type_name": "confirm credits",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 525,
+  "badge_id_hex": "020d",
+  "badge_id_class": "Speaker or turkey baster",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "console output in the format of the designer's Cyphercon_2020_test.pl (lines 168-186, 509-547), pasted by researcher after the 2022-05-02 release",
+  "first_committed_utc": "2022-05-13T03:45Z",
+  "decoded": {
+   "ciphertext_hex": "634fd39bf78fd742fc8e",
+   "decrypted": true,
+   "n_key_hits": 1,
+   "key_file_line": 63,
+   "key_hex": "e92fd2287edca7e2b18c",
+   "key_badge_id": 525,
+   "key_is_live_entry_for_id": true,
+   "key_entries_for_id": 1,
+   "plaintext_hex": "020d5bcefc0002502e4c",
+   "plain_checksum_ok": true,
+   "plain_fields": {
+    "badge_id": "020d",
+    "vendo_once": "5bcefc",
+    "requested_credits": 2,
+    "new_badge_once": "502e",
+    "checksum": "4c"
+   }
+  },
+  "note": "'type = 0x04 Confirm credits ... Packet all good. Vend the LOOT!!'",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "decoded_credit_spent:35",
+    "note": "'type = 0x04 Confirm credits ... Packet all good. Vend the LOOT!!'",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {
+   "txn": "TXN-A",
+   "role": "type4 confirm (badge -> vendo)",
+   "request": "C068",
+   "dump": "not in repo (badge 0x020d dump with once=9944 was not saved)",
+   "context": "post-release bench run of designer test tool, 2 credits",
+   "pair_checks": {
+    "same_key": true,
+    "badge_id_match": true,
+    "vendo_once_echoed": true,
+    "credits_echoed": true,
+    "new_once_high_differs": true,
+    "new_once_low_differs": true,
+    "would_pass_Vendo_server_pl_550_565": true
+   }
+  }
+ },
+ {
+  "id": "C070",
+  "source": "go_drand48_oracle_scan/example.txt:2",
+  "hex": "536d6173683f000302ff758f477dd59482a8c5bbe6",
+  "len": 21,
+  "expected_len": 21,
+  "length_ok": true,
+  "type": 3,
+  "type_name": "request credits",
+  "status": 0,
+  "status_bits": [],
+  "badge_id": 767,
+  "badge_id_hex": "02ff",
+  "badge_id_class": "Vendo",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "CLI example argument in 2026 key-recovery tooling",
+  "first_committed_utc": "2026-03-29T02:40Z",
+  "decoded": {
+   "ciphertext_hex": "758f477dd59482a8c5bb",
+   "decrypted": true,
+   "n_key_hits": 1,
+   "key_file_line": 556,
+   "key_hex": "bcef2dd267562918292c",
+   "key_badge_id": 437,
+   "key_is_live_entry_for_id": true,
+   "key_entries_for_id": 1,
+   "plaintext_hex": "01b56ca30001b281b552",
+   "plain_checksum_ok": true,
+   "plain_fields": {
+    "badge_id": "01b5",
+    "badge_once": "6ca3",
+    "requested_credits": 1,
+    "vendo_once": "b281b5",
+    "checksum": "52"
+   }
+  },
+  "note": "--type3-hex argument of the drand48 oracle scan example (badge 0x01b5, dump once 6ca3, requested credits 1)",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "go_drand48_oracle_scan/example.txt:2",
+    "note": "--type3-hex argument of the drand48 oracle scan example (badge 0x01b5, dump once 6ca3, requested credits 1)",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "go_drand48_oracle_scan/README.md:39",
+    "note": "README 'Known-good single seed' example (--seed32s 4245513479)",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {
+   "txn": "TXN-C",
+   "role": "type3 spend request (vendo -> badge)",
+   "confirm": "C071",
+   "dump": "not in repo; its once is given as CLI arg --dump-once-hex 6ca3 (go_drand48_oracle_scan/example.txt:4)",
+   "context": "2026 bench capture used as oracle for seed search, 1 credit"
+  }
+ },
+ {
+  "id": "C071",
+  "source": "go_drand48_oracle_scan/example.txt:3",
+  "hex": "536d6173683f030401b576460019673a1704f8750a",
+  "len": 21,
+  "expected_len": 21,
+  "length_ok": true,
+  "type": 4,
+  "type_name": "confirm credits",
+  "status": 3,
+  "status_bits": [
+   "con_start",
+   "sick"
+  ],
+  "badge_id": 437,
+  "badge_id_hex": "01b5",
+  "badge_id_class": "Standard badge",
+  "checksum_ok": true,
+  "byte_sum_mod256": 0,
+  "origin": "CLI example argument in 2026 key-recovery tooling",
+  "first_committed_utc": "2026-03-29T02:40Z",
+  "decoded": {
+   "ciphertext_hex": "76460019673a1704f875",
+   "decrypted": true,
+   "n_key_hits": 1,
+   "key_file_line": 556,
+   "key_hex": "bcef2dd267562918292c",
+   "key_badge_id": 437,
+   "key_is_live_entry_for_id": true,
+   "key_entries_for_id": 1,
+   "plaintext_hex": "01b5b281b500015eef14",
+   "plain_checksum_ok": true,
+   "plain_fields": {
+    "badge_id": "01b5",
+    "vendo_once": "b281b5",
+    "requested_credits": 1,
+    "new_badge_once": "5eef",
+    "checksum": "14"
+   }
+  },
+  "note": "--type4-hex argument of the drand48 oracle scan example",
+  "defects": [],
+  "partial": false,
+  "all_sources": [
+   {
+    "source": "go_drand48_oracle_scan/example.txt:3",
+    "note": "--type4-hex argument of the drand48 oracle scan example",
+    "medium": "serial/hex text",
+    "defects": []
+   },
+   {
+    "source": "go_drand48_oracle_scan/README.md:39",
+    "note": "README 'Known-good single seed' example (--seed32s 4245513479)",
+    "medium": "serial/hex text",
+    "defects": []
+   }
+  ],
+  "links": {
+   "txn": "TXN-C",
+   "role": "type4 confirm (badge -> vendo)",
+   "request": "C070",
+   "dump": "not in repo; its once is given as CLI arg --dump-once-hex 6ca3 (go_drand48_oracle_scan/example.txt:4)",
+   "context": "2026 bench capture used as oracle for seed search, 1 credit",
+   "pair_checks": {
+    "same_key": true,
+    "badge_id_match": true,
+    "vendo_once_echoed": true,
+    "credits_echoed": true,
+    "new_once_high_differs": true,
+    "new_once_low_differs": true,
+    "would_pass_Vendo_server_pl_550_565": true
+   }
+  }
+ },
+ {
+  "id": "C072",
+  "source": "car_fucker_notes:15-17",
+  "hex": "536d6173683f0102020d0702dc013b02ff000241002098002cda004e75002d1c0002012c00db000e0000ffffffff",
+  "len": 46,
+  "expected_len": 145,
+  "length_ok": false,
+  "type": 2,
+  "type_name": "data dump",
+  "status": 1,
+  "status_bits": [
+   "con_start"
+  ],
+  "badge_id": 525,
+  "badge_id_hex": "020d",
+  "badge_id_class": "Speaker or turkey baster",
+  "checksum_ok": false,
+  "byte_sum_mod256": null,
+  "origin": "abbreviated text ('...' in source); hex holds only the bytes before the ellipsis",
+  "first_committed_utc": "2022-04-29T18:01Z",
+  "decoded": {
+   "partial": true,
+   "tail_hex_after_ellipsis": "b824020182bdae",
+   "flags": 7,
+   "flags_hex": "07",
+   "flags_set": [
+    "con_started",
+    "has_or_had_pink_eye",
+    "pink_eye_cured"
+   ],
+   "spent": 732,
+   "sick_from": 315,
+   "egg_from": 767,
+   "clicks_social_pings_sent": 577,
+   "sleep_time_s": 8344,
+   "active_time_s": 11482,
+   "hyper_time_s": 20085,
+   "prego_time_s": 11548,
+   "died": 2,
+   "ate": 300,
+   "pooped": 219,
+   "knocked_up": 14,
+   "quest_id": 0,
+   "fields_trustworthy": false,
+   "hypothesis_bitmap_all_FF": {
+    "length": 145,
+    "byte_sum_mod256": 0,
+    "checksum_ok": true,
+    "popcount": 768,
+    "full_hex": "536d6173683f0102020d0702dc013b02ff000241002098002cda004e75002d1c0002012c00db000e0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb824020182bdae"
+   },
+   "hypothesis_bitmap_same_as_C039": {
+    "length": 145,
+    "byte_sum_mod256": 124,
+    "checksum_ok": false,
+    "popcount": 760,
+    "full_hex": "536d6173683f0102020d0702dc013b02ff000241002098002cda004e75002d1c0002012c00db000e0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcfffffcfffffe7fffff3ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb824020182bdae"
+   },
+   "tail_fields": {
+    "food": 184,
+    "poop": 36,
+    "state_hex": "0201",
+    "once_hex": "82bd",
+    "checksum_byte": "ae"
+   },
+   "bytes_missing_in_source": 92
+  },
+  "note": "abbreviated dump 'FF FF FF FF ...' whose researcher decode follows: spent 732, sent 577 pings, slept 8344s, hyper 20085, prego 11548s, died 2, food 300, poop 219, knocked up 14, seen 768, 36 credits left, food level 184, poop level 36, state 0201, once = 82bd (car_fucker_notes:57-83)",
+  "defects": [
+   "source abbreviates the bitmap with '...'; not a complete frame"
+  ],
+  "partial": true,
+  "all_sources": [
+   {
+    "source": "car_fucker_notes:15-17",
+    "note": "abbreviated dump 'FF FF FF FF ...' whose researcher decode follows: spent 732, sent 577 pings, slept 8344s, hyper 20085, prego 11548s, died 2, food 300, poop 219, knocked up 14, seen 768, 36 credits left, food level 184, poop level 36, state 0201, once = 82bd (car_fucker_notes:57-83)",
+    "medium": "abbreviated hex text",
+    "defects": [
+     "source abbreviates the bitmap with '...'; not a complete frame"
+    ]
+   },
+   {
+    "source": "Never Die.txt:11-13",
+    "note": "abbreviated dump 'FF FF FF FF ...' whose researcher decode follows: spent 732, sent 577 pings, slept 8344s, hyper 20085, prego 11548s, died 2, food 300, poop 219, knocked up 14, seen 768, 36 credits left, food level 184, poop level 36, state 0201, once = 82bd (car_fucker_notes:57-83)",
+    "medium": "abbreviated hex text",
+    "defects": [
+     "source abbreviates the bitmap with '...'; not a complete frame"
+    ]
+   }
+  ],
+  "links": {}
+ },
+ {
+  "id": "C073",
+  "source": "decode_magic_evilmog:10",
+  "hex": "",
+  "len": 0,
+  "expected_len": 145,
+  "length_ok": false,
+  "type": 2,
+  "type_name": "data dump",
+  "status": null,
+  "status_bits": null,
+  "badge_id": null,
+  "badge_id_hex": null,
+  "badge_id_class": null,
+  "checksum_ok": false,
+  "byte_sum_mod256": null,
+  "origin": "abbreviated text ('...' in source); hex holds only the bytes before the ellipsis",
+  "first_committed_utc": "2022-04-29T17:50Z",
+  "decoded": {
+   "partial": true,
+   "tail_hex_after_ellipsis": "0cff000201eb81b7",
+   "tail_fields": {
+    "bitmap_last_byte": "0c",
+    "food": 255,
+    "poop": 0,
+    "state_hex": "0201",
+    "once_hex": "eb81",
+    "checksum_byte": "b7"
+   },
+   "researcher_decode": "Status=01 Type=02 Badgeid 00dc (220), spent 0, sent 0, seen ids 000...0C -> 'Seen 2 other bades', food 255, poop 0, state 0201 (active, logo tick), once = eb81 (decode_magic_evilmog:11-35)",
+   "note_on_source_text": "source line is '0000000000000000... 0c0ff000201eb81b7' = 35 hex nibbles around the ellipsis; R4 reads the tail as 0c | ff | 00 | 0201 | eb81 | b7, dropping the one unpaired leading '0'"
+  },
+  "note": "abbreviated dump of a second badge decoded in the same note as badge 0x00dc (220): fresh badge, 2 seen, 0 spent",
+  "defects": [
+   "source abbreviates the bitmap with '...'; not a complete frame"
+  ],
+  "partial": true,
+  "all_sources": [
+   {
+    "source": "decode_magic_evilmog:10",
+    "note": "abbreviated dump of a second badge decoded in the same note as badge 0x00dc (220): fresh badge, 2 seen, 0 spent",
+    "medium": "abbreviated hex text",
+    "defects": [
+     "source abbreviates the bitmap with '...'; not a complete frame"
+    ]
+   },
+   {
+    "source": "random_notes.txt:10",
+    "note": "abbreviated dump of a second badge decoded in the same note as badge 0x00dc (220): fresh badge, 2 seen, 0 spent",
+    "medium": "abbreviated hex text",
+    "defects": [
+     "source abbreviates the bitmap with '...'; not a complete frame"
+    ]
+   }
+  ],
+  "links": {}
+ }
+]

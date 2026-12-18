@@ -1,0 +1,1246 @@
+spec: frames.yaml
+version: "1.0"
+scope: >-
+  The IR frame layer of the Cyphercon 5.3 (2022) badge system: frame grammar, checksum, data length by type, the
+  status byte, identifier ranges and classes, the badge's byte-level parser and its resynchronisation, every message
+  type (00 to 0c and de) with direction, layout, checks, handled states, effects, reply and example frames, and the
+  ordered per-frame processing that a badge applies to every accepted frame. It does not define the physical layer
+  (3000 baud 8N1 on a ~38 kHz carrier), the cipher used inside types 03 and 04, the persistent-store semantics beyond
+  what a frame reads or writes, the game tick, the vending server or the controller serial protocol; those are
+  referenced by PROTOCOL.md section. Sufficient, together with the cipher and badge-state specs and the vectors, to
+  build a badge, a vending machine, a bridge or a debug tool that interoperates on IR.
+
+conventions:
+  hex: >-
+    Hex byte strings are lowercase, no separators, first byte on the wire on the left (e.g. "536d6173683f").
+    Single bytes are two hex digits. Ids are four hex digits, high byte first (e.g. "02ff").
+  endianness: >-
+    Every multi-byte protocol field outside the cipher is big-endian (high byte first on the wire). Inside the
+    cipher a 40-bit word is little-endian (PROTOCOL.md 11; not part of this file).
+  bit_numbering: bit 0 is the least significant bit; mask = 1 << bit.
+  arithmetic: all byte sums are modulo 256 unless stated; 16-bit counters wrap modulo 65536.
+  offsets:
+    frame_offset: zero at the "S" of "Smash?".
+    data_index: >-
+      zero at the first data byte on the wire; data_index = frame_offset - 10. All layouts in this file use
+      data_index (wire order) unless they name rx_buffer_index.
+    rx_buffer_index: >-
+      index into the badge's receive buffer. The badge stores data bytes in reverse:
+      rx_buffer_index = N - 1 - data_index, N = data length of the type. Only needed to reproduce badge
+      internals (type 08 reply byte, see message 08).
+  ids:
+    width: 16 bits
+    own_id: the id a badge reads from its User ID word at boot (PROTOCOL.md 7.2)
+    sender_id: frame offsets 8-9; always the sender, never the destination
+  states:
+    note: badge states used in "handled_in_states" (PROTOCOL.md 7.4). Mode is bits 0-1 of the badge's mode byte.
+    pre_con: con-started flag clear
+    dead: dead flag set
+    asleep: con started, alive, mode 1
+    awake: con started, alive, mode 2 (active) or mode 3 (hyper)
+  terms:
+    transmission_in_progress: >-
+      the badge's transmit interrupt enable (TX1IE) is set. Set when a frame is armed; stays set through the
+      pre-reply delay and every byte; cleared when the checksum byte is loaded into the transmit register (up to
+      two byte times, about 6.7 ms, before the frame ends on air) or at once when a transmission is aborted
+      (post-con mode). Source PROTOCOL.md 5.2; asm:970, asm:1599, asm:4993, asm:6149, asm:2041-2050,
+      asm:1736-1738. The shift-register window is status source (UNVERIFIED ON HARDWARE).
+    flash_save: >-
+      sets the badge's flash-save flag (g_flags.0); the main loop later writes the 128-byte persistent store to
+      flash (PROTOCOL.md 7.11).
+    revive: defined in processing_order.revive.
+    reset_parser: ir_rx_seq = 0 and sum = 0; the receive buffer is not cleared (asm:1716-1719).
+  status_values:
+    measured: seen on the real badge 0x01b5 on 2026-12-17 (HARDWARE.md, hw/runs/2026-12-17_*).
+    source: read from the badge firmware, server or tool source; not contradicted by measurement.
+    assumed: not evidenced in published code or measurement (e.g. the vending controller board).
+  source_tags:
+    "asm:N": badge firmware Tymkrs_Cyphercon_2020_badge.asm line N
+    "srv:N": perl/Vendo_server.pl line N
+    "test:N": perl/Cyphercon_2020_test.pl line N
+    "irbutton:N / irblaster:N / irhack:N": the small firmwares under mplab/
+    "wb:Sheet": design workbook Cyphercon 2020.xlsx
+    "PROTOCOL.md X.Y": analysis/PROTOCOL.md section
+    "HARDWARE.md X": analysis/HARDWARE.md section (measured; wins over PROTOCOL.md)
+    "vectors:path": analysis/vectors/protocol_vectors.json, JSON path
+  precedence: HARDWARE.md (measured) over source code over the design workbook.
+
+constants:
+  - {name: header, value: "536d6173683f", meaning: 'ASCII "Smash?"', source: "PROTOCOL.md 3.1; asm:470-536", status: measured}
+  - {name: header_sum_low, value: "3b", meaning: "low byte of 53+6d+61+73+68+3f = 0x23b; receiver sum preset after the ?", source: "PROTOCOL.md 3.2; asm:534-535", status: source}
+  - {name: vendo_id, value: "02ff", meaning: "the vending machine; only sender for which types 01 03 06 09 0a 0b are handled", source: "PROTOCOL.md 4; asm:937-945", status: measured}
+  - {name: start_button_id, value: "02fe", meaning: "IRblaster con-start button; sends a fixed type-00 frame with status 01", source: "PROTOCOL.md 2.5, 4; irblaster:341-371", status: measured}
+  - {name: unused_firmware_start_button_constant, value: "02ef", meaning: "constant start_button in the asm; never referenced", source: "PROTOCOL.md 4, D14; asm:161", status: source}
+  - {name: reset_id_field, value: "adbe", meaning: "not an id; constant in the id field of the reset frame", source: "PROTOCOL.md 5.14; asm:747-754", status: measured}
+  - {name: reset_data, value: "ef29d6a2", meaning: "data of the reset frame in wire order", source: "PROTOCOL.md 5.14; asm:755-774", status: measured}
+  - {name: max_sender_id_high_byte, value: "02", meaning: "sender idH >= 03 is dropped after the checksum (low byte unchecked)", source: "PROTOCOL.md 3.6 rule 8; asm:805-811", status: source}
+  - {name: pink_eye_limit, value: 50, meaning: "decimal; pink eye self-infection when count low byte > 50", source: "PROTOCOL.md 6 step 11; asm:151", status: source}
+  - {name: food_warn, value: 81, meaning: "decimal; type 07 requires food >= 81 and amount < food - 81", source: "PROTOCOL.md 5.8; asm:178 (food_warn equ 81), asm:1554-1566; HARDWARE.md 4a (amount 167 at food 249 accepted)", status: measured}
+  - {name: food_startup, value: 255, meaning: "decimal; food after con start, revival and power-up", source: "PROTOCOL.md 6; asm:176 (food_startup equ 255), asm:923-927; HARDWARE.md 4a (revived: food 255)", status: measured}
+  - {name: poop_startup, value: 0, meaning: "decimal; poop and poop remainder after con start, revival and power-up", source: "PROTOCOL.md 6; asm:177 (poo_startup equ 0), asm:923-927; HARDWARE.md 4a (revived: poop 0)", status: measured}
+  - {name: hyr0n_animation, value: 13, meaning: "decimal; one-shot display animation started by a Hyr0n match", source: "PROTOCOL.md 6 step 4; asm:191 (Hyr0n_animation equ 13), asm:833-902", status: source}
+  - {name: mine_animation, value: "0c", meaning: "one-shot display animation for type 0c and vendor-class senders", source: "PROTOCOL.md 5.13; asm:1283-1308, asm:1640-1671", status: source}
+  - {name: resync_zero_bytes, value: 20, meaning: "decimal; number of 00 bytes the designer's tool sends to return a badge parser to state 0", source: "PROTOCOL.md 3.6; test:134-136; HARDWARE.md 6", status: measured}
+
+frame_grammar:
+  layout:
+    - {field: header, frame_offset: 0, size: 6, value: "536d6173683f"}
+    - {field: status, frame_offset: 6, size: 1, value: "see status_byte"}
+    - {field: type, frame_offset: 7, size: 1, value: "see data_length_by_type"}
+    - {field: idH, frame_offset: 8, size: 1, value: "sender id high byte"}
+    - {field: idL, frame_offset: 9, size: 1, value: "sender id low byte"}
+    - {field: data, frame_offset: 10, size: N, value: "N fixed by type; no length field"}
+    - {field: checksum, frame_offset: "10 + N", size: 1, value: "see checksum"}
+  total_length: 11 + N bytes
+  rules:
+    - {rule: "There is no length field and no trailer; the receiver derives N from the type byte.", source: "PROTOCOL.md 3.1; asm:470-735, asm:1742-1868; test:592-614", status: measured}
+    - {rule: "The id field holds the sender's id, never a destination. Frames with a destination carry it in data (types 06 07 09 0a 0b) or inside the ciphertext (type 03).", source: "PROTOCOL.md 3.4; asm:670-689, asm:1848-1868", status: source}
+    - {rule: "No idle gap is required between frames; a second frame may follow the previous checksum byte after one stop bit.", source: "PROTOCOL.md 2.1, 3.6 rule 11; irbutton:642-668; asm:1716-1719", status: source}
+    - {rule: "A badge sends the 145-byte dump with no gaps between bytes (145 x 3.333 ms = 483.3 ms).", source: "HARDWARE.md 3; hw/runs/2026-12-17_172603_timing_summary.txt", status: measured}
+
+checksum:
+  rule: the checksum byte makes the sum of every byte of the frame, header and checksum included, equal to 0 modulo 256.
+  transmitter: |
+    def checksum(frame_without_checksum: bytes) -> int:
+        return (-sum(frame_without_checksum)) & 0xff        # two's complement of the low byte of the sum
+  receiver: |
+    # badge: sum = 0x3b when "?" is matched, add every later byte including the checksum byte
+    valid = (sum(frame) & 0xff) == 0
+  source: "PROTOCOL.md 3.2; asm:534-535, asm:545, asm:556, asm:678, asm:688, asm:718, asm:731-735, asm:1807-1808, asm:2041-2043"
+  status: measured
+  worked_example:
+    frame: "536d6173683f000102ffc3"
+    steps: |
+      0x3b (header low byte) + 00 + 01 + 02 + ff = 0x13d -> low byte 0x3d
+      checksum = (0x100 - 0x3d) & 0xff = 0xc3
+      check: 0x3d + 0xc3 = 0x100 -> 0x00
+  known_defect:
+    what: >-
+      The designer's test tool computes 0xff - (sum & 0xff) + 1, which yields 256 (not 0) when the sum is already 0.
+      A new implementation must use (-sum) & 0xff.
+    source: "PROTOCOL.md 16 D27; test:606-609"
+    status: source
+
+data_length_by_type:
+  note: >-
+    N = data bytes after idL. badge_parses = the badge's parser accepts the type byte; any type not marked true
+    resets the parser at the type byte. Frame length = 11 + N. Cross-checked equal to
+    vectors:data_length_by_type.
+  types:
+    - {type: "00", name: ping, data_len: 0, frame_len: 11, badge_parses: true, badge_sends: true, source: "PROTOCOL.md 3.3; asm:558-562", status: measured}
+    - {type: "01", name: dump_request, data_len: 0, frame_len: 11, badge_parses: true, badge_sends: false, source: "PROTOCOL.md 3.3; asm:563-569", status: measured}
+    - {type: "02", name: dump, data_len: 134, frame_len: 145, badge_parses: false, badge_sends: true, source: "PROTOCOL.md 3.3; asm:571-578 (commented out), asm:1891-1990; test:247-249; HARDWARE.md 3", status: measured}
+    - {type: "03", name: spend_request, data_len: 10, frame_len: 21, badge_parses: true, badge_sends: false, source: "PROTOCOL.md 3.3; asm:579-585", status: measured}
+    - {type: "04", name: spend_confirm, data_len: 10, frame_len: 21, badge_parses: false, badge_sends: true, source: "PROTOCOL.md 3.3; asm:587-594 (commented out), asm:2007-2022; test:253-255", status: measured}
+    - {type: "05", name: hyr0n_set, data_len: 2, frame_len: 13, badge_parses: true, badge_sends: false, source: "PROTOCOL.md 3.3; asm:595-601", status: source}
+    - {type: "06", name: quest_start, data_len: 2, frame_len: 13, badge_parses: true, badge_sends: false, source: "PROTOCOL.md 3.3; asm:603-609", status: measured}
+    - {type: "07", name: food_request, data_len: 3, frame_len: 14, badge_parses: true, badge_sends: false, source: "PROTOCOL.md 3.3; asm:611-617", status: measured}
+    - {type: "08", name: food_confirm, data_len: 1, frame_len: 12, badge_parses: false, badge_sends: true, source: "PROTOCOL.md 3.3; asm:619-626 (commented out), asm:2024-2034; test:265-267", status: measured}
+    - {type: "09", name: egg_clear, data_len: 4, frame_len: 15, badge_parses: true, badge_sends: false, source: "PROTOCOL.md 3.3; asm:627-633", status: measured}
+    - {type: "0a", name: uber, data_len: 2, frame_len: 13, badge_parses: true, badge_sends: false, source: "PROTOCOL.md 3.3; asm:635-641", status: measured}
+    - {type: "0b", name: quest_done, data_len: 2, frame_len: 13, badge_parses: true, badge_sends: false, source: "PROTOCOL.md 3.3; asm:643-649", status: measured}
+    - {type: "0c", name: mine, data_len: 0, frame_len: 11, badge_parses: true, badge_sends: false, source: "PROTOCOL.md 3.3; asm:651-656", status: source}
+    - {type: "de", name: reset, data_len: 4, frame_len: 15, badge_parses: true, badge_sends: false, source: "PROTOCOL.md 3.3; asm:659-665", status: measured}
+  other_values: {badge_parses: false, badge_sends: false, effect: "badge resets its parser at the type byte", source: "PROTOCOL.md 3.3; asm:668", status: source}
+  workbook_difference: {what: "workbook gives 132 data bytes for type 02; the code and the real badge send 134", source: "PROTOCOL.md 16 D30; wb:Coms; HARDWARE.md 3", status: measured}
+
+status_byte:
+  frame_offset: 6
+  bits:
+    - bit: 0
+      mask: "01"
+      name: con_started
+      on_receive: "starts the con on a receiving badge whose con-started flag is clear (processing_order step 5), from any in-range sender, any type"
+      on_transmit: "a badge sets it when its own con-started flag is set"
+      source: "PROTOCOL.md 3.5; asm:906-934, asm:1822-1823; HARDWARE.md 4"
+      status: measured
+    - bit: 1
+      mask: "02"
+      name: sick
+      on_receive: "infects an awake receiver that never had pink eye (processing_order step 12)"
+      on_transmit: "a badge sets it when pink-eye flag is set and cured flag is clear"
+      source: "PROTOCOL.md 3.5; asm:1437-1461, asm:1824-1827"
+      status: source
+    - bit: "2-7"
+      mask: "fc"
+      name: unused
+      on_receive: "never tested by the badge"
+      on_transmit: "always 0 from a badge"
+      source: "PROTOCOL.md 3.5; asm:911, asm:1442, asm:1821"
+      status: source
+  rules:
+    - {rule: "A badge rebuilds its status byte for every frame it sends, at the moment that byte is loaded for transmission.", source: "PROTOCOL.md 3.5; asm:1816-1834", status: source}
+    - {rule: "IR buttons send status 00.", source: "PROTOCOL.md 3.5; irbutton:73", status: source}
+    - {rule: "The start button sends status 01.", source: "PROTOCOL.md 2.5; irblaster:356", status: measured}
+    - {rule: "The vending controller sends status 00.", source: "PROTOCOL.md 3.5, 13.5; wb:Vendo coms; three real type-03 captures carry 00", status: assumed}
+  transmit_pseudocode: |
+    def tx_status(badge) -> int:
+        s = 0
+        if badge.flags & 0x01: s |= 0x01                                   # con started
+        if badge.flags & 0x02 and not badge.flags & 0x04: s |= 0x02        # pink eye and not cured
+        return s
+
+identifiers:
+  class_rule: the class of a sender id is decided by numeric range only.
+  source: "PROTOCOL.md 4; asm:154-162, asm:1463-1542, asm:1150-1223, asm:2259-2271"
+  ranges:
+    - from: "0000"
+      to: "01ff"
+      class: standard
+      effect_receiver_awake: none
+      effect_receiver_dead: none
+      own_id_can_die: true
+      status: measured
+    - from: "0200"
+      to: "023f"
+      class: speaker
+      effect_receiver_awake: "egg: if egg flag clear, set it, egg_from = sender, knocked_up + 1, flash_save"
+      effect_receiver_dead: none
+      own_id_can_die: true
+      status: measured
+    - from: "0240"
+      to: "027f"
+      class: founder
+      effect_receiver_awake: none
+      effect_receiver_dead: "if quest started and not done, quest_id = sender (flash_save); then revive"
+      own_id_can_die: false
+      status: measured
+    - from: "0280"
+      to: "029f"
+      class: vendor_or_seed_bag
+      effect_receiver_awake: "food = 255 - poop; animation 0c; ate + 1 (no flash_save)"
+      effect_receiver_dead: none
+      own_id_can_die: false
+      status: measured
+    - from: "02a0"
+      to: "02bf"
+      class: outhouse
+      effect_receiver_awake: "poop = 0; poop remainder = 0; pooped + 1 (no flash_save)"
+      effect_receiver_dead: none
+      own_id_can_die: false
+      status: measured
+    - from: "02c0"
+      to: "02df"
+      class: snake_oil
+      effect_receiver_awake: "if pink eye set and cured clear, set cured; flash_save"
+      effect_receiver_dead: none
+      own_id_can_die: false
+      status: measured
+    - from: "02e0"
+      to: "02fd"
+      class: necrollamacon_quest_item
+      effect_receiver_awake: "type 07 is handled (defect D2); other types none"
+      effect_receiver_dead: revive
+      own_id_can_die: false
+      status: source
+    - from: "02fe"
+      to: "02fe"
+      class: start_button
+      effect_receiver_awake: "as 02e0-02fd; con start comes from status bit 0, not from the id"
+      effect_receiver_dead: revive
+      own_id_can_die: false
+      status: measured
+    - from: "02ff"
+      to: "02ff"
+      class: vendo
+      effect_receiver_awake: "type 07 is handled; vendo-only handlers run in every state (processing_order step 6)"
+      effect_receiver_dead: none
+      own_id_can_die: false
+      status: measured
+    - from: "0300"
+      to: "ffff"
+      class: out_of_range
+      effect_receiver_awake: "frame dropped after the checksum (except the reset frame, see message de)"
+      effect_receiver_dead: "frame dropped"
+      own_id_can_die: false
+      own_id_note: >-
+        The undead test at boot is own id >= 0240, so an own id of 0300 or more is undead too. What is not
+        range-checked is the own seen bit set at boot: its byte index comes from the id's low 10 bits and can lie
+        outside the 96-byte bitmap (defect D12).
+      own_id_source: "asm:2259-2271 (idH > 02 takes the undead branch); PROTOCOL.md 16 D12; asm:2181-2215"
+      status: source
+  seen_bitmap_rule:
+    rule: >-
+      Every in-range sender id other than the receiver's own sets its bit in the 768-bit seen bitmap when the
+      receiver is awake (processing_order step 11). Byte index = (id & 0x3ff) >> 3, bit = id & 7, 1 = seen (wire
+      polarity).
+    source: "PROTOCOL.md 4, 7.8; asm:1328-1354, asm:1397-1430"
+    status: measured
+  cannot_die_rule: {rule: "a badge whose own id >= 0240 never dies (undead flag set at boot)", source: "PROTOCOL.md 4, 7.5; asm:2259-2271, asm:4869-4871", status: source}
+  special_ids:
+    - {id: own_id, role: "frames carrying it are dropped by the parser after idL", source: "PROTOCOL.md 3.6 rule 2; asm:690-699", status: measured}
+    - {id: "02ff", role: "vendo; only sender for which types 01 03 06 09 0a 0b are handled", source: "PROTOCOL.md 4; asm:937-945; HARDWARE.md 4 (type 01 from 0012 gets no dump)", status: measured}
+    - {id: "02fe", role: "start button; its con-start effect is status bit 0", source: "PROTOCOL.md 4; irblaster:343-365; asm:906-934", status: measured}
+    - {id: hyr0n_id, role: "volatile id set by type 05; a frame from it plays animation 13 and revives a dead badge", source: "PROTOCOL.md 4; asm:816-902", status: source}
+    - {id: "adbe", role: "constant in the id field of the reset frame; not an id", source: "PROTOCOL.md 4; asm:747-754", status: measured}
+  workbook_subranges:
+    note: "The workbook subdivides ranges (bees from 023b, lifetime from 0276, bird seed bag from 029b, port-a-potty from 02ba); the firmware does not distinguish them."
+    source: "PROTOCOL.md 4; wb:Coms"
+    status: source
+  key_file_ids:
+    note: "ids with a key in the published key file; the other 217 ids in 0000-02ff have no key"
+    ranges: [["0000", "01cc"], ["0200", "022c"], ["0240", "0253"], ["0276", "028e"]]
+    source: "PROTOCOL.md 4; keys:1-589"
+    status: source
+
+badge_parser:
+  description: >-
+    Byte-driven state machine in the badge's receive interrupt. Normative for any badge emulation. State variable
+    ir_rx_seq (0..11), running sum (8-bit), remaining-data counter, receive buffer (filled in reverse), and the
+    stored status, type, idH, idL.
+  source: "PROTOCOL.md 3.6; asm:253, asm:459-735, asm:1716-1719"
+  status: source
+  rx_data_len:
+    note: "length table used by the parser; types not listed reset the parser at the type byte"
+    "00": 0
+    "01": 0
+    "03": 10
+    "05": 2
+    "06": 2
+    "07": 3
+    "09": 4
+    "0a": 2
+    "0b": 2
+    "0c": 0
+    "de": 4
+  states:
+    - {seq: 0, expects: "53", on_match: "seq = 1", on_mismatch: reset_parser, source: "asm:470-479"}
+    - {seq: 1, expects: "6d", on_match: "seq = 2", on_mismatch: reset_parser, source: "asm:480-490"}
+    - {seq: 2, expects: "61", on_match: "seq = 3", on_mismatch: reset_parser, source: "asm:491-501"}
+    - {seq: 3, expects: "73", on_match: "seq = 4", on_mismatch: reset_parser, source: "asm:502-512"}
+    - {seq: 4, expects: "68", on_match: "seq = 5", on_mismatch: reset_parser, source: "asm:513-523"}
+    - {seq: 5, expects: "3f", on_match: "seq = 6; sum = 0x3b", on_mismatch: reset_parser, source: "asm:524-536"}
+    - {seq: 6, expects: status, action: "store; sum += b; seq = 7", source: "asm:537-547"}
+    - {seq: 7, expects: type, action: "store; sum += b; if type not in rx_data_len: reset_parser; else remaining = rx_data_len[type]; seq = 8", source: "asm:548-668"}
+    - {seq: 8, expects: idH, action: "store; sum += b; seq = 9", source: "asm:670-680"}
+    - {seq: 9, expects: idL, action: "store; sum += b; seq = 10; if (idH, idL) == own id: reset_parser", source: "asm:681-699"}
+    - {seq: 10, expects: data, action: "if remaining != 0: buf[remaining - 1] = b; sum += b; remaining -= 1; if remaining == 0: seq = 11. If remaining == 0 on entry: seq = 11 and this same byte is handled as the checksum", source: "asm:700-724"}
+    - {seq: 11, expects: checksum, action: "sum += b; if sum != 0: reset_parser; else process_frame(), then reset_parser", source: "asm:725-735, asm:1716-1719"}
+    - {seq: other, action: reset_parser, source: "asm:727-730"}
+  pseudocode: |
+    HEADER = bytes.fromhex("536d6173683f")
+    RX_LEN = {0x00: 0, 0x01: 0, 0x03: 10, 0x05: 2, 0x06: 2, 0x07: 3, 0x09: 4,
+              0x0a: 2, 0x0b: 2, 0x0c: 0, 0xde: 4}
+
+    class BadgeParser:
+        def __init__(self, badge):
+            self.badge = badge; self.own_id = badge.own_id
+            self.seq = 0; self.sum = 0; self.remaining = 0
+            self.status = self.type = self.idH = self.idL = 0
+            self.buf = bytearray(10)          # NOT cleared by reset (see message 08)
+
+        def reset(self):
+            self.seq = 0; self.sum = 0       # the byte that caused the reset is discarded, never re-tested
+
+        def on_byte(self, b, framing_error=False, overrun=False):
+            if framing_error or overrun:
+                return                        # byte dropped, parser state unchanged
+            if self.seq <= 5:
+                if b == HEADER[self.seq]:
+                    self.seq += 1
+                    if self.seq == 6:
+                        self.sum = 0x3b
+                else:
+                    self.reset()
+                return
+            if self.seq == 6:
+                self.status = b; self.sum = (self.sum + b) & 0xff; self.seq = 7; return
+            if self.seq == 7:
+                self.type = b; self.sum = (self.sum + b) & 0xff
+                if b not in RX_LEN:
+                    self.reset(); return
+                self.remaining = RX_LEN[b]; self.seq = 8; return
+            if self.seq == 8:
+                self.idH = b; self.sum = (self.sum + b) & 0xff; self.seq = 9; return
+            if self.seq == 9:
+                self.idL = b; self.sum = (self.sum + b) & 0xff; self.seq = 10
+                if (self.idH << 8 | self.idL) == self.own_id:
+                    self.reset()
+                return
+            if self.seq == 10:
+                if self.remaining != 0:
+                    self.buf[self.remaining - 1] = b          # reverse fill
+                    self.sum = (self.sum + b) & 0xff
+                    self.remaining -= 1
+                    if self.remaining == 0:
+                        self.seq = 11
+                    return
+                self.seq = 11                                 # zero-length data: fall through
+            if self.seq == 11:
+                self.sum = (self.sum + b) & 0xff
+                if self.sum == 0:
+                    n = RX_LEN[self.type]
+                    data = bytes(reversed(self.buf[:n]))       # wire order
+                    process_frame(self.badge, self.status, self.type, self.idH << 8 | self.idL, data)
+                self.reset()
+                return
+            self.reset()
+  rules:
+    - id: reverse_fill
+      rule: >-
+        The first data byte on the wire is stored at buffer index N-1, the last at index 0. Handlers in this file
+        are written in wire order (data_index). The type 03 handler copies the buffer back to wire order before
+        decrypting.
+      source: "PROTOCOL.md 3.6 rule 1; asm:709-719, asm:5076-5093"
+      status: source
+    - id: own_id_drop
+      rule: "A frame whose sender id equals the own id is abandoned after idL; its remaining bytes are fed to state 0."
+      source: "PROTOCOL.md 3.6 rule 2; asm:690-699; vectors:badge_scenarios[0].steps[2]"
+      status: source
+    - id: unknown_type
+      rule: >-
+        Types 02, 04, 08 and every value not in rx_data_len reset the parser at the type byte. The rest of that frame
+        is fed to state 0, so a "Smash?" inside it starts a new frame. Consequence: a badge never processes another
+        badge's dump, spend confirm or food confirm.
+      source: "PROTOCOL.md 3.6 rule 3; asm:668"
+      status: source
+    - id: no_header_retest
+      rule: >-
+        A byte that fails the header match resets the parser and is not tested as a possible 53. "53536d6173683f..."
+        fails; so does any header that starts inside a partial header (e.g. "536d6173" followed by "536d6173683f").
+      source: "PROTOCOL.md 3.6 rule 4, 16 D8; asm:474-479"
+      status: source
+    - id: no_timeout
+      rule: >-
+        There is no inter-byte timeout. A truncated frame leaves the parser waiting, and bytes of the next frame are
+        consumed as the remainder of the broken one.
+      source: "PROTOCOL.md 3.6 rule 5, 16 D7; asm:471-727, asm:1718"
+      status: source
+    - id: framing_error
+      rule: "A byte with a UART framing error is read and discarded; parser state unchanged."
+      source: "PROTOCOL.md 3.6 rule 6; asm:459-462"
+      status: source
+    - id: overrun
+      rule: "On UART overrun the receiver is toggled off and on (CREN); no byte is read; parser state unchanged."
+      source: "PROTOCOL.md 3.6 rule 7; asm:464-468"
+      status: source
+    - id: range_check
+      rule: >-
+        After the checksum, and after the reset-frame check, a sender id with high byte >= 03 is dropped. Accepted
+        sender ids 0000-02ff; the low byte is not checked.
+      source: "PROTOCOL.md 3.6 rule 8; asm:805-811; vectors:badge_scenarios[0].steps[3]"
+      status: source
+    - id: reset_bypasses_range
+      rule: >-
+        Type de with id adbe and the right data is acted on before the range check, then dropped by it, so no later
+        processing step runs for it.
+      source: "PROTOCOL.md 3.6 rule 9; asm:742-811"
+      status: measured
+    - id: boot_state
+      rule: "All parser variables are zero after power-up."
+      source: "PROTOCOL.md 3.6 rule 10; asm:2094-2105"
+      status: source
+    - id: back_to_back
+      rule: "The parser is at state 0 immediately after a checksum byte, so a second frame may follow after one stop bit."
+      source: "PROTOCOL.md 3.6 rule 11; asm:1716-1719; vectors:streams[0]"
+      status: source
+    - id: rx_during_pre_reply_delay
+      rule: >-
+        Interrupts are not serviced during the badge's pre-reply delay (about 7.4 byte times). Up to two received
+        bytes are held by the UART and parsed afterwards; a third causes an overrun (rule overrun).
+      source: "PROTOCOL.md 2.3; asm:464-468, asm:1746-1757"
+      status: source
+  resynchronisation:
+    procedure: send 20 bytes of 00.
+    why: >-
+      From any parser state these bytes return the parser to state 0: in seq 0-5 a 00 fails the header match; in
+      seq 6 or 7 a 00 becomes the status or a type-00 byte, giving a short frame; the longest remainder is a type
+      03 frame waiting at seq 8 (2 id + 10 data + 1 checksum = 13 bytes). At the checksum byte the parser resets.
+      If the sum happens to be 0 the completed frame is processed first; otherwise it is dropped. Executing
+      badge_parser.pseudocode from every sampled state needs at most 13 zero bytes.
+    source: "PROTOCOL.md 3.6; test:134-136; asm:725-735, asm:1716-1719; HARDWARE.md 6 (step 1 of the recovery procedure)"
+    status: measured
+    pseudocode: |
+      def resync(transport):
+          transport.write(bytes(20))      # twenty 0x00 bytes; safe from any parser state
+  host_stream_splitter:
+    description: >-
+      Reference splitter used by the analysis tools (bridges, debug tools, vending side) to cut a received byte
+      stream into frames. It is NOT equivalent to the badge parser: it searches for "Smash?" anywhere and retries
+      one byte later on a bad checksum or unknown type, so it recovers frames the badge would miss (rule
+      no_header_retest). It accepts all 14 types, including 02 04 08. The vectors' streams follow this splitter.
+    source: "PROTOCOL.md 3.1-3.3, 3.6; proto/frame.py split_stream; portable/cyphercon53.py Parser.feed; vectors:streams"
+    status: source
+    data_len: "data_length_by_type (all 14 types)"
+    pseudocode: |
+      DATA_LEN = {0x00: 0, 0x01: 0, 0x02: 134, 0x03: 10, 0x04: 10, 0x05: 2, 0x06: 2,
+                  0x07: 3, 0x08: 1, 0x09: 4, 0x0a: 2, 0x0b: 2, 0x0c: 0, 0xde: 4}
+
+      def split_stream(buf: bytes):
+          """returns (frames, leftover); feed leftover + new bytes next time"""
+          out, i = [], 0
+          while True:
+              j = buf.find(HEADER, i)
+              if j < 0:
+                  return out, buf[max(i, len(buf) - 5):]   # keep a possible partial header
+              if len(buf) < j + 8:
+                  return out, buf[j:]                      # type byte not yet received
+              n = DATA_LEN.get(buf[j + 7])
+              if n is None:
+                  i = j + 1; continue
+              end = j + 11 + n
+              if len(buf) < end:
+                  return out, buf[j:]
+              raw = buf[j:end]
+              if sum(raw) & 0xff == 0:
+                  out.append(raw); i = end
+              else:
+                  i = j + 1
+    receiver_advice:
+      - {rule: "Verify the checksum of every received frame; long runs of 00 late in a dump are corrupted in transit (00 read as 80, 01 as 21, bytes dropped).", source: "PROTOCOL.md 2.6; HARDWARE.md 2", status: measured}
+      - {rule: "Two bit flips can cancel in the 8-bit checksum, so a corrupted dump can arrive valid with extra seen bits; flips only add bits. Requesting two dumps and keeping only seen bits present in both removes them.", source: "HARDWARE.md 2 (badgectl.Ctl.request_dump(clean=True))", status: measured}
+      - {rule: "A bridge echoes its own transmitted frame back to the host; compare the echo with what was sent to detect transmit damage.", source: "PROTOCOL.md 2.4; HARDWARE.md 2", status: measured}
+      - {rule: "Idle noise bytes (ff, fd, df) occur and never form a valid frame.", source: "HARDWARE.md 2 (passive60_raw)", status: measured}
+
+badge_transmit:
+  frames_a_badge_sends: ["00", "02", "04", "08"]
+  build_pseudocode: |
+    def badge_frame(badge, ftype, data=b"") -> bytes:
+        body = HEADER + bytes([tx_status(badge), ftype, badge.own_id >> 8, badge.own_id & 0xff]) + data
+        return body + bytes([(-sum(body)) & 0xff])
+    # Each data byte of a dump is read from RAM at the moment it is loaded; a dump is not a snapshot.
+  rules:
+    - {rule: "Only one transmission at a time: types 01, 03 and 07 and the button ping are ignored while transmission_in_progress.", source: "PROTOCOL.md 5.2; asm:956-957, asm:5648-5653, asm:1579-1580, asm:4980-4981", status: source}
+    - {rule: "Replies 02, 04 and 08 start after a pre-reply busy loop of 256 x 256 iterations (about 24.6 ms computed); the button ping (00) has no delay.", source: "PROTOCOL.md 2.3; asm:1746-1757, asm:966, asm:1595, asm:6145, asm:4980-4993", status: source}
+    - {rule: "Measured pre-reply delay (end of request on air to start of reply), dump requests through a HackIR: median 28.7 ms, range 12.6-29.2 ms. Measured wins over the computed 24.6 ms.", source: "HARDWARE.md 3; hw/runs/2026-12-17_172603_timing_summary.txt", status: measured}
+    - {rule: "In post-con mode (ctrl byte bit 2, sampled from pin RC7 at boot) every transmission is aborted before its first byte; the receive path still runs.", source: "PROTOCOL.md 5.2, 7.9; asm:1736-1738, asm:2476-2478", status: source}
+    - {rule: "There is no periodic beacon; tx_type is written only for types 02 (dump request), 08 (food request), 00 (button) and 04 (spend).", source: "PROTOCOL.md 5.1; asm:965, asm:1594, asm:4988, asm:6144", status: source}
+  peer_timing_advice:
+    - {rule: "Requests sent less than 0.1 s after the badge's last frame were answered 23 of 30 times; from 0.1 to 1 s, 24 of 24. Wait at least 0.25 s after the badge's last frame before sending.", source: "HARDWARE.md 3", status: measured}
+    - {rule: "Not every dump request gets a valid reply; retry. Most that get none were answered and damaged on receive: of 1007 requests with a clean echo and raw bytes logged, 101 hold a damaged dump and 26 nothing from the badge. A reply whose only damage is its first byte (53 heard as another byte or not at all) can be repaired by restoring 53 and checking the checksum.", source: "HARDWARE.md 4; vectors/hardware.json corpus.dump_request_outcomes", status: measured}
+    - {rule: "The first dump request after a reset frame is answered: in 171826_perltool_c9 the request at t 1797549621.543 (1.3 s after the reset) got the dump with its first byte 53 heard as 02; with 53 restored the checksum holds and the dump shows the wiped state.", source: "HARDWARE.md 4; hw/runs/2026-12-17_171826_perltool_c9.log t 1797549621.543; vectors/hardware.json examples.factory_reset", status: measured}
+    - {rule: "After an accepted spend the next request is answered like any other: the server's first rescan after a sale (180810_vendo_c9 t 1797552501.892, 0.256 s after the confirm) got a dump received with a bad checksum; over all logs the first clean-echo request within 1 s after a confirm got a valid reply 58 of 67 times, a damaged reply 4 times, silence once with raw bytes (171826_perltool_c9 t 1797549607.745), and 4 times no reply without raw bytes. The one unexplained case is OQ4.", source: "HARDWARE.md 5a; hw/runs/2026-12-17_180810_vendo_c9.log t 1797552501.892, 2026-12-17_171826_perltool_c9.log t 1797549607.745", status: measured}
+
+messages:
+  - type: "00"
+    name: ping
+    direction: any device -> all badges in view
+    layout:
+      - {field: status, frame_offset: 6, size: 1}
+      - {field: type, frame_offset: 7, size: 1, value: "00"}
+      - {field: sender_id, frame_offset: 8, size: 2}
+      - {field: checksum, frame_offset: 10, size: 1}
+    frame_len: 11
+    sender_check: none
+    target_check: none
+    handled_in_states: "no handler of its own; only processing_order applies"
+    effects: "only processing_order steps (seen bit, infection, sender-class effect, con start, revival, Hyr0n match)"
+    reply: none
+    sent_by_badge: >-
+      on a debounced button press when the con is started and the badge is alive. The press first sets mode 3
+      (hyper; mode byte |= 03), mode timer 300 s and clicks + 1; then, only if no transmission is in progress, it
+      arms a type 00 (tx_type = 00, no pre-reply delay flag). A press during a transmission changes the mode,
+      timer and clicks but sends no ping (asm:4949-4990).
+    sent_by_ir_button: "type 00 with status 00 and the button's id; each trigger sends the frame twice back to back (irbutton:642-668)"
+    sent_by_start_button: "fixed frame 536d6173683f010002fec4, repeated until its key switch is off (irblaster:341-371)"
+    source: "PROTOCOL.md 5.1, 2.5; asm:4721-4734, asm:4944-4993"
+    status: measured
+    examples:
+      - {frame: "536d6173683f01000123a0", decode: "status 01, sender 0123 (con started)", origin: "built; vectors:frames[0]"}
+      - {frame: "536d6173683f010001b90a", decode: "status 01, sender 01b9", origin: "real capture raw0.txt:56; PROTOCOL.md 17.1 #1"}
+      - {frame: "536d6173683f010002fec4", decode: "start button 02fe, status 01", origin: "real capture raw0.txt:38; vectors:frames[2]"}
+      - {frame: "536d6173683f000002c201", decode: "snake-oil button 02c2", origin: "real capture; vectors:frames[1]"}
+      - {frame: "536d6173683f0300028937", decode: "status 03 (con started, sick), sender 0289 (vendor class)", origin: "real capture badge_notes.txt:63; PROTOCOL.md 17.1 #3"}
+  - type: "01"
+    name: dump_request
+    direction: vendo -> badge
+    layout:
+      - {field: status, frame_offset: 6, size: 1, value: "00 from the controller (assumed)"}
+      - {field: type, frame_offset: 7, size: 1, value: "01"}
+      - {field: sender_id, frame_offset: 8, size: 2, value: "02ff"}
+      - {field: checksum, frame_offset: 10, size: 1}
+    frame_len: 11
+    sender_check: {rule: "sender id must be 02ff; from any other sender no dump", source: "PROTOCOL.md 5.2; asm:937-945; HARDWARE.md 4 (key s, sender 0012: no dump)", status: measured}
+    target_check: "none; every badge that hears it answers"
+    handled_in_states: [pre_con, dead, asleep, awake]
+    handled_in_states_status: {source: "PROTOCOL.md 5.2; asm:948-970 precede gates asm:1268-1321; HARDWARE.md 4 (dump in every mode)", status: measured}
+    checks_in_order:
+      - {check: "transmission_in_progress is false", on_fail: "request ignored, nothing changes", source: "asm:956-957", status: source}
+    effects:
+      - {effect: "clear transmit sequence and sum; tx_type = 02; set the pre-reply delay flag; enable transmit interrupt", source: "asm:956-970", status: source}
+    reply:
+      type: "02"
+      timing: after the pre-reply delay (badge_transmit)
+      content_note: >-
+        The dump bytes are read from RAM while sent, so they include the effects of this same frame in
+        processing_order steps 5-13 (e.g. an awake badge's dump always has the bit of 02ff set).
+      side_effect: a new once is drawn while data indices 132 and 133 are sent (see message 02)
+      source: "PROTOCOL.md 5.2, 8; asm:1891-2005; HARDWARE.md 4"
+      status: measured
+    post_con_mode: the reply is armed and aborted before the once is redrawn (asm:1736-1738)
+    examples:
+      - {frame: "536d6173683f000102ffc3", decode: "dump request from 02ff", origin: "real capture badge_notes.txt:17; test:101-103; vectors:frames[3]"}
+      - {frame: "536d6173683f00010012b2", decode: "dump request from 0012: badge sets seen bit of 0012 if awake, sends no dump", origin: "real capture cyphercon.ir:86; test:105-107; HARDWARE.md 4"}
+  - type: "02"
+    name: dump
+    direction: badge -> vendo (any listener)
+    layout:
+      - {field: status, frame_offset: 6, size: 1, value: "badge tx_status at load time"}
+      - {field: type, frame_offset: 7, size: 1, value: "02"}
+      - {field: sender_id, frame_offset: 8, size: 2, value: "the badge's own id"}
+      - {field: data, frame_offset: 10, size: 134, value: "dump_data_layout"}
+      - {field: checksum, frame_offset: 144, size: 1}
+    frame_len: 145
+    sender_check: "not applicable: a badge resets its parser at the type byte"
+    sent_when: >-
+      a type 01 from 02ff was received while no transmission was in progress, and the badge is not in post-con mode
+      (in post-con mode it is armed and aborted before the first byte, so nothing is sent and the once is not
+      redrawn)
+    sent_when_source: "PROTOCOL.md 5.2; asm:956-970, asm:1736-1738"
+    dump_data_layout:
+      note: >-
+        Data indices 0-127 are the persistent store sent in wire polarity (the badge holds the bitwise complement
+        and complements each byte as it is sent). Indices 128-133 are volatile and sent as held. Multi-byte fields
+        big-endian. Field semantics are in the badge-state spec (PROTOCOL.md 7, 8).
+      fields:
+        - {data_index: 0, size: 1, field: flags, bits: "01 con_started, 02 pink_eye (has or had), 04 cured, 08 egg, 10 quest_started, 20 quest_done, 40 uber, 80 dead"}
+        - {data_index: 1, size: 2, field: spent}
+        - {data_index: 3, size: 2, field: sick_from}
+        - {data_index: 5, size: 2, field: egg_from}
+        - {data_index: 7, size: 3, field: clicks}
+        - {data_index: 10, size: 3, field: sleep_time}
+        - {data_index: 13, size: 3, field: active_time}
+        - {data_index: 16, size: 3, field: hyper_time}
+        - {data_index: 19, size: 3, field: prego_time}
+        - {data_index: 22, size: 2, field: died}
+        - {data_index: 24, size: 2, field: ate}
+        - {data_index: 26, size: 2, field: pooped}
+        - {data_index: 28, size: 2, field: knocked_up}
+        - {data_index: 30, size: 2, field: quest_id}
+        - {data_index: 32, size: 96, field: seen_bitmap, note: "id n -> data index 32 + (n >> 3), bit n & 7, 1 = seen"}
+        - {data_index: 128, size: 1, field: food}
+        - {data_index: 129, size: 1, field: poop}
+        - {data_index: 130, size: 1, field: mode_byte, note: "firmware badge_status: bits 0-1 mode (0 dead, 1 asleep, 2 active, 3 hyper); bit 2 egg LED state; bit 3 stomach LED state; bits 4-7 amber, red, green, blue fade direction. Con start and revival write the whole byte as 02 (D15)", source: "asm:210; PROTOCOL.md 16 D15, D30", status: source}
+        - {data_index: 131, size: 1, field: ctrl_byte, note: "firmware badge_ctrl: bit 0 logo tick, bit 1 poop LED, bit 2 post-con mode, bit 3 egg up/down", source: "asm:223", status: source}
+        - {data_index: 132, size: 1, field: once_high, note: "LFSR_0 after 16 LFSR clocks; stored as once high"}
+        - {data_index: 133, size: 1, field: once_low, note: "LFSR_1 one transmit interrupt later; stored as once low"}
+      source: "PROTOCOL.md 7.1, 8; asm:1891-2005; srv:906-939; vectors:dump_layout"
+      status: measured
+    side_effects:
+      - {effect: "the badge's once becomes (once_high, once_low) as sent; every dump actually sent changes the once", source: "PROTOCOL.md 10.4; asm:1955-1990; HARDWARE.md 4 (once changes on every dump)", status: measured}
+    examples:
+      - frame: "536d6173683f010201230100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ff000101230170"
+        decode: "badge 0123 asleep, seen only itself, food ff, mode 01, ctrl 01, once 2301"
+        origin: "built; vectors:badge_scenarios[1].steps[2].tx[0]"
+        note: "once 2301 comes from the reference model, whose LFSR is not clocked by the main loop; a real badge gives a timing-dependent once (spec/README.md section 4). Every other byte must match."
+      - frame: "536d6173683f0302021b030000021b00000000000000a000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000040ff000101e0a121"
+        decode: "badge 021b after a reset and one con-start frame from 02fe: status 03, flags 03, sick_from 021b (own id), sleep_time 160, only bit 02fe seen (own bit absent), food ff, poop 00, mode 01, ctrl 01, once e0a1"
+        origin: "real capture zapp_reset_state.txt:12-156, captures.json C046; PROTOCOL.md 17.3"
+  - type: "03"
+    name: spend_request
+    direction: vendo -> badge
+    layout:
+      - {field: status, frame_offset: 6, size: 1, value: "00 from the controller (assumed)"}
+      - {field: type, frame_offset: 7, size: 1, value: "03"}
+      - {field: sender_id, frame_offset: 8, size: 2, value: "02ff"}
+      - {field: ciphertext, frame_offset: 10, size: 10, value: "one 10-byte cipher block; data byte k is block byte k"}
+      - {field: checksum, frame_offset: 20, size: 1}
+    frame_len: 21
+    plaintext_layout:
+      - {byte: 0, size: 2, field: target_id, note: "idH idL"}
+      - {byte: 2, size: 2, field: once, note: "from the badge's last dump (or 0000 after power-up, or 00:~L after an accepted spend)"}
+      - {byte: 4, size: 2, field: requested_credits, note: "big-endian"}
+      - {byte: 6, size: 3, field: vendo_once, note: "v0 v1 v2, random"}
+      - {byte: 9, size: 1, field: ck, note: "makes plaintext bytes 0-9 sum to 0 mod 256"}
+    plaintext_source: "PROTOCOL.md 10.2; srv:436-450; asm:5659-5676, asm:5724-5732; HARDWARE.md 4 (spends built this way were confirmed by badge 01b5)"
+    plaintext_status: measured
+    cipher: "PROTOCOL.md 11 (key = the badge's 10-byte key); vectors:cipher, vectors:handshakes"
+    handler_pseudocode: "crypto.yaml spend_handshake.badge_processing.pseudo_code (badge_on_spend_request); called from processing_order step 6"
+    sender_check: {rule: "sender id must be 02ff", source: "PROTOCOL.md 5.4; asm:937-945", status: source}
+    target_check: {rule: "plaintext bytes 0-1 equal own idH, idL (after decryption)", source: "PROTOCOL.md 5.4; asm:5659-5667", status: source}
+    handled_in_states: [pre_con, dead, asleep, awake]
+    handled_in_states_status: {source: "PROTOCOL.md 10.3 fact 6; asm:976-982", status: source}
+    checks_in_order:
+      - {n: 0, step: "copy the 10 data bytes into wire order; load key; decrypt in place (always, before any check)", source: "asm:5070-5646", status: source}
+      - {n: 1, check: "transmission_in_progress is false", on_fail: silent_exit, source: "asm:5648-5653", status: source}
+      - {n: 2, check: "plaintext[0:2] == own idH, idL", on_fail: silent_exit, source: "asm:5659-5667", status: source}
+      - {n: 3, check: "plaintext[2:4] == stored once high, low", on_fail: silent_exit, source: "asm:5668-5676; HARDWARE.md 4 (wrong once: silence)", status: measured}
+      - {n: 4, check: "sum(plaintext[0:10]) & 0xff == 0", on_fail: silent_exit, source: "asm:5677-5690", status: source}
+      - {n: 5, check: "count >= spent (count = firmware RAM seen counter, not the dump popcount)", on_fail: silent_exit, source: "asm:5691-5723; HARDWARE.md 4 (spend after reset accepted beyond dump credits)", status: measured}
+      - {n: 6, check: "count - spent >= requested", on_fail: silent_exit, source: "asm:5724-5734; HARDWARE.md 4 (over-amount: silence, spent unchanged)", status: measured}
+    silent_exit: >-
+      no frame sent; spent, once, LFSR and the flash-save flag unchanged; the decrypt buffer (the one a pending
+      type 04 is sent from) holds this request's plaintext; processing continues after the type 03 test inside
+      step 6 (the 06 09 0a 0b tests, which do not match), then step 7 (asm:6150-6155, asm:983). The accepted path
+      returns to the same point.
+    effects_on_success:
+      - {n: 7, effect: "spent = spent + requested", source: "asm:5735-5743; HARDWARE.md 4", status: measured}
+      - {n: 8, effect: flash_save, source: "asm:5745", status: source}
+      - {n: 9, effect: "once_high = 00; once_low = ~once_low & 0xff", source: "asm:5746-5748; HARDWARE.md 4 (once_after_spend)", status: measured}
+      - {n: 10, effect: "build the confirm plaintext, encrypt, arm a type 04 reply with the pre-reply delay", source: "asm:5749-6149", status: measured}
+    notes:
+      - {note: "A request for 0 credits passes checks 5 and 6: spent unchanged, flash_save, once changes, normal type 04.", source: "PROTOCOL.md 10.3 fact 3", status: source}
+      - {note: "A request equal to count - spent is accepted.", source: "PROTOCOL.md 10.3 fact 4", status: source}
+      - {note: "An immediate repeat of an accepted request fails check 3 (once low byte changed).", source: "PROTOCOL.md 10.4", status: source}
+      - {note: "In post-con mode an accepted request debits spent in RAM but the 04 is aborted and never saved.", source: "PROTOCOL.md 7.9", status: source}
+    reply: {type: "04", when: "all checks pass", otherwise: none}
+    examples:
+      - frame: "536d6173683f000302ff82362897d7bbd2ac86cfe5"
+        decode: "to badge 020d, plaintext 020d994400025bcefced (once 9944, 2 credits, vendo once 5bcefc) under key e92fd2287edca7e2b18c"
+        origin: "real capture decoded_credit_spent:15; vectors:handshakes[0].request_frame"
+  - type: "04"
+    name: spend_confirm
+    direction: badge -> vendo
+    layout:
+      - {field: status, frame_offset: 6, size: 1, value: "badge tx_status"}
+      - {field: type, frame_offset: 7, size: 1, value: "04"}
+      - {field: sender_id, frame_offset: 8, size: 2, value: "the badge's own id"}
+      - {field: ciphertext, frame_offset: 10, size: 10, value: "one cipher block under the same key"}
+      - {field: checksum, frame_offset: 20, size: 1}
+    frame_len: 21
+    plaintext_layout:
+      - {byte: 0, size: 2, field: badge_id, note: "left in place from the request"}
+      - {byte: 2, size: 3, field: vendo_once, note: "request bytes 6-8"}
+      - {byte: 5, size: 2, field: requested_credits, note: "request bytes 4-5; an echo, not a balance"}
+      - {byte: 7, size: 1, field: n0, note: "LFSR_0 after 8 clocks; +1 mod 256 if equal to request byte 2"}
+      - {byte: 8, size: 1, field: n1, note: "LFSR_0 after 8 more clocks; +1 mod 256 if equal to request byte 3"}
+      - {byte: 9, size: 1, field: ck, note: "two's complement of the sum of bytes 0-8"}
+    plaintext_source: "PROTOCOL.md 10.2, 10.5; asm:5749-5821; HARDWARE.md 4 (the confirm passes the test tool's checks)"
+    plaintext_status: measured
+    sender_check: "not applicable: a badge resets its parser at the type byte"
+    sent_when: a type 03 passed every check
+    defect: {what: "the confirm is sent from the buffer that a later type 03 is decrypted into (before that 03's busy test)", source: "PROTOCOL.md 16 D10; asm:2007-2022, asm:5076-5093, asm:5648-5653", status: source}
+    source: "PROTOCOL.md 5.5; HARDWARE.md 4 (confirm passes the test tool's checks)"
+    status: measured
+    examples:
+      - frame: "536d6173683f0104020d634fd39bf78fd742fc8e68"
+        decode: "from badge 020d, plaintext 020d5bcefc0002502e4c (n0 n1 = 502e)"
+        origin: "real capture decoded_credit_spent:35; vectors:handshakes[0].confirm_frame"
+  - type: "05"
+    name: hyr0n_set
+    direction: any device -> all badges in view
+    layout:
+      - {field: status, frame_offset: 6, size: 1}
+      - {field: type, frame_offset: 7, size: 1, value: "05"}
+      - {field: sender_id, frame_offset: 8, size: 2, value: "any in-range id"}
+      - {field: hyr0n_id, frame_offset: 10, size: 2, value: "hyH hyL, big-endian"}
+      - {field: checksum, frame_offset: 12, size: 1}
+    frame_len: 13
+    sender_check: none (only the range check)
+    target_check: none
+    handled_in_states: [pre_con, dead, asleep, awake]
+    effects:
+      - {effect: "Hyr0n id = hyH:hyL; Hyr0n flag set. RAM only: forgotten at power-up", source: "PROTOCOL.md 5.6; asm:816-829, asm:2094-2105", status: source}
+      - {effect: "processing_order step 4 (Hyr0n match) then runs for this same frame; if the frame's sender equals the new Hyr0n id it matches at once", source: "PROTOCOL.md 6 note 9", status: source}
+    reply: none
+    source: "PROTOCOL.md 5.6"
+    status: source
+    examples:
+      - {frame: "536d6173683f000502ff0005ba", decode: "from 02ff, Hyr0n id 0005", origin: "real capture cyphercon.ir:14; test:188-190"}
+      - {frame: "536d6173683f000500050005b6", decode: "from 0005, Hyr0n id 0005 (matches in the same frame)", origin: "built; vectors:frames[4]"}
+      - {frame: "536d6173683f00000005c0", decode: "ping from 0005: after a Hyr0n set to 0005, animation 13; a dead badge is revived", origin: "real capture cyphercon.ir:98"}
+  - type: "06"
+    name: quest_start
+    direction: vendo -> badge
+    layout:
+      - {field: status, frame_offset: 6, size: 1}
+      - {field: type, frame_offset: 7, size: 1, value: "06"}
+      - {field: sender_id, frame_offset: 8, size: 2, value: "02ff"}
+      - {field: target_id, frame_offset: 10, size: 2, value: "tH tL"}
+      - {field: checksum, frame_offset: 12, size: 1}
+    frame_len: 13
+    sender_check: {rule: "sender id must be 02ff", source: "asm:937-945", status: source}
+    target_check: {rule: "tL == own idL and tH == own idH", source: "PROTOCOL.md 5.7; asm:991-1002", status: source}
+    handled_in_states: [pre_con, dead, asleep, awake]
+    handled_in_states_status: {source: "PROTOCOL.md 5.7, 16 D9 (dead flag not tested); HARDWARE.md 4a (works asleep)", status: measured}
+    checks_in_order:
+      - {n: 1, check: "tL == own idL", source: "asm:995-998", status: source}
+      - {n: 2, check: "tH == own idH", source: "asm:999-1002", status: source}
+      - {n: 3, check: "quest_started flag clear", source: "asm:1007-1008", status: source}
+    on_fail: nothing
+    effects:
+      - {effect: "set quest_started flag; flash_save", source: "asm:1003-1011; HARDWARE.md 4 (key w)", status: measured}
+    reply: none
+    sent_by_server: "Vendo 05 03 06 idH idL (srv:735)"
+    examples:
+      - {frame: "536d6173683f000602ff01239a", decode: "quest start for 0123", origin: "built; vectors:frames[5]; PROTOCOL.md 17.1 #11"}
+  - type: "07"
+    name: food_request
+    direction: device with sender id 02e0-02ff -> badge
+    layout:
+      - {field: status, frame_offset: 6, size: 1}
+      - {field: type, frame_offset: 7, size: 1, value: "07"}
+      - {field: sender_id, frame_offset: 8, size: 2, value: "02e0-02ff"}
+      - {field: target_id, frame_offset: 10, size: 2, value: "tH tL"}
+      - {field: amount, frame_offset: 12, size: 1}
+      - {field: checksum, frame_offset: 13, size: 1}
+    frame_len: 14
+    sender_check:
+      as_written: "02ff"
+      as_built: "any sender id 02e0-02ff; the 02ff comparison uses xorwf then tests carry, which xorwf does not change (defect D2)"
+      source: "PROTOCOL.md 5.8, 16 D2; asm:1522-1542"
+      status: source
+    target_check: {rule: "tL == own idL and tH == own idH", source: "asm:1567-1574", status: source}
+    handled_in_states: [awake]
+    handled_in_states_status: {source: "PROTOCOL.md 5.8 (handler in processing_order step 13); HARDWARE.md 4 (asleep: no 08; awake: 08)", status: measured}
+    checks_in_order:
+      - {n: 1, check: "food >= 81", source: "asm:1554-1563", status: source}
+      - {n: 2, check: "amount < food - 81", source: "asm:1564-1566; HARDWARE.md 4a (amount 167 at food 249)", status: measured}
+      - {n: 3, check: target_check, source: "asm:1567-1574", status: source}
+      - {n: 4, check: "transmission_in_progress is false", source: "asm:1579-1580", status: source}
+    on_fail: nothing; no reply
+    effects:
+      - {effect: "food = food - amount (food after is at least 82)", source: "asm:1584-1586; HARDWARE.md 4 (244 -> 116 -> 100)", status: measured}
+      - {effect: "arm a type 08 reply with the pre-reply delay", source: "asm:1587-1599", status: measured}
+    flash_save: false
+    reply: {type: "08"}
+    examples:
+      - {frame: "536d6173683f000702ff01231089", decode: "to 0123, amount 0x10 (decimal 16); with food 255 (decimal) food becomes 239 (decimal); reply 536d6173683f010801231088", origin: "built; test:142-144; vectors:frames[6]"}
+      - {frame: "536d6173683f000702e0012310a8", decode: "same request from 02e0: accepted as built (defect D2)", origin: "built; PROTOCOL.md 17.1 #13"}
+  - type: "08"
+    name: food_confirm
+    direction: badge -> requester
+    layout:
+      - {field: status, frame_offset: 6, size: 1, value: "badge tx_status"}
+      - {field: type, frame_offset: 7, size: 1, value: "08"}
+      - {field: sender_id, frame_offset: 8, size: 2, value: "the badge's own id"}
+      - {field: amount, frame_offset: 10, size: 1}
+      - {field: checksum, frame_offset: 11, size: 1}
+    frame_len: 12
+    data_rule:
+      rule: >-
+        The data byte is receive-buffer index 0, read when frame offset 10 of the 08 is loaded for transmission.
+        Index 0 is written by the last data byte of every frame that reaches the parser's data state with all its
+        data bytes (a parsed type with data length >= 1, sender id not the own id), whatever its checksum turns out
+        to be; frames without data, of unparsed types or from the own id do not write it. Normally it still holds
+        the request's amount. It changes if such a frame's last data byte is parsed between the accepted 07 and
+        that load: bytes arriving during the pre-reply delay are held in the UART and parsed after it, and bytes
+        arriving while the 08's first ten bytes are on air are parsed at once.
+      source: "PROTOCOL.md 5.9, 2.3, 16 D10; asm:700-724 (data bytes stored before the checksum test), asm:1746-1757, asm:2024-2030"
+      status: source
+    data_rule_pseudocode: |
+      # at frame offset 10 of the type 08 being transmitted
+      data_byte = parser.buf[0]          # badge_parser.pseudocode buffer; reverse filled; not cleared by reset
+    sender_check: "not applicable: a badge resets its parser at the type byte"
+    sent_when: a type 07 passed every check
+    source: "PROTOCOL.md 5.9; HARDWARE.md 4"
+    status: measured
+    examples:
+      - {frame: "536d6173683f010801231088", decode: "from 0123, amount 10", origin: "built; vectors:frames[7]"}
+  - type: "09"
+    name: egg_clear
+    direction: vendo -> badge
+    layout:
+      - {field: status, frame_offset: 6, size: 1}
+      - {field: type, frame_offset: 7, size: 1, value: "09"}
+      - {field: sender_id, frame_offset: 8, size: 2, value: "02ff"}
+      - {field: target_id, frame_offset: 10, size: 2, value: "tH tL"}
+      - {field: egg_from, frame_offset: 12, size: 2, value: "eH eL: the id the egg came from"}
+      - {field: checksum, frame_offset: 14, size: 1}
+    frame_len: 15
+    sender_check: {rule: "sender id must be 02ff", source: "asm:937-945", status: source}
+    target_check: {rule: "tL == own idL and tH == own idH", source: "asm:1039-1046", status: source}
+    handled_in_states: [pre_con, dead, asleep, awake]
+    checks_in_order:
+      - {n: 1, check: "eL == stored egg_from low byte", source: "asm:1020-1030", status: source}
+      - {n: 2, check: "eH == stored egg_from high byte", source: "asm:1031-1038", status: source}
+      - {n: 3, check: "tL == own idL", source: "asm:1039-1042", status: source}
+      - {n: 4, check: "tH == own idH", source: "asm:1043-1046", status: source}
+      - {n: 5, check: "egg flag set", source: "asm:1047-1052", status: source}
+    on_fail: nothing
+    effects:
+      - {effect: "clear egg flag; egg_from = 02ff; flash_save", source: "PROTOCOL.md 5.10; asm:1053-1064; HARDWARE.md 4 (flags 0f -> 07)", status: measured}
+    reply: none
+    sent_by_server: "Vendo 05 05 09 idH idL eH eL (srv:724)"
+    examples:
+      - {frame: "536d6173683f000902ff0123020095", decode: "egg clear on 0123, egg from 0200", origin: "built; vectors:frames[8]"}
+  - type: "0a"
+    name: uber
+    direction: vendo -> badge
+    layout:
+      - {field: status, frame_offset: 6, size: 1}
+      - {field: type, frame_offset: 7, size: 1, value: "0a"}
+      - {field: sender_id, frame_offset: 8, size: 2, value: "02ff"}
+      - {field: target_id, frame_offset: 10, size: 2, value: "tH tL"}
+      - {field: checksum, frame_offset: 12, size: 1}
+    frame_len: 13
+    sender_check: {rule: "sender id must be 02ff", source: "asm:937-945", status: source}
+    target_check: {rule: "tL == own idL and tH == own idH", source: "asm:1073-1084", status: source}
+    handled_in_states: [pre_con, dead, asleep, awake]
+    effects:
+      - {condition: "uber flag clear", effect: "set uber flag; flash_save", source: "asm:1089-1093; HARDWARE.md 4 (key v, once)", status: measured}
+      - condition: "uber flag already set"
+        effect: >-
+          the handler jumps back to the label before the type 0a test and loops forever inside the interrupt; the
+          badge stops responding until power is removed; the uber flag is in flash, so the next 0a after power-up
+          hangs it again (defect D1). A faithful badge emulation enters a permanent hung state; a new peer must
+          never send 0a twice.
+        source: "PROTOCOL.md 5.11, 16 D1; asm:1065-1068, asm:1089-1090"
+        status: source
+    reply: none
+    server_never_sends: "srv:467, srv:724, srv:735, srv:812, srv:1109"
+    examples:
+      - {frame: "536d6173683f000a02ff012396", decode: "uber for 0123 (send at most once)", origin: "built; vectors:frames[9]"}
+  - type: "0b"
+    name: quest_done
+    direction: vendo -> badge
+    layout:
+      - {field: status, frame_offset: 6, size: 1}
+      - {field: type, frame_offset: 7, size: 1, value: "0b"}
+      - {field: sender_id, frame_offset: 8, size: 2, value: "02ff"}
+      - {field: target_id, frame_offset: 10, size: 2, value: "tH tL"}
+      - {field: checksum, frame_offset: 12, size: 1}
+    frame_len: 13
+    sender_check: {rule: "sender id must be 02ff", source: "asm:937-945", status: source}
+    target_check: {rule: "tL == own idL and tH == own idH", source: "asm:1102-1113", status: source}
+    handled_in_states: [pre_con, dead, asleep, awake]
+    checks_in_order:
+      - {n: 1, check: "tL == own idL, then tH == own idH", source: "asm:1106-1113", status: source}
+      - {n: 2, check: "quest_id high byte == 02", source: "asm:1114-1120", status: source}
+      - {n: 3, check: "quest_id low byte != 00", source: "asm:1121-1125", status: source}
+      - {n: 4, check: "quest_done flag clear", source: "asm:1126-1131", status: source}
+      - {note: "the quest_started flag is NOT tested (defect D9)", source: "PROTOCOL.md 16 D9", status: source}
+    on_fail: nothing
+    effects:
+      - {effect: "set quest_done flag; flash_save", source: "asm:1132-1134; HARDWARE.md 4a", status: measured}
+    measured_negative: {what: "without a quest token: no change", source: "HARDWARE.md 4 (key y)", status: measured}
+    reply: none
+    sent_by_server: "Vendo 05 03 0B idH idL (srv:1109)"
+    examples:
+      - {frame: "536d6173683f000b02ff012395", decode: "quest done for 0123", origin: "built; vectors:frames[10]"}
+  - type: "0c"
+    name: mine
+    direction: any device -> all badges in view
+    layout:
+      - {field: status, frame_offset: 6, size: 1}
+      - {field: type, frame_offset: 7, size: 1, value: "0c"}
+      - {field: sender_id, frame_offset: 8, size: 2}
+      - {field: checksum, frame_offset: 10, size: 1}
+    frame_len: 11
+    sender_check: none
+    target_check: none
+    handled_in_states: [asleep, awake]
+    handled_in_states_status: {source: "PROTOCOL.md 5.13; handler between gate 1 and gate 2, asm:1268-1321", status: source}
+    effects:
+      - {effect: "start one-shot display animation 0c; no game state change", source: "asm:1283-1308", status: source}
+    reply: none
+    examples:
+      - {frame: "536d6173683f000c0006b3", decode: "mine from 0006", origin: "real capture cyphercon.ir:104; test:196-198; vectors:frames[11]"}
+  - type: "de"
+    name: reset
+    direction: any device -> all badges in view
+    layout:
+      - {field: status, frame_offset: 6, size: 1, value: "ignored (frame is dropped by the range check after the wipe)"}
+      - {field: type, frame_offset: 7, size: 1, value: "de"}
+      - {field: id_field, frame_offset: 8, size: 2, value: "adbe"}
+      - {field: magic, frame_offset: 10, size: 4, value: "ef29d6a2"}
+      - {field: checksum, frame_offset: 14, size: 1}
+    frame_len: 15
+    sender_check: {rule: "id field must be adbe", source: "asm:747-754", status: measured}
+    data_check: {rule: "data (wire order) must be ef29d6a2 (receive buffer index 0-3 = a2 d6 29 ef)", source: "asm:755-774", status: measured}
+    target_check: "none; every badge that hears it is reset"
+    handled_in_states: [pre_con, dead, asleep, awake]
+    effects:
+      - {effect: "all 128 bytes of the persistent store become wire 00 (RAM ff): flags 00, spent 0, all ids and counters 0, seen bitmap empty including the own bit", source: "PROTOCOL.md 5.14; asm:776-786; HARDWARE.md 4 (key u)", status: measured}
+      - {effect: flash_save, source: "asm:788", status: source}
+      - {effect: "mode byte = 00, food = 0, poop = 0, poop remainder = 0", source: "asm:790-795; HARDWARE.md 4", status: measured}
+    not_changed:
+      - {item: "count (firmware RAM seen counter) - spends are checked against it", source: "PROTOCOL.md 16 D3; HARDWARE.md 4 (spend after reset accepted beyond dump credits)", status: measured}
+      - {item: "once, Hyr0n id and flag, LFSR, mode timer", source: "asm:776-801", status: source}
+    after_reset:
+      - {fact: "the own seen bit stays clear until the next power-up", source: "PROTOCOL.md 16 D4; HARDWARE.md 4 (c9tiny)", status: measured}
+      - {fact: "the first newly seen id sets pink eye with sick_from = own id whenever (count + 1) & 0xff > 50", source: "PROTOCOL.md 7.7; HARDWARE.md 4", status: measured}
+      - {fact: "status bit 0 of the reset frame does not start the con", source: "PROTOCOL.md 5.14, 16 D4; asm:805-811", status: source}
+    processing: >-
+      Acted on in processing_order step 1, then dropped by step 2 (id high byte ad >= 03), so no later step runs.
+    other_de_frames:
+      - {case: "id adbe, other data", result: "no wipe; dropped by the range check", source: "asm:755-774, asm:805-811", status: source}
+      - {case: "in-range sender id, any data", result: "no wipe; processed as an ordinary frame with 4 data bytes (steps 3-13 apply, e.g. seen bit)", source: "PROTOCOL.md 5.14; asm:743-754, asm:805", status: source}
+    reply: none
+    examples:
+      - {frame: "536d6173683f00deadbeef29d6a2ec", decode: "reset", origin: "real capture 'reset to default':1; test:113-115; vectors:frames[12]"}
+      - {frame: "536d6173683f01deadbeef29d6a2eb", decode: "reset with status 01: resets, does not start the con", origin: "built; PROTOCOL.md 17.1 #19"}
+      - {frame: "536d6173683f01de000500000000e1", decode: "type de from 0005, wrong data: no wipe; seen bit of 0005", origin: "built; PROTOCOL.md 17.1 #20"}
+
+processing_order:
+  description: >-
+    Every frame that passes the badge parser (header, known type, sender id not the own id, checksum zero) runs
+    these steps in order inside the receive interrupt. "stop" jumps to step 14. Wire-order data is used.
+  source: "PROTOCOL.md 6; asm:742-1719"
+  steps:
+    - n: 1
+      name: reset_check
+      condition: "type == de and sender_id == adbe and data == ef29d6a2"
+      action: "wipe as in message de; continue to step 2"
+      source: "asm:742-800"
+      status: measured
+    - n: 2
+      name: range_check
+      condition: "sender idH >= 03"
+      action: stop
+      source: "asm:805-811"
+      status: source
+    - n: 3
+      name: hyr0n_set
+      condition: "type == 05"
+      action: "hyr0n_id = data[0] << 8 | data[1]; hyr0n_flag = true"
+      source: "asm:816-829"
+      status: source
+    - n: 4
+      name: hyr0n_match
+      condition: "hyr0n_flag and sender_id == hyr0n_id"
+      action: "start animation 13; if dead: revive"
+      source: "asm:833-902"
+      status: source
+    - n: 5
+      name: con_start
+      condition: "status bit 0 set and con_started flag clear (dead flag and type not tested)"
+      action: "set con_started; mode byte = 02; mode timer = 0; food = 255; poop = 0; poop remainder = 0; flash_save"
+      source: "asm:906-934; HARDWARE.md 4 (con-start ping from 02fe and from 0240 after reset)"
+      status: measured
+    - n: 6
+      name: vendo_only_handlers
+      condition: "sender_id == 02ff"
+      action: "in this order: type 01, 03, 06, 09, 0a, 0b handlers (messages). A rejected 03 continues here too. Type 0a on an uber badge never returns."
+      source: "asm:937-1135, asm:983, asm:6150-6155"
+      status: measured
+    - n: 7
+      name: dead_badge_revival
+      condition: "dead flag set"
+      action: |
+        if 0x0240 <= sender_id <= 0x027f:
+            if quest_started and not quest_done:
+                quest_id = sender_id; flash_save()
+            revive()
+        elif 0x02e0 <= sender_id <= 0x02fe:
+            revive()
+      source: "asm:1141-1264; HARDWARE.md 4a (founder 0240 while dead: quest_id recorded, revived)"
+      status: measured
+    - n: 8
+      name: gate_1
+      condition: "con_started flag clear or dead flag set"
+      action: stop
+      source: "asm:1268-1281"
+      status: source
+    - n: 9
+      name: mine
+      condition: "type == 0c"
+      action: "start animation 0c"
+      source: "asm:1283-1308"
+      status: source
+    - n: 10
+      name: gate_2
+      condition: "mode == 1 (asleep)"
+      action: stop
+      source: "asm:1310-1321; HARDWARE.md 4 (767-ping farm while asleep logged 0 ids)"
+      status: measured
+    - n: 11
+      name: seen_bit
+      condition: "sender's bit in the seen bitmap is clear (any type)"
+      action: |
+        count = (count + 1) & 0xffff
+        if not pink_eye and (count & 0xff) > 50:
+            pink_eye = True; sick_from = own_id
+        set_seen(sender_id); flash_save()
+      source: "asm:1327-1435; HARDWARE.md 4"
+      status: measured
+    - n: 12
+      name: infection
+      condition: "status bit 1 set and pink_eye flag clear (never had it)"
+      action: "pink_eye = True; sick_from = sender_id; flash_save"
+      source: "asm:1437-1461"
+      status: source
+    - n: 13
+      name: sender_class_effect
+      condition: by sender id range
+      action: see sender_class_effects
+      source: "asm:1463-1711"
+      status: measured
+    - n: 14
+      name: parser_reset
+      condition: always
+      action: "ir_rx_seq = 0; sum = 0; then the transmit section of the same interrupt runs (an armed reply starts its pre-reply delay)"
+      source: "asm:1716-1757"
+      status: source
+  revive:
+    action: >-
+      clear dead flag; mode byte = 02; mode timer = 0; food = 255; poop = 0; poop remainder = 0; flash_save; force
+      stomach and poop LEDs off. Does not require the con to be started.
+    source: "PROTOCOL.md 6; asm:869-900, asm:1224-1261"
+    status: measured
+  sender_class_effects:
+    - {range: ["0000", "01ff"], effect: none, flash_save: false, source: "asm:1463-1473", status: measured}
+    - {range: ["0200", "023f"], effect: "if egg flag clear: set it, egg_from = sender_id, knocked_up + 1", flash_save: true, source: "asm:1606-1634; HARDWARE.md 4", status: measured}
+    - {range: ["0240", "027f"], effect: none, flash_save: false, source: "asm:1637-1638", status: source}
+    - {range: ["0280", "029f"], effect: "food = 255 - poop; start animation 0c; ate + 1", flash_save: false, source: "asm:1640-1671; HARDWARE.md 4", status: measured}
+    - {range: ["02a0", "02bf"], effect: "poop = 0; poop remainder = 0; pooped + 1", flash_save: false, source: "asm:1673-1691; HARDWARE.md 4", status: measured}
+    - {range: ["02c0", "02df"], effect: "if pink_eye set and cured clear: set cured", flash_save: true, source: "asm:1693-1709; HARDWARE.md 4", status: measured}
+    - {range: ["02e0", "02ff"], effect: "if type == 07: food request handler (message 07); else none", flash_save: false, source: "asm:1534-1604; HARDWARE.md 4", status: measured}
+  counters_saturate: "knocked_up, ate, pooped saturate at ffff on the wire (PROTOCOL.md 7.1)"
+  notes:
+    - {note: "Steps 3-7 run in every badge state; 9-13 need con started and alive; 11-13 also need not asleep.", source: "PROTOCOL.md 6 note 1", status: measured}
+    - {note: "Steps 4, 5 and 7 set mode 2 before gate 2, so the frame that starts the con or revives also passes gate 2: its sender's bit is set and its class effect applies (if the con is started).", source: "PROTOCOL.md 6 note 4; HARDWARE.md 4 (founder con-start: 0240 logged as seen, then asleep)", status: measured}
+    - {note: "That mode 2 lasts only until the next main-loop pass, which moves the badge to asleep; later frames stop at gate 2 until the button is pressed.", source: "PROTOCOL.md 6 note 5, 7.4; HARDWARE.md 4", status: measured}
+    - {note: "Step 6 runs before step 11: a type 03 is checked against count before this frame; 02ff's seen bit is set afterwards only if awake.", source: "PROTOCOL.md 6 note 6", status: source}
+    - {note: "A type 01 only arms the transmitter; the dump read afterwards shows the results of steps 5-13 of the same frame.", source: "PROTOCOL.md 6 note 8", status: source}
+    - {note: "Step 11 has no type filter: types 01, 03 and in-range de also set the sender's bit.", source: "PROTOCOL.md 6 note 10; vectors:badge_scenarios[0].steps[4]", status: source}
+    - {note: "Step 11 reads only the low byte of count for the pink-eye test (count 256-306 does not infect).", source: "PROTOCOL.md 16 D5; asm:1372-1376", status: source}
+  pseudocode: |
+    # State used by this pseudo-code, all in wire polarity (as a dump shows it). Persistent fields
+    # (badge-state spec, 128-byte store): con_started, pink_eye, cured, egg, quest_started, quest_done,
+    # uber, dead (flags bits 0-7), spent, sick_from, egg_from, quest_id, knocked_up, ate, pooped,
+    # the other counters, and the 768-bit seen bitmap.
+    # Volatile: mode (mode byte bits 0-1), mode_timer, food, poop, poop_rem, count (16-bit RAM seen
+    # counter), once, hyr0n_id, hyr0n_flag, tx_busy (= transmission_in_progress), tx_type, flash_save.
+    def seen(b, sid):     return b.bitmap[(sid & 0x3ff) >> 3] >> (sid & 7) & 1
+    def set_seen(b, sid): b.bitmap[(sid & 0x3ff) >> 3] |= 1 << (sid & 7)
+    def animate(n):       pass        # one-shot display animation n; no protocol-visible effect
+    def arm_reply(b, t):  # only called when not b.tx_busy; the frame starts after step 14 (badge_transmit)
+        b.tx_busy = True; b.tx_type = t
+        b.tx_delay = t in (0x02, 0x04, 0x08)          # pre-reply busy loop before the first byte
+    def spend(b, data):   # type 03 handler: crypto.yaml spend_handshake.badge_processing.pseudo_code
+        reply = badge_on_spend_request(b, data)      # returns 10 cipher bytes or None (silence)
+        if reply is not None: b.tx_buffer = reply; arm_reply(b, 0x04)
+    def hang_forever():   # D1: the interrupt never returns; nothing else runs until power is removed
+        while True: pass
+
+    def wipe_store(b):    # reset frame: all 128 store bytes become wire 00
+        b.con_started = b.pink_eye = b.cured = b.egg = False
+        b.quest_started = b.quest_done = b.uber = b.dead = False
+        b.spent = b.sick_from = b.egg_from = b.quest_id = 0
+        b.clicks = b.sleep_time = b.active_time = b.hyper_time = b.prego_time = 0
+        b.died = b.ate = b.pooped = b.knocked_up = 0
+        b.bitmap = bytearray(96)                     # own bit cleared too, until the next power-up
+
+    def revive(b):
+        b.dead = False; b.mode = 2; b.mode_timer = 0
+        b.food = 255; b.poop = 0; b.poop_rem = 0; b.flash_save = True
+
+    def process_frame(b, status, ftype, sid, data):   # data in wire order (badge_parser output)
+        if ftype == 0xde and sid == 0xadbe and data == bytes.fromhex("ef29d6a2"):   # 1
+            wipe_store(b); b.flash_save = True
+            b.mode = 0; b.food = 0; b.poop = 0; b.poop_rem = 0
+            # NOT changed: count, once, hyr0n_id, hyr0n_flag, LFSR, mode_timer
+        if sid >> 8 >= 0x03:                                             # 2
+            return
+        if ftype == 0x05:                                                # 3
+            b.hyr0n_id = data[0] << 8 | data[1]; b.hyr0n_flag = True
+        if b.hyr0n_flag and sid == b.hyr0n_id:                           # 4
+            animate(13)
+            if b.dead: revive(b)
+        if status & 0x01 and not b.con_started:                          # 5
+            b.con_started = True; b.mode = 2; b.mode_timer = 0
+            b.food = 255; b.poop = 0; b.poop_rem = 0; b.flash_save = True
+        if sid == 0x02ff:                                                # 6
+            if ftype == 0x01 and not b.tx_busy: arm_reply(b, 0x02)
+            if ftype == 0x03: spend(b, data)                             # accepted or not, continue
+            tgt = data[0] << 8 | data[1] if len(data) >= 2 else None
+            if ftype == 0x06 and tgt == b.own_id and not b.quest_started:
+                b.quest_started = True; b.flash_save = True
+            if ftype == 0x09 and tgt == b.own_id and (data[2] << 8 | data[3]) == b.egg_from and b.egg:
+                b.egg = False; b.egg_from = 0x02ff; b.flash_save = True
+            if ftype == 0x0a and tgt == b.own_id:
+                if b.uber: hang_forever()                                # D1
+                b.uber = True; b.flash_save = True
+            if ftype == 0x0b and tgt == b.own_id and (b.quest_id >> 8) == 0x02 \
+                    and (b.quest_id & 0xff) != 0 and not b.quest_done:
+                b.quest_done = True; b.flash_save = True
+        if b.dead:                                                       # 7
+            if 0x0240 <= sid <= 0x027f:
+                if b.quest_started and not b.quest_done:
+                    b.quest_id = sid; b.flash_save = True
+                revive(b)
+            elif 0x02e0 <= sid <= 0x02fe:
+                revive(b)
+        if not b.con_started or b.dead:                                  # 8
+            return
+        if ftype == 0x0c: animate(0x0c)                                  # 9
+        if b.mode == 1:                                                  # 10
+            return
+        if not seen(b, sid):                                             # 11
+            b.count = (b.count + 1) & 0xffff
+            if not b.pink_eye and (b.count & 0xff) > 50:
+                b.pink_eye = True; b.sick_from = b.own_id
+            set_seen(b, sid); b.flash_save = True
+        if status & 0x02 and not b.pink_eye:                             # 12
+            b.pink_eye = True; b.sick_from = sid; b.flash_save = True
+        if 0x0200 <= sid <= 0x023f:                                      # 13
+            if not b.egg:
+                b.egg = True; b.egg_from = sid; b.knocked_up = min(b.knocked_up + 1, 0xffff); b.flash_save = True
+        elif 0x0280 <= sid <= 0x029f:
+            b.food = 255 - b.poop; animate(0x0c); b.ate = min(b.ate + 1, 0xffff)
+        elif 0x02a0 <= sid <= 0x02bf:
+            b.poop = 0; b.poop_rem = 0; b.pooped = min(b.pooped + 1, 0xffff)
+        elif 0x02c0 <= sid <= 0x02df:
+            if b.pink_eye and not b.cured:
+                b.cured = True; b.flash_save = True
+        elif 0x02e0 <= sid <= 0x02ff and ftype == 0x07:                 # D2: not only 02ff
+            tgt, amount = data[0] << 8 | data[1], data[2]
+            if b.food >= 81 and amount < b.food - 81 and tgt == b.own_id and not b.tx_busy:
+                b.food -= amount; arm_reply(b, 0x08)
+        # 14: parser reset (badge_parser.reset) happens in the caller; then the transmit section runs
+  pseudocode_check: >-
+    badge_parser.pseudocode plus this block were executed against vectors:badge_scenarios[0..5] (every
+    after-state field except once; armed reply types) and differentially against proto/badge.py Badge.on_ir (the firmware model of PROTOCOL.md 3.6 and 6) on
+    29,998 random frames (types 00 01 02 04 05-0c de; 03 excluded) from 17 sender ids and random badge states,
+    comparing flags, seen bitmap, count, mode, food, poop, egg_from, sick_from, quest_id, ate, pooped,
+    knocked_up and the armed reply type: no differences when the parser and tx_busy are reset between frames.
+    Without the parser reset the only differences are frames lost because the previous frame ended in a 53 byte
+    (rule no_header_retest), which the frame-at-a-time reference model does not reproduce.
+  pseudocode_check_status: source
+
+frame_test_vectors:
+  receiver_note: "receiver badge 0123, con started, alive, awake, unless stated (PROTOCOL.md 17.1)"
+  accepted:
+    - {frame: "536d6173683f010001b90a", expect: "seen bit of 01b9 (data index 87, bit 1)", origin: "real raw0.txt:56"}
+    - {frame: "536d6173683f010002fec4", expect: "pre-con receiver: con starts, seen bit of 02fe (data index 127 bit 6); dead receiver: revived", origin: "real raw0.txt:38; HARDWARE.md 4"}
+    - {frame: "536d6173683f0300028937", expect: "seen bit; pink eye with sick_from 0289 if never had it; food = 255 - poop; ate + 1", origin: "real badge_notes.txt:63"}
+    - {frame: "536d6173683f000002c102", expect: "seen bit; cured if pink eye set", origin: "real badge_notes.txt:67"}
+    - {frame: "536d6173683f000002a320", expect: "seen bit; poop = 0; pooped + 1", origin: "real raw0.txt:98"}
+    - {frame: "536d6173683f0000023f84", expect: "seen bit; egg with egg_from 023f if none", origin: "real bee.txt; test:53-55; HARDWARE.md 4"}
+    - {frame: "536d6173683f0000024083", expect: "seen bit. Dead receiver: revived; quest token if quest started and not done", origin: "built; test:57-59; HARDWARE.md 4a"}
+    - {frame: "536d6173683f000102ffc3", expect: "seen bit of 02ff; type 02 reply", origin: "real badge_notes.txt:17"}
+    - {frame: "536d6173683f000502ff0005ba", expect: "Hyr0n id 0005 stored; seen bit of 02ff", origin: "real cyphercon.ir:14"}
+    - {frame: "536d6173683f00000005c0", expect: "after the previous frame: Hyr0n animation; a dead receiver is revived", origin: "real cyphercon.ir:98"}
+    - {frame: "536d6173683f000602ff01239a", expect: "quest_started set", origin: "built"}
+    - {frame: "536d6173683f000702ff01231089", expect: "with food 255 (decimal): food 239 (decimal); reply 536d6173683f010801231088", origin: "built"}
+    - {frame: "536d6173683f000702e0012310a8", expect: "same as previous (defect D2: sender 02e0 accepted)", origin: "built"}
+    - {frame: "536d6173683f000902ff0123020095", expect: "if egg set and egg_from 0200: egg cleared, egg_from 02ff", origin: "built"}
+    - {frame: "536d6173683f000a02ff012396", expect: "uber set; delivered a second time the badge hangs (D1)", origin: "built"}
+    - {frame: "536d6173683f000b02ff012395", expect: "quest_done if quest_id is 02xx with non-zero low byte", origin: "built"}
+    - {frame: "536d6173683f000c0006b3", expect: "animation 0c; seen bit of 0006", origin: "real cyphercon.ir:104"}
+    - {frame: "536d6173683f00deadbeef29d6a2ec", expect: "reset (message de)", origin: "real 'reset to default':1"}
+    - {frame: "536d6173683f01deadbeef29d6a2eb", expect: "reset; con not started", origin: "built"}
+    - {frame: "536d6173683f01de000500000000e1", expect: "no wipe; seen bit of 0005", origin: "built"}
+    - {frame: "536d6173683f00010012b2", expect: "seen bit of 0012; no dump", origin: "real cyphercon.ir:86; HARDWARE.md 4"}
+    - {frame: "536d6173683f01000001c3", expect: "seen bit of 0001 (repeat: no change)", origin: "vectors:badge_scenarios[0].steps[0-1]"}
+  dropped:
+    - {bytes: "536d6173683f000102ffc4", reason: "checksum (sum is 1)", origin: "built; vectors:bad_frames[0]"}
+    - {bytes: "536d6173683e000102ffc4", reason: "header is not Smash?", origin: "vectors:bad_frames[1]"}
+    - {bytes: "536d6173683f01000300c1", reason: "sender idH is 03 (range check)", origin: "built; vectors:badge_scenarios[0].steps[3]"}
+    - {bytes: "536d6173683f01000123a0", reason: "own id when received by badge 0123", origin: "built; vectors:badge_scenarios[0].steps[2]"}
+    - {bytes: "536d6173683f0102...", reason: "type 02: parser reset at the type byte (same for 04, 08 and unknown types)", origin: "built"}
+    - {bytes: "53536d6173683f000102ffc3", reason: "second 53 resets the parser and is not re-tested", origin: "built"}
+    - {bytes: "536d6173683f410101b90e", reason: "checksum (byte sum is 0x45, decimal 69); noisy recording", origin: "real raw0.txt:62"}
+    - {bytes: "536d6173683f030002b70a", reason: "checksum (sum is 1); hand-edited id", origin: "real badge_notes.txt:15"}
+  streams:
+    note: >-
+      vectors:streams list the frames the host_stream_splitter yields. The badge_parser yields the same frames for
+      streams[0] and streams[2], but for streams[1] it yields only the first frame: the partial header "536d6173"
+      is followed by "53", which fails the "68" match and is discarded (rule no_header_retest), so the dump request
+      that follows is not seen by a badge.
+    cases:
+      - {vector: "streams[0]", host_stream_splitter: ["536d6173683f01000011b3", "536d6173683f000102ffc3", "536d6173683f00deadbeef29d6a2ec"], badge_parser: ["536d6173683f01000011b3", "536d6173683f000102ffc3", "536d6173683f00deadbeef29d6a2ec"]}
+      - {vector: "streams[1]", host_stream_splitter: ["536d6173683f01000011b3", "536d6173683f000102ffc3"], badge_parser: ["536d6173683f01000011b3"]}
+      - {vector: "streams[2]", host_stream_splitter: ["536d6173683f000102ffc3"], badge_parser: ["536d6173683f000102ffc3"]}
+
+open_questions:
+  - {id: OQ1, question: "Can a second frame arrive and be processed before the main-loop pass that drops a just-started or just-revived badge from mode 2 to asleep? The firmware comment says it pops to sleep instantly; measurements show the frame itself is logged and the badge then asleep, but the window was not measured.", source: "PROTOCOL.md 7.4 rule 1; HARDWARE.md 4", status: source}
+  - {id: OQ2, question: "Exact window in which transmission_in_progress is already clear while the last bytes are still on air (shift-register timing).", source: "PROTOCOL.md 5.2", status: source}
+  - {id: OQ3, question: "Do the up to two bytes held in the UART during the pre-reply delay survive the CREN toggle on overrun?", source: "PROTOCOL.md 2.3", status: source}
+  - {id: OQ4, question: "Why requests sent within 0.1 s of the badge's last frame were answered 23 of 30 times (HARDWARE.md 3, no raw bytes logged), and why the chained spend at t 1797546667.375 in badgectl.log (vectors/hardware.json examples.spend_chained_no_reply: once 00:~L, within credits, 0.055 s after the previous confirm) got no confirm when five chained spends at the same spacing were confirmed. No raw bytes were logged for either, so replies lost on receive are not excluded. Closed parts: the first dump request after a reset frame and the first rescan after a sale (180810_vendo_c9 t 1797552501.892) were answered, received damaged (badge_transmit.peer_timing_advice).", source: "HARDWARE.md 3, 4, 5a; hw/runs/2026-12-17_badgectl.log, 2026-12-17_171826_perltool_c9.log, 2026-12-17_180810_vendo_c9.log", status: measured}
+  - {id: OQ5, question: "Measured pre-reply delay range 12.6-29.2 ms (median 28.7) against 24.6 ms computed from the busy loop; the short outliers are unexplained.", source: "HARDWARE.md 3; PROTOCOL.md 2.3", status: measured}
+  - {id: OQ6, question: "Defect D2 (type 07 accepted from 02e0-02fe) rests on instruction semantics; it was not tested on hardware (food requests were measured only from 02ff).", source: "PROTOCOL.md 16 D2; HARDWARE.md 4", status: source}
+  - {id: OQ7, question: "The type 0a hang on a second uber (D1) was deliberately not triggered on hardware.", source: "HARDWARE.md 2, 4", status: source}
+  - id: OQ8
+    question: >-
+      The specific effects of type 05 (Hyr0n id stored, match animation 13, Hyr0n revival of a dead badge), of type
+      0c (animation 0c) and of status bit 1 (infection from a sender) are not confirmed on hardware. The frames
+      536d6173683f000502ff0005ba, 536d6173683f00000005c0 and 536d6173683f000c0006b3 (test-tool keys E, F, G) were
+      sent to the awake badge and the next dumps matched the model (seen bits), but those effects do not appear in
+      a dump; the status-02 ping 536d6173683f02000001c2 (key b, test:37-40) was sent in three runs, each time to a badge whose
+      last dump already had the pink-eye flag (flags 13, 13, 3f), so it could not infect.
+    source: "HARDWARE.md 4; hw/runs/2026-12-17_171256_perltool_tigard.json, hw/runs/2026-12-17_180432_perltool_c9.json (keys E F G); hw/runs/2026-12-17_171256_perltool_tigard.log, 2026-12-17_171826_perltool_c9.log, 2026-12-17_180432_perltool_c9.log (TX 536d6173683f02000001c2; flags in the preceding dump)"
+    status: measured
+  - {id: OQ9, question: "The vending controller's status byte (00), its checksum validation of received frames and its type filter (02 04 08) are not published.", source: "PROTOCOL.md 13.5, 13.6", status: assumed}
+  - {id: OQ10, question: "Whether the controller (or any peer) needs the badge's pre-reply delay, and whether it accepts a reply that starts earlier.", source: "PROTOCOL.md 2.3", status: assumed}

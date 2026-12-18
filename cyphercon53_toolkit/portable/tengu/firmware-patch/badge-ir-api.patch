@@ -1,0 +1,566 @@
+diff --git a/firmware/rs/src/elf/api.rs b/firmware/rs/src/elf/api.rs
+index 5b395f0..ceb9848 100644
+--- a/firmware/rs/src/elf/api.rs
++++ b/firmware/rs/src/elf/api.rs
+@@ -1,5 +1,6 @@
+ use std::ffi::{c_char, c_int, c_void, CStr, CString};
+ use std::ptr;
++use std::slice;
+ use std::sync::Mutex;
+ 
+ use embedded_graphics::mono_font::MonoFont;
+@@ -8,7 +9,8 @@ use embedded_graphics::pixelcolor::Rgb565;
+ use esp_idf_svc::hal::delay::FreeRtos;
+ use esp_idf_svc::sys::{esp_elf_register_symbol, esp_elfsym, esp_timer_get_time};
+ 
+-use super::context::with_devices;
++use super::context::{with_devices, with_ir};
++use super::ir_link;
+ use crate::keys::{self, Key};
+ use crate::ui;
+ 
+@@ -16,7 +18,8 @@ const NO_KEY: c_int = -1;
+ const KEY_CODE_ROW_STRIDE: c_int = 16;
+ const MICROS_PER_MILLI: i64 = 1000;
+ const FONTS: [&MonoFont; 3] = [&ui::SMALL, &ui::BODY, &ui::TITLE];
+-const SYMBOL_COUNT: usize = 11;
++const SYMBOL_COUNT: usize = 15;
++const IR_ERROR: c_int = -1;
+ 
+ // The username. Only changed from the main loop, never while a program runs, so the pointer
+ // badge_name() hands out stays valid for the whole run.
+@@ -41,6 +44,10 @@ static SYMBOLS: SymbolTable = SymbolTable([
+     symbol(c"badge_millis", badge_millis as *const c_void),
+     symbol(c"badge_delay_ms", badge_delay_ms as *const c_void),
+     symbol(c"badge_name", badge_name as *const c_void),
++    symbol(c"badge_ir_version", badge_ir_version as *const c_void),
++    symbol(c"badge_ir_send", badge_ir_send as *const c_void),
++    symbol(c"badge_ir_recv", badge_ir_recv as *const c_void),
++    symbol(c"badge_ir_flush", badge_ir_flush as *const c_void),
+     esp_elfsym { name: ptr::null(), sym: ptr::null() },
+ ]);
+ 
+@@ -131,3 +138,36 @@ extern "C" fn badge_name() -> *const c_char {
+     let stored = BOARD_NAME.lock();
+     stored.ok().and_then(|name| name.as_ref().map(|n| n.as_ptr())).unwrap_or(c"".as_ptr())
+ }
++
++extern "C" fn badge_ir_version() -> c_int {
++    ir_link::API_VERSION
++}
++
++extern "C" fn badge_ir_send(data: *const u8, len: usize) -> c_int {
++    if data.is_null() || len == 0 || len > ir_link::MAX_SEND_BYTES {
++        return IR_ERROR;
++    }
++    // SAFETY: the program passes `len` readable bytes at `data` (badge_ir.h).
++    let bytes = unsafe { slice::from_raw_parts(data, len) };
++    let signal = ir_link::encode(bytes);
++    let sent = with_ir(|ir, receiver| {
++        // Opened first, so a program reads back its own frame whether or not it has listened before.
++        receiver.open();
++        ir.send(&signal, ir_link::CARRIER_HZ);
++    });
++    sent.map_or(IR_ERROR, |()| len as c_int)
++}
++
++extern "C" fn badge_ir_recv(buffer: *mut u8, capacity: usize, timeout_ms: u32) -> c_int {
++    if buffer.is_null() || capacity == 0 {
++        return IR_ERROR;
++    }
++    // SAFETY: the program passes `capacity` writable bytes at `buffer` (badge_ir.h).
++    let out = unsafe { slice::from_raw_parts_mut(buffer, capacity.min(c_int::MAX as usize)) };
++    let received = with_ir(|_, receiver| receiver.read(out, timeout_ms));
++    received.flatten().map_or(IR_ERROR, |count| count as c_int)
++}
++
++extern "C" fn badge_ir_flush() {
++    with_ir(|_, receiver| receiver.flush());
++}
+diff --git a/firmware/rs/src/elf/context.rs b/firmware/rs/src/elf/context.rs
+index 553464c..de76324 100644
+--- a/firmware/rs/src/elf/context.rs
++++ b/firmware/rs/src/elf/context.rs
+@@ -6,6 +6,8 @@ use embedded_graphics::pixelcolor::Rgb565;
+ use embedded_graphics::prelude::*;
+ use embedded_graphics::text::{Baseline, Text};
+ 
++use super::ir_link::Receiver;
++use crate::ir::Ir;
+ use crate::keys::{Key, Keys};
+ use crate::ui;
+ 
+@@ -50,14 +52,23 @@ struct Context {
+     screen: *mut (dyn Screen + 'static),
+     keys: *mut Keys,
+     pending_keys: VecDeque<Key>,
++    ir: *mut Ir<'static>,
++    // Dropped with the context, which closes the UART a program may have opened on IR-IN.
++    ir_receiver: Receiver,
+ }
+ 
+ thread_local! {
+     static CONTEXT: RefCell<Option<Context>> = const { RefCell::new(None) };
+ }
+ 
+-pub fn while_running<R>(screen: &mut dyn Screen, keys: &mut Keys, run: impl FnOnce() -> R) -> R {
+-    let context = Context { screen: forget_lifetime(screen), keys, pending_keys: VecDeque::new() };
++pub fn while_running<R>(screen: &mut dyn Screen, keys: &mut Keys, ir: &mut Ir, run: impl FnOnce() -> R) -> R {
++    let context = Context {
++        screen: forget_lifetime(screen),
++        keys,
++        pending_keys: VecDeque::new(),
++        ir: forget_ir_lifetime(ir),
++        ir_receiver: Receiver::new(),
++    };
+     CONTEXT.with_borrow_mut(|slot| *slot = Some(context));
+     let result = run();
+     CONTEXT.with_borrow_mut(|slot| *slot = None);
+@@ -75,6 +86,21 @@ pub fn with_devices<R>(f: impl FnOnce(Devices) -> R) -> Option<R> {
+     })
+ }
+ 
++/// The firmware's IR driver (transmit) and the program's receiver, for the `badge_ir_*` calls.
++pub fn with_ir<R>(f: impl FnOnce(&mut Ir, &mut Receiver) -> R) -> Option<R> {
++    CONTEXT.with_borrow_mut(|slot| {
++        let context = slot.as_mut()?;
++        // SAFETY: the pointer comes from a `&mut` borrow held by `while_running`, which clears the slot before returning.
++        let ir = unsafe { &mut *context.ir };
++        Some(f(ir, &mut context.ir_receiver))
++    })
++}
++
++fn forget_ir_lifetime(ir: &mut Ir) -> *mut Ir<'static> {
++    let ir: *mut Ir<'_> = ir;
++    ir.cast()
++}
++
+ fn forget_lifetime(screen: &mut dyn Screen) -> *mut (dyn Screen + 'static) {
+     let screen: *mut (dyn Screen + '_) = screen;
+     unsafe { std::mem::transmute(screen) }
+diff --git a/firmware/rs/src/elf/ir_link.rs b/firmware/rs/src/elf/ir_link.rs
+new file mode 100644
+index 0000000..bc393c5
+--- /dev/null
++++ b/firmware/rs/src/elf/ir_link.rs
+@@ -0,0 +1,204 @@
++//! Byte-level IR link for programs (`sdk/badge_ir.h`): a UART on infrared.
++//!
++//! 3000 baud, 8N1, least significant bit first, on a 38 kHz carrier, carrier on = logic 0.
++//!
++//! Sending reuses the firmware's RMT transmit channel through `ir::Ir::send`, so GPIO44 keeps its
++//! one owner (see HARDWARE.md "IR"). Receiving does not use RMT: the TSOP38238 output on GPIO43 is
++//! already an idle-high UART line at 3000 baud, so UART1's receiver is attached to the same pad
++//! for as long as a program uses the link. The RMT receive channel stays attached to the pad as
++//! well: the GPIO matrix feeds one pad to any number of peripheral inputs.
++
++use std::ffi::c_int;
++use std::ptr;
++
++use esp_idf_svc::sys;
++
++pub const API_VERSION: c_int = 1;
++pub const CARRIER_HZ: u32 = 38_000;
++pub const MAX_SEND_BYTES: usize = 512;
++
++const BAUD: u32 = 3000;
++const MICROS_PER_SECOND: u64 = 1_000_000;
++const MILLIS_PER_SECOND: u64 = 1000;
++const DATA_BITS: usize = 8;
++const BITS_PER_BYTE: usize = DATA_BITS + 2;
++// UART0 is left alone: the boot ROM owns it. UART1 has no pins until `uart_set_pin` gives it one.
++const UART_PORT: sys::uart_port_t = 1;
++// IR-IN, the TSOP38238 output. Same pad as `board::IrPins::rx` (board.rs).
++const RX_GPIO: c_int = 43;
++// UART_PIN_NO_CHANGE: the transmit, RTS and CTS signals are not routed to any pad.
++const NO_PIN: c_int = -1;
++// Must be larger than the 128-byte hardware FIFO. A 145-byte frame plus the echo of a request fits.
++const RX_BUFFER_BYTES: c_int = 1024;
++const NO_TX_BUFFER: c_int = 0;
++const NO_EVENT_QUEUE: c_int = 0;
++const DEFAULT_INTERRUPT_FLAGS: c_int = 0;
++// Hand every byte to the driver's buffer as it arrives instead of after 120 bytes or 10 idle
++// byte times, so a program can answer a frame a few milliseconds after its last byte.
++const RX_FULL_THRESHOLD_BYTES: c_int = 1;
++const RX_IDLE_BYTE_TIMES: u8 = 2;
++const NO_WAIT: sys::TickType_t = 0;
++
++/// Carrier on/off times in microseconds, as `ir::Ir::send` takes them, for `bytes` sent as UART
++/// frames: start bit (carrier on), eight data bits (0 = carrier on), stop bit (carrier off).
++/// Every byte starts with a mark and ends with a space, so each pair has both parts. Edges are
++/// placed on the ideal bit grid and rounded there, so the rounding does not add up over a frame.
++pub fn encode(bytes: &[u8]) -> Vec<(u16, u16)> {
++    let marks: Vec<bool> = bytes.iter().flat_map(|&byte| uart_frame(byte)).collect();
++    let mut signal = Vec::new();
++    let mut start = 0;
++    while start < marks.len() {
++        let mark_end = run_end(&marks, start);
++        let space_end = run_end(&marks, mark_end);
++        signal.push((micros_between(start, mark_end), micros_between(mark_end, space_end)));
++        start = space_end;
++    }
++    signal
++}
++
++/// The ten line states of one byte: `true` = carrier on (logic 0).
++fn uart_frame(byte: u8) -> [bool; BITS_PER_BYTE] {
++    let mut marks = [false; BITS_PER_BYTE];
++    marks[0] = true;
++    for bit in 0..DATA_BITS {
++        marks[1 + bit] = (byte >> bit) & 1 == 0;
++    }
++    marks
++}
++
++/// Index just past the run of equal states that starts at `start`.
++fn run_end(marks: &[bool], start: usize) -> usize {
++    let mut end = start;
++    while end < marks.len() && marks[end] == marks[start] {
++        end += 1;
++    }
++    end
++}
++
++fn micros_between(first_bit: usize, end_bit: usize) -> u16 {
++    (edge_micros(end_bit) - edge_micros(first_bit)) as u16
++}
++
++fn edge_micros(bit: usize) -> u64 {
++    (bit as u64 * MICROS_PER_SECOND + u64::from(BAUD) / 2) / u64::from(BAUD)
++}
++
++/// UART1's receiver on the IR-IN pad. Closed until a program first uses the link and closed again
++/// when it is dropped, so the firmware's own apps never see it.
++pub struct Receiver {
++    open: bool,
++    failed: bool,
++}
++
++impl Receiver {
++    pub const fn new() -> Self {
++        Self { open: false, failed: false }
++    }
++
++    /// Installs the UART driver on first use. `false` if that failed once: it is not tried again.
++    pub fn open(&mut self) -> bool {
++        if self.open || self.failed {
++            return self.open;
++        }
++        match install() {
++            Ok(()) => self.open = true,
++            Err(e) => {
++                log::error!("ir link: cannot open uart: {e}");
++                // SAFETY: removes whatever part of the driver was installed; harmless if none was.
++                unsafe { sys::uart_driver_delete(UART_PORT) };
++                keep_pad_input_only();
++                self.failed = true;
++            }
++        }
++        self.open
++    }
++
++    /// Waits up to `timeout_ms` for one byte, then also takes what has arrived by then.
++    pub fn read(&mut self, out: &mut [u8], timeout_ms: u32) -> Option<usize> {
++        if out.is_empty() || !self.open() {
++            return None;
++        }
++        // SAFETY: `out` is a valid buffer of at least one byte and the driver is installed.
++        let first = unsafe { sys::uart_read_bytes(UART_PORT, out.as_mut_ptr().cast(), 1, ticks(timeout_ms)) };
++        if first < 0 {
++            return None;
++        }
++        if first == 0 {
++            return Some(0);
++        }
++        let mut waiting: usize = 0;
++        // SAFETY: `waiting` is a valid place for the count.
++        unsafe { sys::uart_get_buffered_data_len(UART_PORT, &mut waiting) };
++        let rest = &mut out[1..];
++        let more = waiting.min(rest.len());
++        if more == 0 {
++            return Some(1);
++        }
++        // SAFETY: `rest` has room for `more` bytes.
++        let extra = unsafe { sys::uart_read_bytes(UART_PORT, rest.as_mut_ptr().cast(), more as u32, NO_WAIT) };
++        Some(1 + extra.max(0) as usize)
++    }
++
++    pub fn flush(&mut self) {
++        if self.open() {
++            // SAFETY: the driver is installed.
++            unsafe { sys::uart_flush_input(UART_PORT) };
++        }
++    }
++}
++
++impl Drop for Receiver {
++    fn drop(&mut self) {
++        if !self.open {
++            return;
++        }
++        // SAFETY: the driver was installed by `open`.
++        unsafe { sys::uart_driver_delete(UART_PORT) };
++        keep_pad_input_only();
++    }
++}
++
++fn install() -> Result<(), sys::EspError> {
++    // A zero clock source selects the default one (APB, 80 MHz); 3000 baud is within its divider.
++    let config = sys::uart_config_t {
++        baud_rate: BAUD as c_int,
++        data_bits: sys::uart_word_length_t_UART_DATA_8_BITS,
++        parity: sys::uart_parity_t_UART_PARITY_DISABLE,
++        stop_bits: sys::uart_stop_bits_t_UART_STOP_BITS_1,
++        flow_ctrl: sys::uart_hw_flowcontrol_t_UART_HW_FLOWCTRL_DISABLE,
++        ..Default::default()
++    };
++    // SAFETY: plain driver calls on a UART nothing else uses; `config` outlives the call.
++    unsafe {
++        sys::EspError::convert(sys::uart_driver_install(
++            UART_PORT,
++            RX_BUFFER_BYTES,
++            NO_TX_BUFFER,
++            NO_EVENT_QUEUE,
++            ptr::null_mut(),
++            DEFAULT_INTERRUPT_FLAGS,
++        ))?;
++        sys::EspError::convert(sys::uart_param_config(UART_PORT, &config))?;
++        // Not inverted: the TSOP38238 output idles high and goes low while it sees carrier.
++        sys::EspError::convert(sys::uart_set_pin(UART_PORT, NO_PIN, RX_GPIO, NO_PIN, NO_PIN))?;
++        sys::EspError::convert(sys::uart_set_rx_full_threshold(UART_PORT, RX_FULL_THRESHOLD_BYTES))?;
++        sys::EspError::convert(sys::uart_set_rx_timeout(UART_PORT, RX_IDLE_BYTE_TIMES))?;
++        sys::EspError::convert(sys::uart_flush_input(UART_PORT))?;
++    }
++    keep_pad_input_only();
++    Ok(())
++}
++
++// HARDWARE: same rule and same call as `ir::Ir::new` (ir/rmt.rs): GPIO43 must stay an input with
++// its output off, or the ESP32 drives against the TSOP38238 output. Attaching and removing the
++// UART must not change that, and the RMT receive channel needs the pad's input enabled afterwards.
++// See HARDWARE.md "IR".
++fn keep_pad_input_only() {
++    // SAFETY: GPIO43 is a valid pad; this only sets its direction.
++    unsafe { sys::gpio_set_direction(RX_GPIO as _, sys::gpio_mode_t_GPIO_MODE_INPUT) };
++}
++
++fn ticks(timeout_ms: u32) -> sys::TickType_t {
++    let ticks = (u64::from(timeout_ms) * u64::from(sys::configTICK_RATE_HZ)).div_ceil(MILLIS_PER_SECOND);
++    ticks.min(u64::from(sys::TickType_t::MAX - 1)) as sys::TickType_t
++}
+diff --git a/firmware/rs/src/elf/mod.rs b/firmware/rs/src/elf/mod.rs
+index 5c49fb9..658d3dd 100644
+--- a/firmware/rs/src/elf/mod.rs
++++ b/firmware/rs/src/elf/mod.rs
+@@ -1,5 +1,6 @@
+ mod api;
+ mod context;
++mod ir_link;
+ mod loader;
+ 
+ use std::path::Path;
+@@ -7,14 +8,20 @@ use std::path::Path;
+ use embedded_graphics::pixelcolor::Rgb565;
+ use embedded_graphics::prelude::DrawTarget;
+ 
++use crate::ir::Ir;
+ use crate::keys::Keys;
+ 
+ pub use api::{register, set_name};
+ pub use loader::Error;
+ 
+-pub fn run<D: DrawTarget<Color = Rgb565>>(path: &Path, display: &mut D, keys: &mut Keys) -> Result<(), Error> {
++pub fn run<D: DrawTarget<Color = Rgb565>>(
++    path: &Path,
++    display: &mut D,
++    keys: &mut Keys,
++    ir: &mut Ir,
++) -> Result<(), Error> {
+     let file = loader::read(path)?;
+     let mut program = loader::Program::load(&file)?;
+-    context::while_running(display, keys, || program.start());
++    context::while_running(display, keys, ir, || program.start());
+     Ok(())
+ }
+diff --git a/firmware/rs/src/explorer/mod.rs b/firmware/rs/src/explorer/mod.rs
+index 3516c85..40d9165 100644
+--- a/firmware/rs/src/explorer/mod.rs
++++ b/firmware/rs/src/explorer/mod.rs
+@@ -7,6 +7,7 @@ use embedded_graphics::pixelcolor::Rgb565;
+ use embedded_graphics::prelude::*;
+ 
+ use crate::elf;
++use crate::ir::Ir;
+ use crate::keys::{self, is_back, is_go, Key, Keys};
+ use crate::sd::{CardState, SdCard, MOUNT_POINT};
+ use crate::ui;
+@@ -57,12 +58,19 @@ impl Explorer {
+         self.mount_and_list(d, sd);
+     }
+ 
+-    pub fn key<D: DrawTarget<Color = Rgb565>>(&mut self, k: Key, d: &mut D, sd: &mut SdCard, keys: &mut Keys) -> bool {
++    pub fn key<D: DrawTarget<Color = Rgb565>>(
++        &mut self,
++        k: Key,
++        d: &mut D,
++        sd: &mut SdCard,
++        keys: &mut Keys,
++        ir: &mut Ir,
++    ) -> bool {
+         let back_to_list = match &mut self.screen {
+             Screen::NoCard => return self.no_card_key(k, d, sd),
+             Screen::NoFilesystem => return self.no_filesystem_key(k, d),
+             Screen::ConfirmFormat => return self.confirm_format_key(k, d, sd),
+-            Screen::List => return self.list_key(k, d, keys),
++            Screen::List => return self.list_key(k, d, keys, ir),
+             Screen::Viewer(viewer) => viewer.key(k, d),
+             Screen::Failed(_) => is_back(k),
+         };
+@@ -125,37 +133,37 @@ impl Explorer {
+         }
+     }
+ 
+-    fn list_key<D: DrawTarget<Color = Rgb565>>(&mut self, k: Key, d: &mut D, keys: &mut Keys) -> bool {
++    fn list_key<D: DrawTarget<Color = Rgb565>>(&mut self, k: Key, d: &mut D, keys: &mut Keys, ir: &mut Ir) -> bool {
+         let labels = self.labels();
+         if let Some(new) = keys::wrap_selection(k, self.sel, labels.len()) {
+             let old = self.sel;
+             self.sel = new;
+             ui::menu_select(d, &ui::as_strs(&labels), old, new, self.hint());
+         } else if is_go(k) {
+-            self.open_selected(d, keys);
++            self.open_selected(d, keys, ir);
+         } else if is_back(k) {
+             return self.leave_dir(d);
+         }
+         false
+     }
+ 
+-    fn open_selected<D: DrawTarget<Color = Rgb565>>(&mut self, d: &mut D, keys: &mut Keys) {
++    fn open_selected<D: DrawTarget<Color = Rgb565>>(&mut self, d: &mut D, keys: &mut Keys, ir: &mut Ir) {
+         let Some(entry) = self.entries.get(self.sel).cloned() else {
+             return;
+         };
+         match entry.kind {
+             Kind::Parent => self.go_up(),
+             Kind::Dir => self.enter(&entry.name),
+-            Kind::File(_) if is_program(&entry.name) => self.run(&entry.name, d, keys),
++            Kind::File(_) if is_program(&entry.name) => self.run(&entry.name, d, keys, ir),
+             Kind::File(_) => self.view(&entry.name),
+         }
+         self.draw(d);
+     }
+ 
+-    fn run<D: DrawTarget<Color = Rgb565>>(&mut self, name: &str, d: &mut D, keys: &mut Keys) {
++    fn run<D: DrawTarget<Color = Rgb565>>(&mut self, name: &str, d: &mut D, keys: &mut Keys, ir: &mut Ir) {
+         let path = self.dir.join(name);
+         ui::text_page(d, &subtitle(&path), &[&format!("running {name}...")], RUNNING_HINT);
+-        if let Err(e) = elf::run(&card_path(&path), d, keys) {
++        if let Err(e) = elf::run(&card_path(&path), d, keys, ir) {
+             log::warn!("cannot run {}: {e}", path.display());
+             self.screen = Screen::Failed(vec![format!("cannot run {name}"), e.to_string()]);
+         }
+diff --git a/firmware/rs/src/main.rs b/firmware/rs/src/main.rs
+index 1a7c097..491c244 100644
+--- a/firmware/rs/src/main.rs
++++ b/firmware/rs/src/main.rs
+@@ -292,7 +292,7 @@ impl<D: DrawTarget<Color = Rgb565>> Badge<'_, D> {
+             Some(App::Swap) => self.swap.key(k),
+             Some(App::Chat) => self.chat.key(k, shift, &mut self.display, &mut self.radio, &self.nvs),
+             Some(App::IrBlaster) => self.ir_key(k),
+-            Some(App::Files) => self.explorer.key(k, &mut self.display, &mut self.sd, &mut self.keys),
++            Some(App::Files) => self.explorer.key(k, &mut self.display, &mut self.sd, &mut self.keys, &mut self.ir),
+             Some(App::Phrack) => self.phrack.key(k, shift, &mut self.display),
+             Some(App::Leds) => self.ledapp.key(k, shift, &mut self.display, &self.nvs),
+             Some(App::Matrix) => self.matrix.key(k),
+diff --git a/firmware/sdk/README.md b/firmware/sdk/README.md
+index 97bb44d..7875a00 100644
+--- a/firmware/sdk/README.md
++++ b/firmware/sdk/README.md
+@@ -16,6 +16,13 @@ exports (see `esp_all_symbol.c` in the `espressif/elf_loader` component).
+ Any other undefined symbol makes loading fail with `unknown symbol (-88)`;
+ the serial log names the missing symbol.
+ 
++`badge_ir.h` adds a byte-level IR link: 3000 baud 8N1 on a 38 kHz carrier, carrier
++on = logic 0. `badge_ir_send` transmits bytes, `badge_ir_recv` receives them with
++a timeout, `badge_ir_flush` drops what was received, `badge_ir_version` returns the
++API revision. Nothing is sent unless a program calls `badge_ir_send`. A program
++that uses it does not load on firmware built before these functions existed
++(`unknown symbol (-88)`).
++
+ ## Build
+ 
+ Start from `apps/hello`:
+diff --git a/firmware/sdk/badge_ir.h b/firmware/sdk/badge_ir.h
+new file mode 100644
+index 0000000..f26719a
+--- /dev/null
++++ b/firmware/sdk/badge_ir.h
+@@ -0,0 +1,67 @@
++/* badge_ir.h - a byte-level IR link for badge programs (loadable ELF apps), next to badge.h.
++ *
++ * NOT PART OF THE STOCK FIRMWARE. These four functions exist only on a badge whose firmware carries the change
++ * in firmware-patch/ (it adds them to the table in rs/src/elf/api.rs). See "Is it there?" below.
++ *
++ * The link is a UART on infrared:
++ *
++ *     3000 baud, 8 data bits, no parity, 1 stop bit, least significant bit first,
++ *     on a 38 kHz carrier, carrier ON = logic 0 (start bit and 0 bits), no carrier = idle.
++ *
++ * That is the physical layer of the Cyphercon 5.3 (2022) badge and vending machine. The output of a
++ * demodulating receiver (the badge's TSOP38238) is then an ordinary idle-high UART line, so received bytes
++ * come from a UART; transmitted bytes are turned into carrier bursts.
++ *
++ * Nothing is sent unless a program calls badge_ir_send. The link is half duplex in practice: the receiver
++ * sees the badge's own LEDs, so expect to read back what you send (not guaranteed: it depends on reflection).
++ *
++ * Is it there?
++ *   The loader resolves every undefined symbol when it loads a program (sdk/README.md: an unknown symbol
++ *   makes loading fail with "unknown symbol (-88)"). A program that calls these functions therefore does
++ *   not start on stock firmware: the Files app shows that message and the serial log names the symbol.
++ *   There is no way to start and then find out. Once a program is running the API is present, and
++ *   badge_ir_version() tells which revision.
++ */
++#pragma once
++
++#include <stddef.h>
++#include <stdint.h>
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++/* Revision of this API that the header describes. */
++#define BADGE_IR_API_VERSION 1
++
++/* Line parameters, for reference. */
++#define BADGE_IR_BAUD 3000
++#define BADGE_IR_CARRIER_HZ 38000
++
++/* Most bytes one badge_ir_send call takes (1.7 s on the air). */
++#define BADGE_IR_MAX_SEND 512
++
++/* Returned by badge_ir_send and badge_ir_recv when the link cannot be used. */
++#define BADGE_IR_ERROR (-1)
++
++/* Revision of the API in the running firmware (BADGE_IR_API_VERSION of the firmware's build). Never fails
++ * and touches no hardware. */
++int badge_ir_version(void);
++
++/* Transmits len bytes (1..BADGE_IR_MAX_SEND) and returns when the last bit has left: len * 10 / 3 ms.
++ * Returns len, or BADGE_IR_ERROR if data is NULL, len is out of range or the link is unavailable.
++ * The bytes go out back to back as one burst train; nothing is added or retried. */
++int badge_ir_send(const uint8_t *data, size_t len);
++
++/* Receives bytes. Waits up to timeout_ms for the first byte (0 = do not wait), then returns at once with
++ * that byte and any others already received, at most cap. Returns the number of bytes stored in buf
++ * (0 = nothing arrived in time) or BADGE_IR_ERROR. Bytes that arrive between calls are kept in a
++ * 1024-byte buffer; when it is full, bytes are lost. The wait is counted in RTOS ticks (10 ms each). */
++int badge_ir_recv(uint8_t *buf, size_t cap, uint32_t timeout_ms);
++
++/* Discards every byte received so far. */
++void badge_ir_flush(void);
++
++#ifdef __cplusplus
++}
++#endif

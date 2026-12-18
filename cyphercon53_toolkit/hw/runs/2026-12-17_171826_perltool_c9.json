@@ -1,0 +1,838 @@
+[
+ {
+  "key": "z",
+  "label": "send 0s to get badge and app back in sync",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "after": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "r",
+  "label": "send dump request from ID 0x02FF(Vendo) with clear status",
+  "replies": {
+   "real": [],
+   "model": [
+    "02"
+   ]
+  },
+  "before": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "after": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "status": "FAIL",
+  "detail": "replies real [] model ['02']"
+ },
+ {
+  "key": "s",
+  "label": "send dump request from ID 0x0012(Normal) with clear status",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "after": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "c",
+  "label": "send social ping from ID 0x0000 with clear status",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "after": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "d",
+  "label": "send social ping from ID 0x01FF with clear status end of normal",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "after": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "e",
+  "label": "send social ping from ID 0x0200 with clear status start of speaker",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "after": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "t",
+  "label": "send clear egg based off last dump return",
+  "status": "SKIP",
+  "detail": "'t' needs a dump with the egg flag set"
+ },
+ {
+  "key": "f",
+  "label": "send social ping from ID 0x023F with clear status end of speaker",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "after": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "g",
+  "label": "send social ping from ID 0x0240 with clear status start of founder",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "after": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "h",
+  "label": "send social ping from ID 0x025F with clear status end of founder",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "after": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "i",
+  "label": "send social ping from ID 0x0260 with clear status start of vendor",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "after": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "j",
+  "label": "send social ping from ID 0x029F with clear status end of vendor",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "after": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "k",
+  "label": "send social ping from ID 0x02A0 with clear status start of outhouse",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "after": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "l",
+  "label": "send social ping from ID 0x02BF with clear status end of outhouse",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "after": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "m",
+  "label": "send social ping from ID 0x02C0 with clear status start of snake oil",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "after": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "n",
+  "label": "send social ping from ID 0x02DF with clear status end of snake oil",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "after": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "o",
+  "label": "send social ping from ID 0x02E0 with clear status start of necrollamacon",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "after": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "p",
+  "label": "send social ping from ID 0x02FE with clear status end of necrollamacon",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "after": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "q",
+  "label": "send social ping from ID 0x02FF with clear status start of vendo",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "after": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "F",
+  "label": "send social ping from 0x0005 with clear status",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "after": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "G",
+  "label": "send mine? from 0x0006 with clear status",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "after": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "E",
+  "label": "send set Hyr0n 0x0005",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "after": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "w",
+  "label": "start quest",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "after": {
+   "flags": "13",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "y",
+  "label": "end quest",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "13",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "after": {
+   "flags": "13",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "A",
+  "label": "send request 0x80 food based off last dump return",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "13",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "after": {
+   "flags": "13",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "B",
+  "label": "send request 0x10 food based off last dump return",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "13",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "after": {
+   "flags": "13",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "C",
+  "label": "send spend 1 credit based off last dump return",
+  "replies": {
+   "real": [
+    "04"
+   ],
+   "model": [
+    "04"
+   ]
+  },
+  "confirm_check": "Packet all good. Vend the LOOT!!",
+  "before": {
+   "flags": "13",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "after": {
+   "flags": "13",
+   "spent": 1,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "D",
+  "label": "send spend 2 credits based off last dump return",
+  "replies": {
+   "real": [
+    "04"
+   ],
+   "model": []
+  },
+  "confirm_check": "Packet all good. Vend the LOOT!!",
+  "before": {
+   "flags": "13",
+   "spent": 1,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "after": {
+   "flags": "13",
+   "spent": 3,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "status": "FAIL",
+  "detail": "replies real ['04'] model []; spent real 3 model 1"
+ },
+ {
+  "key": "b",
+  "label": "send social ping from ID 0x0001 with sick bit set",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "13",
+   "spent": 3,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "after": {
+   "flags": "13",
+   "spent": 3,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "v",
+  "label": "send uber",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "13",
+   "spent": 3,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "after": {
+   "flags": "53",
+   "spent": 3,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "u",
+  "label": "clear badge to defaults",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "53",
+   "spent": 3,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "after": {
+   "flags": "00",
+   "spent": 0,
+   "seen": 0,
+   "mode": "dead/pre-con",
+   "food": 0,
+   "poop": 0
+  },
+  "status": "PASS",
+  "detail": ""
+ },
+ {
+  "key": "a",
+  "label": "send social ping from ID 0x02FE (start button) with start of con set",
+  "replies": {
+   "real": [],
+   "model": []
+  },
+  "before": {
+   "flags": "00",
+   "spent": 0,
+   "seen": 0,
+   "mode": "dead/pre-con",
+   "food": 0,
+   "poop": 0
+  },
+  "after": {
+   "flags": "03",
+   "spent": 0,
+   "seen": 1,
+   "mode": "asleep",
+   "food": 255,
+   "poop": 0
+  },
+  "status": "FAIL",
+  "detail": "flags real 3 model 1; sick_from real 437 model 0"
+ },
+ {
+  "key": "farm",
+  "label": "one ping from every id 0x000..0x2FF (restores credits)",
+  "before": {
+   "seen": 1,
+   "mode": "asleep"
+  },
+  "after": {
+   "seen": 1,
+   "mode": "asleep"
+  },
+  "status": "PASS",
+  "detail": "credits now 1; as the model predicts"
+ }
+]

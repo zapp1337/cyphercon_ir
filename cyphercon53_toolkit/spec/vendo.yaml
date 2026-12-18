@@ -1,0 +1,1290 @@
+spec: vendo.yaml
+version: "1.0"
+scope: >-
+  The Cyphercon 5.3 (2022) vending machine ("vendo", IR sender id 02ff) as published in Cyphercon-5_3-2022.
+  Covers (1) the serial protocol between the vending server (perl/Vendo_server.pl) and the vending controller
+  board (firmware unpublished): link, request framing, every command and reply, status byte, key codes, IR send
+  wrapping, IR receive reply layouts, the display command and its character table; (2) the complete behaviour of
+  the server: start-up, state, the main loop, the badge scan, keypad entry, the purchase with the encrypted spend
+  handshake, the item table, quest and egg actions, database and timing; (3) the server's serial link to the
+  display computer ("Whixr", program unpublished); (4) the server's known defects, each with the command-line
+  flag of cyphercon_ir/vendo_server_flags/Vendo_server_flags.pl that fixes or varies it. Enough to write a
+  compatible vending server, controller emulator, controller-to-IR bridge or debug tool. Badge-side frame
+  processing is out of scope except where the vendo depends on it.
+
+conventions:
+  hex: "Byte strings are lowercase hex without separators, first byte sent first. Single bytes are two hex digits, quoted."
+  endianness: "Multi-byte protocol fields are big-endian (high byte first). Exception: the cipher treats a 10-byte block or key as two 40-bit little-endian words (cipher section)."
+  bits: "Bit 0 is the least significant bit. A mask is written as two hex digits: '20' is bit 5."
+  ascii_constants:
+    Vendo: "56656e646f"
+    "Vendo:": "56656e646f3a"
+    "Disp:": "446973703a"
+    "Smash?": "536d6173683f"
+    "Done\\r\\n": "446f6e650d0a"
+    "\\r\\nDone\\r\\n": "0d0a446f6e650d0a"
+    "Reset\\r\\n": "52657365740d0a"
+    "\\r\\n": "0d0a"
+    "\\n": "0a"
+  status_values:
+    measured: "seen on real hardware: the badge 0x01b5 on 2026-12-17 (HARDWARE.md, hw/runs/2026-12-17_*), or a 2022 capture of real IR traffic (source tag capture:). In the 2026 vending runs the server was the Python port and the controller board was emulated; only the badge side is real."
+    source: "read from published code: Vendo_server.pl, Vendo_test.pl, badge firmware, or the flags README describing Vendo_server_flags.pl."
+    assumed: "not evidenced by code or measurement; taken from the design workbook or implied by what the server expects. Applies to most controller-board internals."
+  source_tags:
+    "srv:N": "Cyphercon-5_3-2022/perl/Vendo_server.pl line N (1953 lines)"
+    "vtest:N": "Cyphercon-5_3-2022/perl/Vendo_test.pl line N"
+    "asm:N": "badge firmware .asm line N"
+    "wb:Sheet": "Cyphercon-5_3-2022/Cyphercon 2020.xlsx, named sheet"
+    "keys:N": "Cyphercon-5_3-2022/perl/Tymkrs_Cyphercon_2020_keys.txt line N"
+    "PROTOCOL.md N": "analysis/PROTOCOL.md section N"
+    "HARDWARE.md N": "analysis/HARDWARE.md section N"
+    "flags:N": "cyphercon_ir/vendo_server_flags/README.md section N"
+    "hw/runs/F": "analysis/hw/runs/F, log of a real-badge run"
+    "capture: F": "a 2022 capture of real IR traffic in cyphercon_ir/, decoded in analysis/vectors/captures.json"
+  offsets:
+    frame_offset: "0 = the 53 of Smash? in an IR frame"
+    reply_offset: "0 = first byte of the controller's reply to IR receive (06 00). reply_offset = frame_offset + 1"
+    server_index: "0 = the status byte of the frame; index into the stripped dump the server decodes. server_index = frame_offset - 6 = reply_offset - 7"
+    disp_offset: "0 = the D of Disp:. disp_offset = server_index + 6 = frame_offset"
+  pseudo_code: >-
+    Python-like. time_s() is the whole-second wall clock (Perl time(), srv:4 imports nothing from Time::HiRes);
+    time_hr() is fractional seconds (Time::HiRes::time()). rand_int(n) is int(rand(n)), 0..n-1, from one shared
+    generator that the script never seeds. pick(list) is list[rand_int(len(list))]. perl_match / perl_sub apply
+    the Perl regular expression exactly as written in the source: '.' does not match 0a (no /s), '$' matches at
+    the end or before a final 0a. hex2(s) is the 2- or 4-character upper-case hex string form the server keeps.
+  reproduce_or_fix: "reproduce = needed for byte-exact behaviour with the published server; may_fix = a compatible implementation may depart, and should say so."
+
+components:
+  - {name: server, role: "vending logic, database, key store; Vendo_server.pl on a Raspberry Pi", status: source, source: "PROTOCOL.md 14; srv:1-262"}
+  - {name: controller, role: "controller board on USB serial: keypad, 4-digit 7-segment display with 4 decimal points and 2 LEDs, dispenser matrix, badge socket switch, IR transmitter and receiver. Firmware not published", status: assumed, source: "PROTOCOL.md 13; wb:Vendo coms"}
+  - {name: display_computer, role: "'Whixr', program on the server's second serial port; shows badge data, can ask for egg clear and quest start. Not published", status: assumed, source: "PROTOCOL.md 15; wb:Whixr coms"}
+  - {name: socket_device, role: "whatever answers on IR in the badge socket: normally a badge; the server authenticates nothing but the spend confirm", status: source, source: "PROTOCOL.md 14.7"}
+ids:
+  vendo_ir_sender_id: {value: "02ff", source: "asm:937-945 (the badge handles types 01, 03, 06, 09, 0a, 0b only from 02ff); srv:1001-1002 (id 2ff labelled Vendo); wb:Vendo coms; PROTOCOL.md 13.5", status: source, note: "the server never sends this id; the controller inserts it when it wraps an IR send (ir_send_wrapping, assumed); all real 2022 type 03 frames carry it (measured)"}
+
+# ---------------------------------------------------------------------------------------------------------------
+controller_link:
+  physical:
+    - {item: baud, value: 57600, source: "srv:239; srv:1910-1916; wb:Vendo coms", status: source}
+    - {item: framing, value: "8 data bits, no parity, 1 stop bit, no handshake, binary", source: "srv:1910-1916; wb:Vendo coms", status: source}
+    - {item: port_discovery, value: "server lists /dev/ttyUSB*, runs 'udevadm info --name=<port> --attribute-walk | grep ATTRS{serial}' and takes the port whose output matches the regular expression /\"A6006ZRY\"/i (the serial number inside double quotes, case-insensitive); if several ports match, the last one listed wins; exits(-1) if none", source: "srv:7; srv:216-235", status: source}
+    - {item: open_flush, value: "after opening, the server reads 1 byte at a time and discards until a read returns nothing", source: "srv:1943-1946", status: source}
+    - {item: read_timeout, value: "read_const_time 100 ms + read_char_time 5 ms: a 1-byte read returns nothing after about 105 ms of silence", source: "srv:1921-1922; PROTOCOL.md 13.1", status: source, note: "figure not verified on hardware; Device::SerialPort semantics"}
+  request:
+    layout:
+      - {offset: 0, size: 5, value: "56656e646f", field: "'Vendo'"}
+      - {offset: 5, size: 1, field: cmd}
+      - {offset: 6, size: 1, field: len, value: "number of data bytes that follow"}
+      - {offset: 7, size: len, field: data}
+      - {offset: "7+len", size: 2, value: "0d0a", field: terminator}
+    source: "srv:1826-1845; wb:Vendo coms"
+    status: source
+    controller_parsing: {rule: "controller uses len to find the end of data", source: "wb:Vendo coms", status: assumed}
+    write_failure: {rule: "if the port write returns fewer bytes than given, the server prints an error and exits(-1)", source: "srv:1848-1860", status: source}
+  reply_reading:
+    pseudo_code: |
+      def send_packet(payload):                    # srv:1826-1845
+          port.write(b"Vendo" + payload + b"\r\n")
+          reply = b""
+          while True:
+              n, b = port.read(1)                  # returns (0, "") after ~105 ms silence
+              if n == 0: break
+              reply += b
+          return reply
+    rules:
+      - {rule: "a reply is every byte received until the first read that returns nothing (~105 ms of silence)", source: "srv:1837-1842; PROTOCOL.md 13.1", status: source}
+      - {rule: "a controller must start its reply within ~105 ms of the request and send it without an internal gap of ~105 ms; late bytes are taken as the start of the next reply", source: "PROTOCOL.md 13.1; HARDWARE.md 5", status: source}
+      - {rule: "a controller must never send unsolicited bytes", source: "PROTOCOL.md 13.1", status: source}
+      - {rule: "exception: after dispense (02) the server keeps reading until it holds at least 6 bytes or 19 to 20 s have passed", source: "srv:596-602", status: source}
+      - {rule: "IR send (05) must return Done at once; the frame's reply from the badge (a dump takes ~0.5 s on air) must be buffered and reported through status bit 2 later", source: "HARDWARE.md 5; HARDWARE.md 3", status: source}
+  commands:
+    - cmd: "00"
+      name: reset
+      request: "56656e646f00000d0a"
+      reply: "52657365740d0a"
+      sent_by_server: false
+      source: "vtest:33-36; wb:Vendo coms"
+      status: assumed
+      note: "only the designer's controller test tool sends it; reply text is from the workbook"
+    - cmd: "01"
+      name: display
+      request: "56656e646f0105 b0 b1 b2 b3 b4 0d0a"
+      reply: "446f6e650d0a"
+      server_acceptance: "reply eq 'Done\\r\\n' exactly; otherwise prints a warning and continues"
+      sent_when: "update_display builds a command different from the last one built (display_engine)"
+      source: "srv:1682-1816; vtest:38-46; wb:Vendo coms"
+      status: source
+    - cmd: "02"
+      name: dispense
+      request: "56656e646f0202 row col 0d0a"
+      reply: "446f6e650d0a"
+      server_acceptance: "the send_packet reply plus further 1-byte reads (at least one) until length >= 6 or time_s() - t0 >= 20; then perl_match(/^Done\\r\\n$/); mismatch prints a warning only"
+      controller_semantics:
+        - {rule: "row is a value 0..7 (not a bit mask); 8..255 returns an error", source: "wb:Vendo coms", status: assumed}
+        - {rule: "col is a value 0..9; 10..255 returns an error", source: "wb:Vendo coms", status: assumed}
+        - {rule: "row wire colours: 0 yellow, 1 white, 2 orange, 3 green, 4 red, 5 pink, 6 brown, 7 black", source: "wb:Vendo coms", status: assumed}
+        - {rule: "column wire colours: 0 red, 1 gray, 2 green, 3 orange, 4 pink, 5 yellow, 6 brown, 7 white, 8 blue, 9 black", source: "wb:Vendo coms", status: assumed}
+        - {rule: "error reply text", value: unknown, source: "wb:Vendo coms says 'returns error'", status: assumed}
+      source: "srv:592-607; wb:Vendo coms"
+      status: source
+    - cmd: "03"
+      name: status
+      request: "56656e646f03000d0a"
+      reply: "ss446f6e650d0a"
+      reply_layout:
+        - {offset: 0, size: 1, field: status_byte}
+        - {offset: 1, size: 6, value: "446f6e650d0a"}
+      server_acceptance: "perl_match(/^(.)Done\\r\\n$/) gives status = ord(group 1); on mismatch print a warning and use status 0"
+      sent_when: "once per main-loop pass (srv:318) and repeatedly in the two 3-second wait loops (srv:477, srv:822)"
+      source: "srv:1532-1555; wb:Vendo coms"
+      status: source
+    - cmd: "04"
+      name: read_keys
+      request: "56656e646f04000d0a"
+      reply: "nn k1..kn 0d0a446f6e650d0a"
+      reply_layout:
+        - {offset: 0, size: 1, field: count, value: "number of key presses (FIFO)"}
+        - {offset: 1, size: count, field: key_codes, value: "oldest first"}
+        - {offset: "1+count", size: 8, value: "0d0a446f6e650d0a"}
+      server_acceptance: "perl_match(/\\r\\nDone\\r\\n$/) (not anchored at the start); key codes are reply bytes 1 .. len-9 inclusive; count byte is compared with that number only to print a warning; mismatch of the pattern: warning, no keys"
+      sent_when: "only when status bit 0 is set (srv:323)"
+      controller_semantics:
+        - {rule: "empty key buffer returns an error", source: "wb:Vendo coms", status: assumed}
+        - {rule: "reading the keys empties the buffer and clears status bit 0", source: "PROTOCOL.md 13.3", status: assumed}
+      source: "srv:1469-1529; wb:Vendo coms"
+      status: source
+    - cmd: "05"
+      name: ir_send
+      request: "56656e646f05 len type data.. 0d0a"
+      request_layout:
+        - {offset: 5, size: 1, value: "05"}
+        - {offset: 6, size: 1, field: len, value: "1 + number of data bytes; 1..16"}
+        - {offset: 7, size: 1, field: type, value: "IR frame type"}
+        - {offset: 8, size: "len-1", field: data, value: "IR frame data"}
+      reply: "446f6e650d0a"
+      server_acceptance:
+        spend_request: "perl_match(/^Done\\r\\n$/); mismatch sets the purchase error flag; the IR reply is then still awaited and read but not parsed (srv:469-472, srv:494)"
+        dump_request: "perl_match(/^Done\\r\\n$/); mismatch sets the attempt's error flag (srv:813-817, srv:840)"
+        egg_clear_quest_start_quest_done: "reply ne 'Done\\r\\n' prints a warning only (srv:726, srv:737, srv:1111)"
+      source: "srv:467; srv:724; srv:735; srv:812; srv:1109; wb:Vendo coms"
+      status: source
+      length_range: {rule: "len 1..16", source: "wb:Vendo coms", status: assumed}
+      timing_unknown: "whether Done is sent before or after the frame has left the transmitter"
+    - cmd: "06"
+      name: ir_receive
+      request: "56656e646f06000d0a"
+      reply: "flen frame 0d0a446f6e650d0a"
+      reply_layout:
+        - {offset: 0, size: 1, field: flen, value: "length of the frame in bytes", status: source, source: "srv:505; srv:853"}
+        - {offset: 1, size: flen, field: frame, value: "raw IR frame from Smash? through its checksum byte", status: source, source: "srv:500; srv:859-868; wb:Vendo coms"}
+        - {offset: "1+flen", size: 8, value: "0d0a446f6e650d0a", status: source, source: "srv:489; srv:835; wb:Vendo coms"}
+      server_acceptance: "perl_match(/\\r\\nDone\\r\\n$/), then exact total length 154 (dump) or 30 (confirm) and header checks (see ir_receive section)"
+      source: "srv:486-529; srv:832-877; wb:Vendo coms"
+      status: source
+  status_byte:
+    - {bit: 0, mask: "01", meaning: "key presses waiting in the controller's key buffer", server_use: "srv:323", source: "srv:1550-1552; wb:Vendo coms", status: source}
+    - {bit: 1, mask: "02", meaning: "badge present in the socket", server_use: "srv:478; srv:481; srv:661; srv:824; srv:827; srv:897", source: "srv:1550-1552; wb:Vendo coms", status: source, note: "a physical switch in the socket per the workbook: assumed"}
+    - {bit: 2, mask: "04", meaning: "IR buffer 1 holds a frame", server_use: "srv:478; srv:486; srv:699; srv:824; srv:832", source: "srv:1550-1552; wb:Vendo coms", status: source}
+    - {bit: "3-7", meaning: "unused by the server", source: "srv:1532-1555", status: source}
+    - {rule: "reading the IR buffer (06 00) clears bit 2", source: "PROTOCOL.md 13.3", status: assumed}
+  key_codes:
+    table:
+      - {code: "01", char: "1"}
+      - {code: "02", char: "2"}
+      - {code: "03", char: "3"}
+      - {code: "04", char: "4"}
+      - {code: "05", char: "5"}
+      - {code: "06", char: "6"}
+      - {code: "07", char: "7"}
+      - {code: "08", char: "8"}
+      - {code: "09", char: "9"}
+      - {code: "0a", char: "0"}
+      - {code: "0b", char: "A"}
+      - {code: "0c", char: "B"}
+      - {code: "0d", char: "C"}
+      - {code: "0e", char: "D"}
+      - {code: "0f", char: "E"}
+      - {code: "10", char: "F"}
+      - {code: "11", char: "G"}
+      - {code: "12", char: "H"}
+      - {code: "13", char: "U", key: "up arrow"}
+      - {code: "14", char: "Z", key: "down arrow, used as enter"}
+    invalid: {codes: "00, 15..ff", server_action: "print 'Warning invalid key value detected', append nothing, still counted for the count comparison"}
+    source: "srv:1482-1519; wb:Vendo coms"
+    status: source
+    note: "the workbook labels code 0a as '10'; the server maps it to the character 0 (PROTOCOL.md 16 D30)"
+  ir_send_wrapping:
+    rule: "the controller builds and transmits: 536d6173683f, status 00, type = first command data byte, sender id 02ff, remaining command data bytes, checksum"
+    frame_layout:
+      - {frame_offset: 0, size: 6, value: "536d6173683f"}
+      - {frame_offset: 6, size: 1, field: status, value: "00"}
+      - {frame_offset: 7, size: 1, field: type, value: "command data byte 0"}
+      - {frame_offset: 8, size: 2, field: sender_id, value: "02ff"}
+      - {frame_offset: 10, size: "len-1", field: data, value: "command data bytes 1.."}
+      - {frame_offset: "9+len", size: 1, field: checksum, value: "(256 - sum of all preceding frame bytes) & ff, so all frame bytes sum to 0 mod 256"}
+    source: "wb:Vendo coms; PROTOCOL.md 13.5; PROTOCOL.md 3.2"
+    status: assumed
+    supporting_evidence: {rule: "the three real type 03 frames captured in 2022 carry status 00 and sender 02ff", source: "PROTOCOL.md 13.5 (capture: decoded_credit_spent:15, maybe_debit.txt:1-21, go_drand48_oracle_scan/example.txt:2)", status: measured}
+    server_payloads:
+      - {purpose: dump_request, controller_request: "56656e646f0501010d0a", ir_frame: "536d6173683f000102ffc3", source: "srv:812", status: source}
+      - {purpose: spend_request, controller_request: "56656e646f050b03 <10 ciphertext bytes> 0d0a", ir_frame: "536d6173683f000302ff <10 bytes> cc", source: "srv:467", status: source}
+      - {purpose: quest_start, controller_request: "56656e646f050306 idH idL 0d0a", ir_frame: "536d6173683f000602ff idH idL cc", source: "srv:735", status: source}
+      - {purpose: egg_clear, controller_request: "56656e646f050509 idH idL eH eL 0d0a", ir_frame: "536d6173683f000902ff idH idL eH eL cc", source: "srv:724", status: source}
+      - {purpose: quest_done, controller_request: "56656e646f05030b idH idL 0d0a", ir_frame: "536d6173683f000b02ff idH idL cc", source: "srv:1109", status: source}
+  ir_receive:
+    controller_buffering:
+      - {rule: "validates header 536d6173683f and frame checksum before storing; drops invalid frames", source: "wb:Vendo coms", status: assumed}
+      - {rule: "stores only frames of type 02, 04, 08", source: "wb:Vendo coms", status: assumed}
+      - {rule: "one buffer ('IR buffer 1'); status bit 2 set while it holds a frame", source: "wb:Vendo coms; srv:1550-1552", status: assumed}
+      - {rule: "to find a frame's end the controller must know the data length by type: 02 = 134, 04 = 10, 08 = 1 (frame = 11 + data length bytes)", source: "PROTOCOL.md 3.3", status: source}
+    dump_reply:
+      total_length: 154
+      layout:
+        - {reply_offset: 0, size: 1, value: "91", field: flen, server_check: "srv:853"}
+        - {reply_offset: 1, size: 6, value: "536d6173683f", server_check: "srv:859-865"}
+        - {reply_offset: 7, size: 1, field: status_byte, server_check: none}
+        - {reply_offset: 8, size: 1, value: "02", field: type, server_check: "srv:868"}
+        - {reply_offset: 9, size: 2, field: badge_id, server_check: none}
+        - {reply_offset: 11, size: 134, field: dump_data, server_check: none}
+        - {reply_offset: 145, size: 1, field: frame_checksum, server_check: "none; removed by srv:877"}
+        - {reply_offset: 146, size: 8, value: "0d0a446f6e650d0a", server_check: "srv:835"}
+      source: "srv:849-877"
+      status: source
+    confirm_reply:
+      total_length: 30
+      layout:
+        - {reply_offset: 0, size: 1, value: "15", field: flen, server_check: "srv:505"}
+        - {reply_offset: 1, size: 6, value: "536d6173683f", server_check: "srv:511-517"}
+        - {reply_offset: 7, size: 1, field: status_byte, server_check: none}
+        - {reply_offset: 8, size: 1, value: "04", field: type, server_check: "srv:520"}
+        - {reply_offset: 9, size: 2, field: badge_id, server_check: none}
+        - {reply_offset: 11, size: 10, field: ciphertext, server_check: "spend_confirm_checks"}
+        - {reply_offset: 21, size: 1, field: frame_checksum, server_check: "none; removed by srv:529"}
+        - {reply_offset: 22, size: 8, value: "0d0a446f6e650d0a", server_check: "srv:489"}
+      source: "srv:501-529"
+      status: source
+    purge: {rule: "the main loop sends 06 00 when status bit 2 is set and ignores the reply", source: "srv:699-703", status: source}
+    real_reply_examples:
+      - {rule: "a 154-byte dump reply of the 2022 format (91 + 145-byte frame + 0d0a446f6e650d0a) is quoted in a server comment", value: "test_vectors.dump_reply_from_server_comment", source: "srv:499-500; srv:847-848", status: source}
+      - rule: "the controller test tool expects 146 bytes for a dump reply and quotes one of 146 bytes: 8f + a 143-byte frame (type 02 from 02fe, data length 132, frame checksum valid) + 0d0a, with no 'Done'. This is an earlier badge dump length and an earlier reply trailer; the 2022 server requires 91 + 145 bytes + 0d0a446f6e650d0a. Not a 2022 format: do not implement"
+        value: "8f536d6173683f000202fe ... 0001790d0a (146 bytes)"
+        source: "vtest:95-96; vtest:134"
+        status: source
+  display_command:
+    payload_layout:
+      - {byte: b0, bits: "6..0 = digit 1 (leftmost) segments; bit 7 unused"}
+      - {byte: b1, bits: "7 = decimal point 1; 6..0 = digit 2 segments"}
+      - {byte: b2, bits: "7 = decimal point 2; 6..0 = digit 3 segments"}
+      - {byte: b3, bits: "7 = decimal point 3; 6..0 = digit 4 (rightmost) segments"}
+      - {byte: b4, bits: "7 = decimal point 4; 6 = 'make another selection' LED (workbook: lower LED); 5 = 'exact change' LED (workbook: upper LED); 4..0 unused"}
+    segment_bits:
+      - {bit: 6, segment: top}
+      - {bit: 5, segment: top_right}
+      - {bit: 4, segment: bottom_right}
+      - {bit: 3, segment: bottom}
+      - {bit: 2, segment: bottom_left}
+      - {bit: 1, segment: top_left}
+      - {bit: 0, segment: middle}
+    source: "srv:1684-1798; wb:Vendo coms"
+    status: assumed
+    status_note: "byte and bit positions are fixed by server code (source); which physical segment or LED each bit drives is from server comments and the workbook only (assumed)"
+    decimal_point_numbering: "server flag dpN sets bit 7 of byte bN (dp1 -> b1, dp2 -> b2, dp3 -> b3, dp4 -> b4); the workbook names b1 bit 7 'digit 1 decimal point', so dpN is the point to the right of digit N"
+    character_table:
+      source: "srv:1579-1650 (update_display %translate)"
+      status: source
+      default: "any character not in the table, and any position past the end of the string, gives 00 (blank)"
+      entries:
+        - {char: " ", hex: "00"}
+        - {char: "0", hex: "7e"}
+        - {char: "1", hex: "30"}
+        - {char: "2", hex: "6d"}
+        - {char: "3", hex: "79"}
+        - {char: "4", hex: "33"}
+        - {char: "5", hex: "5b"}
+        - {char: "6", hex: "5f"}
+        - {char: "7", hex: "70"}
+        - {char: "8", hex: "7f"}
+        - {char: "9", hex: "7b"}
+        - {char: "A", hex: "77"}
+        - {char: "a", hex: "77"}
+        - {char: "B", hex: "1f"}
+        - {char: "b", hex: "1f"}
+        - {char: "C", hex: "4e"}
+        - {char: "c", hex: "0d"}
+        - {char: "D", hex: "3d"}
+        - {char: "d", hex: "3d"}
+        - {char: "E", hex: "4f"}
+        - {char: "e", hex: "4f"}
+        - {char: "F", hex: "47"}
+        - {char: "f", hex: "47"}
+        - {char: "G", hex: "5e"}
+        - {char: "g", hex: "5e"}
+        - {char: "H", hex: "37"}
+        - {char: "h", hex: "17"}
+        - {char: "I", hex: "06"}
+        - {char: "i", hex: "06"}
+        - {char: "J", hex: "3c"}
+        - {char: "j", hex: "3c"}
+        - {char: "K", hex: "57"}
+        - {char: "k", hex: "57"}
+        - {char: "L", hex: "0e"}
+        - {char: "l", hex: "0e"}
+        - {char: "M", hex: "55"}
+        - {char: "m", hex: "55"}
+        - {char: "N", hex: "15"}
+        - {char: "n", hex: "15"}
+        - {char: "O", hex: "7e"}
+        - {char: "o", hex: "1d"}
+        - {char: "P", hex: "67"}
+        - {char: "p", hex: "67"}
+        - {char: "Q", hex: "73"}
+        - {char: "q", hex: "73"}
+        - {char: "R", hex: "05"}
+        - {char: "r", hex: "05"}
+        - {char: "S", hex: "5b"}
+        - {char: "s", hex: "5b"}
+        - {char: "T", hex: "46"}
+        - {char: "t", hex: "0f"}
+        - {char: "U", hex: "3e"}
+        - {char: "u", hex: "1c"}
+        - {char: "V", hex: "18"}
+        - {char: "v", hex: "18"}
+        - {char: "W", hex: "2a"}
+        - {char: "w", hex: "2a"}
+        - {char: "X", hex: "49"}
+        - {char: "x", hex: "49"}
+        - {char: "Y", hex: "3b"}
+        - {char: "y", hex: "3b"}
+        - {char: "Z", hex: "6d"}
+        - {char: "z", hex: "6d"}
+        - {char: "_", hex: "08"}
+        - {char: "-", hex: "01"}
+        - {char: "[", hex: "4e"}
+        - {char: "]", hex: "78"}
+        - {char: "(", hex: "4e"}
+        - {char: ")", hex: "78"}
+        - {char: "|", hex: "06"}
+        - {char: "=", hex: "41"}
+        - {char: "'", hex: "02"}
+
+# ---------------------------------------------------------------------------------------------------------------
+server:
+  configuration:
+    - {name: vendo_serial_sn, value: "A6006ZRY", source: "srv:7", status: source, flag: "--vendo-serial-sn=SN"}
+    - {name: vendo_serial_port, value: "found by serial number", source: "srv:8; srv:216-235", status: source, flag: "--vendo-port=DEV"}
+    - {name: display_serial_port, value: "/dev/ttyAMA0", source: "srv:9", status: source, flag: "--display-port=DEV"}
+    - {name: display_baud, value: 115200, source: "srv:240", status: source}
+    - {name: keypad_timeout_s, value: 20, source: "srv:10", status: source}
+    - {name: db_file, value: "/home/pi/cyphercon2022.db (SQLite)", source: "srv:11-12", status: source, flag: "--db-file=PATH"}
+    - {name: key_file, value: "/home/pi/Tymkrs_Cyphercon_2020_keys.txt", source: "srv:16", status: source, flag: "--key-file=PATH"}
+    - {name: dump_dump, value: 0, meaning: "debug printing of decoded dumps off", source: "srv:15; srv:944-1072", status: source}
+    - {name: os, value: "Linux only; other OS: print error and exit(-1)", source: "srv:1904; srv:1926-1929", status: source, flag: "--any-os"}
+  startup:
+    - {step: 1, action: "connect to SQLite with RaiseError=1, PrintError=0, AutoCommit=1; exit(-1) if no handle", source: "srv:124-135", status: source}
+    - {step: 2, action: "table creation block is disabled (if(0)); tables must already exist", source: "srv:137-200", status: source}
+    - {step: 3, action: "load the key file (key_store); die if it cannot be opened", source: "srv:202-213", status: source}
+    - {step: 4, action: "find the controller port by USB serial number; exit(-1) if not found", source: "srv:216-235", status: source}
+    - {step: 5, action: "open controller port 57600 and display port 115200, both 8N1, no handshake, read timeouts 100 ms + 5 ms/char; flush each", source: "srv:239-240; srv:1869-1952", status: source}
+    - {step: 6, action: "initialise display state (display_engine.initial_state); enter the main loop", source: "srv:247-261", status: source}
+  key_store:
+    file_format: "one line per key: <id in decimal>,<20 hex digits>; e.g. 437,bcef2dd267562918292c"
+    pseudo_code: |
+      keys = {}                                       # srv:202-213
+      for line in key_file:
+          line = remove_all_whitespace(line)          # s/\s+//g, also removes the line end
+          if line.startswith("#"): continue
+          parts = line.split(",") if line != "" else []                 # Perl split of "" is an empty list
+          idx = perl_numeric(parts[0]) if parts else 0                  # undefined index reads as 0
+          keys[idx] = parts[1] if len(parts) > 1 else None              # later lines overwrite earlier ones
+      def key_for(id_hex4):                           # srv:1236-1247, srv:1374-1383
+          k = keys.get(int(id_hex4, 16))
+          if k is None or not re.fullmatch(r"[0-9a-fA-F]{20}", k): return None   # crypt/decrypt return ""
+          return bytes.fromhex(k)                     # key[j] = byte j of the string
+    rules:
+      - {rule: "the last line for an id is the live key", source: "srv:209; PROTOCOL.md 12.5", status: source}
+      - {rule: "perl_numeric uses the leading decimal digits; '0x10' indexes 0; no range check", source: "PROTOCOL.md 12.5", status: source}
+      - {rule: "a line with no comma leaves that id without a key; a line that is empty after whitespace removal makes the key of id 0 undefined. The published file has neither (every line is <decimal id>,<20 hex digits>; checked)", source: "srv:204-211; keys:1-589", status: source}
+      - {rule: "published file: 589 lines, 551 distinct ids (all with a valid 20-hex-digit key, highest id 654), 31 ids with several lines; 217 of the ids 0..767 have no key", source: "PROTOCOL.md 12.5; keys:1-589 (recounted)", status: source}
+      - {rule: "the real badge 0x01b5 holds the published key of keys:556", source: "HARDWARE.md (header)", status: measured}
+  random:
+    generator: "one Perl rand() stream, never seeded by the script (Perl seeds it automatically); used for the vendo once, the idle easter-egg roll rand_int(150) and every display string choice"
+    source: "srv:439-441; srv:1558-1564; PROTOCOL.md 14.1"
+    status: source
+    draws_in_order:
+      - {event: "idle string change, no badge", draws: "rand_int(150); then rand_int(10) unless the first gave 0", source: "srv:299; srv:306"}
+      - {event: "prompt string change, badge ready", draws: "rand_int(9)", source: "srv:282"}
+      - {event: "each scan attempt", draws: "rand_int(4)", source: "srv:800"}
+      - {event: "scan success", draws: "rand_int(9)", source: "srv:1141"}
+      - {event: "scan failure", draws: "rand_int(1), and again at each error string change", source: "srv:1196; srv:273"}
+      - {event: "price shown, no badge ready", draws: "rand_int(9)", source: "srv:345"}
+      - {event: "purchase", draws: "rand_int(255) x3 (vendo once), rand_int(4) (busy string), purchase rescan rand_int(4) and rand_int(9), rand_int(5) (vend string), then the same pass's main-loop scan (latch 0) rand_int(4) and rand_int(9)", source: "srv:439-441; srv:456; srv:800; srv:1141; srv:581; srv:627; srv:667", note: "assumes every scan succeeds at its first attempt and the badge stays in the socket"}
+      - {event: "insufficient credits / invalid entry", draws: "rand_int(11) / rand_int(10)", source: "srv:633; srv:641"}
+      - {event: "badge not loaded / quest not done / codes 34..38", draws: "rand_int(10) / rand_int(9) / rand_int(7)", source: "srv:350; srv:357; srv:365-413"}
+      - {event: "while keys are being typed", draws: none, source: "srv:269-270"}
+  string_tables:
+    source: "srv:19-33"
+    status: source
+    insert_badge_strings: ["insert badge", "Present bird", "Insert Bird", "Vendo Check-in", "Put it in", "don't be scared", "nothing to see here", "are you sure", "is it safe", "give me your eldest"]
+    invalid_selection_strings: ["invalid selection", "nope", "negatory", "nopnopnop", "are you even trying", "try again later", "try harder", "back to school", "not quite", "close but no"]
+    cost_display_strings: ["credits", "bazingas", "floppies", "telephones", "ucks", "ducks", "bottles of beer", "billion dollars", "forget me nots"]
+    badge_not_loaded_strings: ["Badge not detected", "Your missing something", "Who are you", "What's your number", "PC LOAD LETTER", "You pulled out", "Come back", "Where did you go", "Don't leave me", "You will be back"]
+    badge_scan_strings: ["Scan", "Wait", "Read", "Busy"]
+    badge_read_error_strings: ["Error badge communication failed  Unplug and try again"]
+    badge_select_item_strings: ["Select item", "Pick something already", "What do you want", "others are waiting", "lets go", "come on", "chop chop", "decide already", "there's a line"]
+    insufficient_credits_strings: ["insufficient credits", "No deal", "Trade's off", "Come back when you have more credits", "are you broke", "where's your money", "do i look that cheap", "better luck next time", "need dolla dollas yall", "we don't accept Ious", "You need more friends"]
+    quest_not_done_strings: ["Quest not done", "See your spiritual advisor", "The cult is calling", "forget about teh quest", "is this a quest", "could this be a quest", "close to a quest", "i quest you", "questerrific"]
+    flamingo_strings: ["Why did you do that to that poor flamingo", "flamin go bye bye", "How did you get this number", "destructoflamingo", "That badge has gone the way of the dodo", "bye flamingo bye", "bye bye birdie"]
+    coyote_strings: ["Why did you do that to that poor coyote", "coyote go bye bye", "How did you get this number", "destructocoyote", "That badge has gone the way of the dodo", "bye coyote bye", "bye bye birdie"]
+    llama_strings: ["Why did you do that to that poor llama", "llama go bye bye", "How did you get this number", "destructollama", "That badge has gone the way of the dodo", "bye llama bye", "bye bye birdie"]
+    Parrot_strings: ["Why did you do that to that poor Parrot", "Parrot go bye bye", "How did you get this number", "destructoParrot", "That badge has gone the way of the dodo", "bye Parrot bye", "bye bye birdie"]
+    Peacock_strings: ["Why did you do that to that poor Peacock", "Peacock go bye bye", "How did you get this number", "destructoPeacock", "That badge has gone the way of the dodo", "bye Peacock bye", "bye bye birdie"]
+    vend_strings: ["Vend", "Poop", "Drop", "Plop", "Whee"]
+    easter_egg: {string: "    H00100V00", dp: "dp1..dp4 all 1", when: "idle string change and rand_int(150) == 0", source: "srv:299-304"}
+  display_engine:
+    initial_state: {clear: 0, string: "    insert badge", time: 0, delay: 0.25, count: 0, last: "", dp1: 0, dp2: 0, dp3: 0, dp4: 0, change: 0, another: 0, countdown: 1, now: 0}
+    fields:
+      string: "text to show; normally prefixed with 4 spaces so it scrolls in from the right"
+      count: "index of the leftmost character shown"
+      countdown: "number of full passes still to show; the main loop picks a new idle/prompt string only at 0"
+      clear: "restart the scroll at the next update"
+      now: "update at the next call regardless of time"
+      dp1..dp4: "decimal points"
+      another: "'make another selection' LED (b4 bit 6)"
+      change: "'exact change' LED (b4 bit 5)"
+      last: "last 7-byte command built"
+    pseudo_code: |
+      def update_display():                                         # srv:1567-1821
+          if time_hr() > d.time or d.now == 1:
+              d.now = 0
+              if len(d.string) <= 4 or d.count - 1 > len(d.string) or d.clear == 1:
+                  d.count = 0; d.clear = 0
+                  if d.countdown > 0: d.countdown -= 1
+              seg = lambda i: TABLE.get(d.string[d.count + i], 0x00) if d.count + i < len(d.string) else 0x00
+              b0 = seg(0)
+              b1 = seg(1) | (0x80 if d.dp1 else 0)
+              b2 = seg(2) | (0x80 if d.dp2 else 0)
+              b3 = seg(3) | (0x80 if d.dp3 else 0)
+              b4 = (0x80 if d.dp4 else 0) | (0x40 if d.another else 0) | (0x20 if d.change else 0)
+              cmd = bytes([0x01, 0x05, b0, b1, b2, b3, b4])
+              if cmd != d.last:
+                  rc = send_packet(cmd)                             # assigns the global rc (D26)
+                  if rc != b"Done\r\n": log("Warning bad packet detected got: ...")
+              d.last = cmd
+              d.count += 1
+              d.time = d.delay + time_hr()
+    rules:
+      - {rule: "a string of length L > 4 shows count 0 .. L+1 (L+2 steps of 0.25 s) and then restarts, decrementing countdown", source: "srv:1663-1669; srv:1815-1816", status: source}
+      - {rule: "a string of length <= 4 is static; countdown decrements at every update (every 0.25 s or forced)", source: "srv:1663", status: source}
+      - {rule: "the second branch at srv:1670-1676 repeats a subset of the first condition and never runs", source: "srv:1663-1676", status: source}
+      - {rule: "update_display is called at the top of each loop pass and forced (now=1) before each scan attempt, before a spend request, before dispensing, and on scan failure", source: "srv:266; srv:465; srv:590; srv:809; srv:1206", status: source}
+    display_states:
+      - {when: "idle string pick", string: "'    ' + pick(insert_badge_strings) or the easter egg", dp: "0 (easter egg: all 1)", countdown: 1, change: 0, another: 0, source: "srv:298-315"}
+      - {when: "badge ready, latch 1, countdown 0", string: "'    ' + pick(badge_select_item_strings)", dp: "all 0", countdown: 1, change: 0, another: 0, source: "srv:281-290"}
+      - {when: "scan failed earlier, latch 1, countdown 0", string: "'    ' + pick(badge_read_error_strings)", dp: "all 0", countdown: 1, change: 0, another: 0, source: "srv:272-280"}
+      - {when: "key typed", string: "'    ' + keypad_buffer", effects: "clear=1 if another was 0; another=1", source: "srv:324-333"}
+      - {when: "price query, no badge ready", string: "'    ' + str(cost) + ' ' + pick(cost_display_strings)", countdown: 3, change: 1, source: "srv:343-347"}
+      - {when: "badge code, no badge ready", string: "'    ' + pick(badge_not_loaded_strings)", countdown: 2, source: "srv:348-352"}
+      - {when: "insufficient credits", string: "'    ' + str(cost) + ' credits  ' + pick(insufficient_credits_strings)", countdown: 2, change: 1, source: "srv:631-636"}
+      - {when: "invalid entry", string: "'    ' + pick(invalid_selection_strings)", countdown: 2, source: "srv:639-643"}
+      - {when: "scan attempt / spend request", string: "pick(badge_scan_strings) (4 chars, no prefix)", dp: "dp2=dp3=0, dp4=1, dp1 unchanged", effects: "clear=1, change=0, another=0, now=1, forced update", source: "srv:456-465; srv:800-809"}
+      - {when: "IR buffer read during a scan", effects: "dp1=1 if the 06 00 reply matched and no error so far, else dp1=0 (shown at the next update)", source: "srv:845; srv:886"}
+      - {when: "scan success", string: "'    You have ' + str(credits) + ' ' + pick(cost_display_strings)", dp: "dp1=0, dp4=0", countdown: 3, change: 1, effects: "now=1, clear=1", source: "srv:1141-1147"}
+      - {when: "scan failure", string: "'    ' + pick(badge_read_error_strings)", dp: "all 0", countdown: 2, change: 0, another: 0, effects: "clear=1, now=1, forced update", source: "srv:1196-1206"}
+      - {when: "vend", string: "pick(vend_strings) (4 chars)", dp: "all 0", change: 0, another: 0, effects: "clear=1, now=1, forced update", source: "srv:581-590"}
+      - {when: "after any completed entry", effects: "another=0, clear=1, now=1", source: "srv:644-647"}
+      - {when: "keypad timeout", effects: "another=0, clear=1", source: "srv:653-658"}
+      - {when: "unplug", effects: "now=1, clear=1, countdown=1", source: "srv:692-694"}
+  state:
+    - {var: badge_info, meaning: "fields of the last good dump (hex strings, see dump_decode)", set: "srv:907-939", cleared: never, source: "PROTOCOL.md 14.2", status: source}
+    - {var: badge_ready, meaning: "1 enables the purchase path", set: "return of scan_badge (srv:571, srv:667)", cleared: "unplug (srv:690)", status: source, source: "PROTOCOL.md 14.2"}
+    - {var: latch, perl_name: last_badge_pres_status, meaning: "presence latch", set: "1 after an insertion scan (srv:670)", cleared: "unplug (srv:691); end of every purchase attempt that passed the gate (srv:627)", status: source, source: "PROTOCOL.md 14.2"}
+    - {var: keypad_buffer, meaning: "characters typed so far", set: "srv:325", cleared: "after Z (srv:647); keypad timeout (srv:653-658); after an insertion scan (srv:668)", status: source, source: "PROTOCOL.md 14.2"}
+    - {var: keypad_timer, meaning: "time_s() of the last key read", set: "srv:331", status: source, source: "srv:331"}
+    - {var: display_comm_error, meaning: "last scan failed", set: "srv:1195", cleared: "srv:1130", status: source, source: "PROTOCOL.md 14.2"}
+    - {var: whixr_buffer, meaning: "bytes from the display computer", set: "srv:709", cleared: "srv:747; srv:750-752", status: source, source: "PROTOCOL.md 14.2"}
+    - {var: vendo_status, meaning: "last status byte read by the main loop or the purchase wait loop (not by scan_badge, whose status is local)", set: "srv:318; srv:477", status: source, source: "PROTOCOL.md 14.2; srv:786"}
+  server_states:
+    - {state: idle, latch: 0, ready: 0, entered_by: "start; unplug", source: "srv:674-695"}
+    - {state: ready, latch: 1, ready: 1, entered_by: "a scan that returned 1", source: "srv:667"}
+    - {state: unread, latch: 1, ready: 0, entered_by: "a scan that returned 0", source: "srv:1193-1209"}
+    - {state: purchase, latch: "-", ready: 1, entered_by: "blocking inside srv:429-627", source: "srv:429-627"}
+    - {state: stale_ready, latch: 0, ready: 1, entered_by: "a gate-passing attempt whose last status at srv:477 had bit 1 clear; left by the next insertion scan", source: "srv:627; srv:661-696; PROTOCOL.md 14.3"}
+  main_loop:
+    source: "srv:264-760; PROTOCOL.md 14.3"
+    status: source
+    pseudo_code: |
+      while True:
+          update_display()                                                  # 1. srv:266
+          # 2. choose the next display string (display_states), srv:269-315
+          if keypad_buffer != "": pass
+          elif latch == 1:
+              if display_comm_error == 1 and d.countdown == 0: show error string, countdown=1
+              elif badge_ready == 1 and d.countdown == 0: show select-item string, countdown=1
+          elif d.countdown == 0:
+              if rand_int(150) == 0: d.string = "    H00100V00"; dp1..dp4 = 1
+              else: d.string = "    " + pick(insert_badge_strings); dp1..dp4 = 0
+              d.countdown = 1; d.change = 0; d.another = 0
+          vendo_status = check_status()                                     # 3. srv:318
+          if vendo_status & 0x01:                                           # 4. srv:323-650
+              keypad_buffer += get_keypad()
+              if keypad_buffer != "":
+                  if d.another == 0: d.clear = 1
+                  d.another = 1; keypad_timer = time_s()
+                  d.string = "    " + keypad_buffer
+                  if keypad_buffer[-1] == "Z": keypad_entry()               # may run a purchase
+          if keypad_buffer != "" and keypad_timer + 20 < time_s():         # 5. srv:653-658
+              d.another = 0; d.clear = 1; keypad_buffer = ""
+          if vendo_status & 0x02:                                           # 6. srv:661-670
+              if latch == 0:
+                  badge_ready = scan_badge(); keypad_buffer = ""; latch = 1
+          elif latch == 1:                                                  # 7. srv:674-695
+              display_port.write(b"Disp:" + b"\x00" + b"\x00" * 138 + b"\n")
+              error = 0; badge_ready = 0; latch = 0
+              d.now = 1; d.clear = 1; d.countdown = 1
+          if vendo_status & 0x04:                                           # 8. srv:699-703
+              send_packet(b"\x06\x00")                                      # reply ignored
+          display_link_poll()                                               # 9. srv:706-752
+    rules:
+      - {rule: "steps 6 to 8 use the status of step 3, or the last status read inside a purchase attempt (srv:477); scan_badge does not refresh it", source: "srv:318; srv:477; srv:786", status: source}
+      - {rule: "the keypad (step 4) is handled before the presence change (steps 6, 7) of the same pass", source: "PROTOCOL.md 14.3", status: source}
+      - {rule: "a status of 0 from an unmatched status reply reads as no keys, no badge, no frame (D26a)", source: "srv:1542-1554", status: source}
+      - {rule: "every send_packet ends with a ~105 ms silent read, and step 9 ends with one ~105 ms silent read of the display port; an idle pass (status only, display unchanged) therefore takes at least about 210 ms, plus about 105 ms for each further command sent (a display update, read keys, a purge)", source: "srv:1837-1842; srv:706-711; srv:1921-1922", status: source, note: "the 105 ms figure is not verified on hardware"}
+  get_keypad:
+    pseudo_code: |
+      def get_keypad():                                                    # srv:1469-1529
+          rc = send_packet(b"\x04\x00")
+          if not perl_match(r"\r\nDone\r\n$", rc): log("Warning bad packet detected got: ..."); return ""
+          data = ""; cnt = 0
+          for i in range(1, len(rc) - 8):
+              cnt += 1; k = rc[i]
+              if 1 <= k <= 9: data += str(k)
+              elif k == 10: data += "0"
+              elif 11 <= k <= 20: data += "ABCDEFGHUZ"[k - 11]
+              else: log("Warning invalid key value detected: ...")
+          if cnt != rc[0]: log("Warning key count recvd ... does not match expected value ...")
+          return data
+    source: "srv:1469-1529"
+    status: source
+  check_status:
+    pseudo_code: |
+      def check_status():                                                  # srv:1532-1555
+          rc = send_packet(b"\x03\x00")
+          m = perl_match(r"^(.)Done\r\n$", rc)
+          if not m: log("Warning bad packet detected got: ..."); return 0
+          return rc[0]
+    source: "srv:1532-1555"
+    status: source
+  scan_badge:
+    source: "srv:771-1212; PROTOCOL.md 14.4"
+    status: source
+    pseudo_code: |
+      def scan_badge():
+          retry = 0; dump = b""
+          while True:                                                      # do-while, srv:797-897
+              error = 0
+              d.string = pick(badge_scan_strings); d.clear = 1
+              d.dp2 = 0; d.dp3 = 0; d.dp4 = 1; d.change = 0; d.another = 0; d.now = 1
+              update_display()
+              rc = send_packet(b"\x05\x01\x01")                            # dump request
+              if not perl_match(r"^Done\r\n$", rc): error = 1
+              t0 = time_s()
+              while True:
+                  st = check_status()                                      # local status
+                  if not (time_s() - t0 < 3 and st & 0x02 and not st & 0x04): break
+              if not st & 0x02 or not st & 0x04: error = 1
+              if st & 0x04:
+                  rc = send_packet(b"\x06\x00")
+                  if not perl_match(r"\r\nDone\r\n$", rc): error = 1
+                  if error == 0:
+                      d.dp1 = 1
+                      if len(rc) == 154:
+                          if rc[0] != 0x91: error = 1
+                          if not error and rc[1:7] != b"Smash?": error = 1
+                          if not error and rc[8] != 0x02: error = 1
+                          if not error:
+                              dump = perl_sub(r"^\x91Smash\?", b"", rc)                    # 7 bytes
+                              dump = perl_sub(r".\r\nDone\r\n$", b"", dump)              # 9 bytes (D16c)
+                      else: error = 1
+                  else:
+                      d.dp1 = 0
+              if error: log("Warning dump error detected"); sleep(1)
+              retry += 1
+              if not (retry < 10 and st & 0x02 and dump == b""): break
+          if dump != b"": return scan_success(dump)
+          return scan_failure()
+    success_steps:
+      - {step: 1, action: "decode the dump into badge_info (dump_decode)", source: "srv:906-939"}
+      - {step: 2, action: "interaction_cnt = popcount(dump[36:132]); credits = interaction_cnt - int(spent, 16) (signed)", source: "srv:924-935"}
+      - {step: 3, action: "SELECT id FROM badge_data WHERE id = '<id>'; if no row INSERT all columns with the five code columns 0, else UPDATE all dump columns (code columns untouched)", source: "srv:1078-1103"}
+      - {step: 4, action: "if flags & 10 and not flags & 20 and quest_id not in ('0000', 'FFFF'): send_packet(05 03 0b idH idL) (quest done); warn if reply != Done\\r\\n", source: "srv:1106-1113"}
+      - {step: 5, action: "display_comm_error = 0", source: "srv:1130"}
+      - {step: 6, action: "display_port.write(b'Disp:' + 01 + dump + 0a)", source: "srv:1134-1136"}
+      - {step: 7, action: "display: '    You have ' + str(credits) + ' ' + pick(cost_display_strings); dp1=0; dp4=0; countdown=3; change=1; now=1; clear=1 (no forced update)", source: "srv:1141-1147"}
+      - {step: 8, action: "if flags & 08: SELECT id FROM eggs WHERE id = '<egg_from>'; no row: INSERT (egg_from, 1); else UPDATE eggs SET count = count + 1", source: "srv:1150-1171"}
+      - {step: 9, action: "return 1", source: "srv:1190"}
+    failure_steps:
+      - {step: 1, action: "log 'Dump failed'; display_comm_error = 1", source: "srv:1194-1195"}
+      - {step: 2, action: "display: '    ' + pick(badge_read_error_strings); clear=1; dp1..dp4=0; change=0; another=0; now=1; countdown=2; forced update", source: "srv:1196-1206"}
+      - {step: 3, action: "return 0; badge_info keeps the previous badge's values", source: "srv:1208-1211"}
+    rules:
+      - {rule: "the first attempt always runs; a further attempt runs while fewer than 10 have been made, bit 1 of that attempt's last status poll is set, and no dump was accepted", source: "srv:797-897", status: source}
+      - {rule: "the IR buffer is not purged before the dump request; any 154-byte type 02 frame already buffered is accepted as the reply (D25)", source: "srv:812-877", status: source}
+      - {rule: "the wait loop compares whole seconds: the wait lasts 2 to 3 s", source: "srv:820-824", status: source}
+      - {rule: "worst case with a silent device in the socket: 10 attempts x (2..3 s wait + 1 s sleep), about 30 to 40 s", source: "srv:820-897; flags:9 (S20)", status: source}
+      - {rule: "a real badge answers a dump request from 02ff with a 145-byte dump with valid checksum in every mode; some requests get no valid reply (most of them were answered and damaged on receive) and are answered on retry", source: "HARDWARE.md 4; vectors/hardware.json corpus.dump_request_outcomes", status: measured}
+      - {rule: "the badge's reply starts 12.6 to 29.2 ms (median 28.7 ms) after the request ends; a dump takes 483.3 ms on air; both fit inside the 2-3 s wait", source: "HARDWARE.md 3; hw/runs/2026-12-17_172603_timing_summary.txt", status: measured}
+      - {rule: "on the bench (emulated controller, Cyphercon 9 channel) the first rescan after a sale got no valid frame because the dump from the badge arrived with a bad checksum (raw bytes: 145 bytes from 01b5, intact header, byte sum fe); the next attempt read a valid dump. Receive damage, not a badge that misses requests after a spend", source: "HARDWARE.md 5a; hw/runs/2026-12-17_180810_vendo_c9.log t 1797552501.892", status: measured}
+  dump_decode:
+    input: "the 138-byte stripped dump, server_index 0..137 (147 bytes when D16c applies: the 0a checksum and 0d0a446f6e650d0a stay on; indices 0..137 are still correct)"
+    format: "each byte as two upper-case hex digits; multi-byte fields concatenated high byte first"
+    fields:
+      - {name: status, server_index: 0, size: 1, frame_offset: 6}
+      - {name: type, server_index: 1, size: 1, frame_offset: 7}
+      - {name: id, server_index: 2, size: 2, frame_offset: 8}
+      - {name: flags, server_index: 4, size: 1, frame_offset: 10}
+      - {name: spent, server_index: 5, size: 2, frame_offset: 11}
+      - {name: sick_from, server_index: 7, size: 2, frame_offset: 13}
+      - {name: egg_from, server_index: 9, size: 2, frame_offset: 15}
+      - {name: clicks, server_index: 11, size: 3, frame_offset: 17}
+      - {name: sleep_time, server_index: 14, size: 3, frame_offset: 20}
+      - {name: active_time, server_index: 17, size: 3, frame_offset: 23}
+      - {name: hyper_time, server_index: 20, size: 3, frame_offset: 26}
+      - {name: prego_time, server_index: 23, size: 3, frame_offset: 29}
+      - {name: died, server_index: 26, size: 2, frame_offset: 32}
+      - {name: ate, server_index: 28, size: 2, frame_offset: 34}
+      - {name: pooped, server_index: 30, size: 2, frame_offset: 36}
+      - {name: knocked_up, server_index: 32, size: 2, frame_offset: 38}
+      - {name: quest_id, server_index: 34, size: 2, frame_offset: 40}
+      - {name: interactions, server_index: 36, size: 96, frame_offset: 42, note: "seen bitmap; stored as 192 hex chars; interaction_cnt = number of 1 bits"}
+      - {name: food, server_index: 132, size: 1, frame_offset: 138}
+      - {name: poop, server_index: 133, size: 1, frame_offset: 139}
+      - {name: state, server_index: 134, size: 2, frame_offset: 140, note: "badge mode byte then ctrl byte"}
+      - {name: once, server_index: 136, size: 2, frame_offset: 142}
+    computed:
+      interaction_cnt: "popcount of server_index 36..131; 0..768"
+      credits: "interaction_cnt - int(spent, 16); signed, -65535..768"
+    flag_bits_used_by_server:
+      - {mask: "08", meaning: "has an egg", use: "eggs count (srv:1150)"}
+      - {mask: "10", meaning: "quest started", use: "quest done send (srv:1106); quest start send (srv:732)"}
+      - {mask: "20", meaning: "quest done", use: "item 30 (srv:355); quest done send (srv:1106)"}
+      - {mask: "80", meaning: "dead", use: "quest start send (srv:732)"}
+    source: "srv:903-939; PROTOCOL.md 8; PROTOCOL.md 9.1"
+    status: source
+  keypad_entry:
+    source: "srv:335-647; PROTOCOL.md 14.5"
+    status: source
+    pseudo_code: |
+      def keypad_entry():
+          code = keypad_buffer[:-1]; keypad_buffer = code                  # chop the Z
+          idx = vend_inputs.get(code)                                      # item table
+          if idx is not None:
+              cost = vend_costs[idx]
+              if badge_ready != 1:
+                  if cost > 0:
+                      d.string = "    " + str(cost) + " " + pick(cost_display_strings); d.countdown = 3; d.change = 1
+                  elif cost > -6:                                          # codes 34..38
+                      d.string = "    " + pick(badge_not_loaded_strings); d.countdown = 2
+              elif idx == 30 and int(badge_info.flags, 16) & 0x20 == 0:
+                  d.string = "    " + pick(quest_not_done_strings); d.countdown = 2
+                  d.another = 0; d.clear = 1; d.now = 1; keypad_buffer = ""
+              elif 34 <= idx <= 38:
+                  d.string = "    " + pick(ANIMAL_STRINGS[idx]); d.countdown = 2
+                  d.another = 0; d.clear = 1; d.now = 1; keypad_buffer = ""
+                  sql("UPDATE badge_data SET " + CODE_COLUMN[idx] + " =  1 WHERE id = '" + badge_info.id + "'")
+              elif cost <= badge_info.credits and cost > 0 and vend_row[idx] >= 0 and vend_col[idx] >= 0:   # the gate, srv:429
+                  purchase(idx)
+              else:
+                  log("Insuffcient credits")
+                  d.string = "    " + str(cost) + " credits  " + pick(insufficient_credits_strings)
+                  d.countdown = 2; d.change = 1
+          else:
+              log("invalid entry")
+              d.string = "    " + pick(invalid_selection_strings); d.countdown = 2
+          d.another = 0; d.clear = 1; d.now = 1; keypad_buffer = ""
+    rules:
+      - {rule: "an entry is complete only when the last character of the buffer is Z; there is no delete key; U is an ordinary character", source: "srv:335; PROTOCOL.md 14.5", status: source}
+      - {rule: "with a badge ready, item 30 needs flags bit 20 of the last dump", source: "srv:355", status: source}
+      - {rule: "item 30 accepted on a real badge after the built-in quest set its quest-done flag; badge confirmed the 75-credit spend; dispense row 4 column 8; sale ('01B5', 30, 75)", source: "HARDWARE.md 4a; hw/runs/2026-12-17_180237_vendo_tigard.log", status: measured}
+  purchase:
+    source: "srv:429-627; PROTOCOL.md 14.6; PROTOCOL.md 10"
+    status: source
+    pseudo_code: |
+      def purchase(idx):
+          global badge_ready, latch, vendo_status
+          error = 0                                                        # srv:432
+          cost = vend_costs[idx]
+          s = "%04X" % cost                                                # srv:436-437 (D18)
+          creditH = int(s[0:2], 16); creditL = int(s[2:4], 16)
+          v0 = rand_int(255); v1 = rand_int(255); v2 = rand_int(255)       # vendo once, 00..fe
+          idH, idL = int(badge_info.id[0:2], 16), int(badge_info.id[2:4], 16)
+          oH, oL = int(badge_info.once[0:2], 16), int(badge_info.once[2:4], 16)
+          p = [idH, idL, oH, oL, creditH, creditL, v0, v1, v2]
+          ck = (256 - sum(p)) & 0xFF                                       # srv:447-448
+          key = key_for(badge_info.id)                                     # None: crypt returns "" (srv:1376-1379)
+          ct = encrypt(key, bytes(p + [ck]))                               # srv:451; with no key the process dies only
+                                                                           # at srv:467, after the busy string below is shown (D17)
+          d.string = pick(badge_scan_strings); d.clear = 1
+          d.dp2 = 0; d.dp3 = 0; d.dp4 = 1; d.change = 0; d.another = 0; d.now = 1
+          update_display()
+          rc = send_packet(b"\x05\x0b\x03" + ct)                           # srv:467
+          if not perl_match(r"^Done\r\n$", rc): error = 1
+          t0 = time_s()
+          while True:                                                      # srv:475-478
+              vendo_status = check_status()                                # global status
+              if not (time_s() - t0 < 3 and vendo_status & 0x02 and not vendo_status & 0x04): break
+          if not vendo_status & 0x02 or not vendo_status & 0x04: error = 1
+          if vendo_status & 0x04:
+              rc = send_packet(b"\x06\x00")
+              if not perl_match(r"\r\nDone\r\n$", rc): error = 1
+              if error == 0:
+                  if len(rc) == 30:
+                      if rc[0] != 0x15: error = 1
+                      if not error and rc[1:7] != b"Smash?": error = 1
+                      if not error and rc[8] != 0x04: error = 1
+                      if not error:
+                          body = perl_sub(r"^\x15Smash\?....", b"", rc)    # 11 bytes; nothing if any of rc[7..10] is 0a (D16a)
+                          body = perl_sub(r".\r\nDone\r\n$", b"", body)
+                          pt = decrypt(key, body[0:10])
+                          if sum(pt) & 0xFF != 0: error = 1                                # check 11
+                          elif "%02X%02X" % (pt[0], pt[1]) != badge_info.id.upper(): error = 1   # 12
+                          elif pt[2:5] != bytes([v0, v1, v2]): error = 1                 # 13
+                          elif pt[5:7] != bytes([creditH, creditL]): error = 1           # 14
+                          elif pt[7] == oH or pt[8] == oL: error = 1                     # 15
+                          else:
+                              old = badge_info.credits
+                              badge_ready = scan_badge()                                 # full rescan, overwrites badge_info
+                              if old - cost == badge_info.credits:                       # 16, srv:573
+                                  sql("INSERT INTO spending (id, item, cost) VALUES('" + badge_info.id + "', '" + str(idx) + "', '" + str(cost) + "')")
+                                  d.string = pick(vend_strings); d.clear = 1
+                                  d.dp1 = d.dp2 = d.dp3 = d.dp4 = 0; d.change = 0; d.another = 0; d.now = 1
+                                  update_display()
+                                  rc = send_packet(bytes([0x02, 0x02, vend_row[idx], vend_col[idx]]))
+                                  t0 = time_s()
+                                  while True:
+                                      n, b = port.read(1)
+                                      if n: rc += b
+                                      if not (len(rc) < 6 and time_s() - t0 < 20): break
+                                  if not perl_match(r"^Done\r\n$", rc): error = 1          # warning only
+                              else:
+                                  error = 1
+                  else:
+                      error = 1
+          if error: log("Warning cyrpto error detected")
+          latch = 0                                                        # srv:627: forces another scan
+    spend_request_plaintext:
+      - {byte: 0, field: idH, value: "from the dump"}
+      - {byte: 1, field: idL, value: "from the dump"}
+      - {byte: 2, field: onceH, value: "from the dump"}
+      - {byte: 3, field: onceL, value: "from the dump"}
+      - {byte: 4, field: creditH, value: "characters 0-1 of '%04X' % cost"}
+      - {byte: 5, field: creditL, value: "characters 2-3 of '%04X' % cost"}
+      - {byte: 6, field: v0, value: "rand_int(255)"}
+      - {byte: 7, field: v1, value: "rand_int(255)"}
+      - {byte: 8, field: v2, value: "rand_int(255)"}
+      - {byte: 9, field: ck, value: "(256 - sum(bytes 0..8)) & ff"}
+    spend_confirm_plaintext:
+      - {byte: 0, field: idH}
+      - {byte: 1, field: idL}
+      - {byte: 2, field: v0}
+      - {byte: 3, field: v1}
+      - {byte: 4, field: v2}
+      - {byte: 5, field: creditH}
+      - {byte: 6, field: creditL}
+      - {byte: 7, field: n0, value: "must differ from the dumped once high byte"}
+      - {byte: 8, field: n1, value: "must differ from the dumped once low byte"}
+      - {byte: 9, field: ck, value: "bytes 0..9 sum to 0 mod 256"}
+    spend_confirm_checks:
+      - {n: 1, check: "IR send reply matches /^Done\\r\\n$/", on_fail: "error; continue", source: "srv:467-472"}
+      - {n: 2, check: "poll status while time_s()-t0 < 3, bit 1 set, bit 2 clear", source: "srv:475-478"}
+      - {n: 3, check: "bit 1 and bit 2 set", on_fail: error, source: "srv:481-484"}
+      - {n: 4, check: "IR receive reply matches /\\r\\nDone\\r\\n$/", on_fail: error, source: "srv:486-492"}
+      - {n: 5, check: "reply length 30", on_fail: error, source: "srv:501; srv:616-618"}
+      - {n: 6, check: "reply byte 0 is 15", on_fail: error, source: "srv:505-508"}
+      - {n: 7, check: "reply bytes 1-6 are 536d6173683f", on_fail: error, source: "srv:510-517"}
+      - {n: 8, check: "reply byte 8 is 04", on_fail: error, source: "srv:519-523"}
+      - {n: 9, check: "strip 11 leading and 9 trailing bytes by regex", source: "srv:527-529"}
+      - {n: 10, check: "decrypt with the key of the dumped id", source: "srv:537-538"}
+      - {n: 11, check: "plaintext bytes 0..9 sum to 0 mod 256", on_fail: error, source: "srv:546-552"}
+      - {n: 12, check: "plaintext bytes 0-1 equal the dumped id", on_fail: error, source: "srv:553-556"}
+      - {n: 13, check: "plaintext bytes 2-4 equal v0 v1 v2", on_fail: error, source: "srv:557-559"}
+      - {n: 14, check: "plaintext bytes 5-6 equal creditH creditL", on_fail: error, source: "srv:560-562"}
+      - {n: 15, check: "error if byte 7 == dumped once high OR byte 8 == dumped once low", on_fail: error, source: "srv:563-565"}
+      - {n: 16, check: "rescan; credits_before - cost == credits_after", on_fail: "error; log 'Error credits not reduced by apropriate ammount post vend'", source: "srv:570-573; srv:610-612"}
+    not_checked:
+      - "frame checksum of the dump or the confirm (the controller is assumed to have checked it)"
+      - "status byte and sender id of the confirm frame"
+      - "that the dumped id is in 0000..02ff"
+      - "that the rescan reports the same id as the first scan; the spending row uses the rescanned id"
+      - "any dump field other than flags, spent, bitmap popcount, once, id"
+      - "that a dump answers the server's own request (D25)"
+    failure_behaviour:
+      - {rule: "nothing is sent to the badge to undo a debit; if the badge has committed and a later server check fails, the badge stays debited and nothing is dispensed", source: "PROTOCOL.md 10.7", status: source}
+      - {rule: "one type 03 per purchase attempt; no retry", source: "srv:467", status: source}
+      - {rule: "when a frame arrived during the wait (bit 2 set in the last status at srv:477), step 8 of the same main-loop pass sends 06 00 again although the buffer was already read; the controller then answers an empty-buffer read (reply not known, open question)", source: "srv:477; srv:699-703; PROTOCOL.md 14.6", status: source}
+      - {rule: "after every gate-passing attempt the latch is 0: the same loop pass rescans if bit 1 was set in the last status read at srv:477 (a successful purchase therefore causes two scans: srv:571 and srv:667)", source: "srv:627; srv:661-670", status: source}
+    measured:
+      - {rule: "real badge 0x01b5, published key: keypad 42 + Z, spend confirmed, dispense row 0 column 0, rescan spent +25, sale ('01B5', 3, 25)", source: "HARDWARE.md 5; hw/runs/2026-12-17_172343_vendo_tigard.log", status: measured}
+      - {rule: "spend with a wrong once or for more than available: silence from the badge", source: "HARDWARE.md 4", status: measured}
+      - {rule: "the badge's confirm passes the designer's test-tool checks (same checks 11-15)", source: "HARDWARE.md 4", status: measured}
+  cipher:
+    summary: "Speck structure with 40-bit words: 80-bit block, 80-bit key, 26 rounds, rotations 8 and 3, round constant = round index; one block, same key both ways"
+    byte_layout: "block[0..4] = y (little-endian 40-bit), block[5..9] = x; key[0..4] = k (round key 0), key[5..9] = l; key[j] = byte j of the 20-hex-digit key string"
+    pseudo_code: |
+      M = (1 << 40) - 1
+      def ror(v, r): return ((v >> r) | (v << (40 - r))) & M
+      def rol(v, r): return ((v << r) | (v >> (40 - r))) & M
+      def round_keys(key):
+          k = int.from_bytes(key[0:5], "little"); l = int.from_bytes(key[5:10], "little"); rk = []
+          for i in range(26):
+              rk.append(k)
+              l = ((k + ror(l, 8)) & M) ^ i
+              k = rol(k, 3) ^ l
+          return rk
+      def encrypt(key, block):
+          y = int.from_bytes(block[0:5], "little"); x = int.from_bytes(block[5:10], "little")
+          for r in round_keys(key):
+              x = ((y + ror(x, 8)) & M) ^ r
+              y = rol(y, 3) ^ x
+          return y.to_bytes(5, "little") + x.to_bytes(5, "little")
+      def decrypt(key, block):
+          y = int.from_bytes(block[0:5], "little"); x = int.from_bytes(block[5:10], "little")
+          for r in reversed(round_keys(key)):
+              y = ror(y ^ x, 3)
+              x = rol(((x ^ r) - y) & M, 8)
+          return y.to_bytes(5, "little") + x.to_bytes(5, "little")
+    vectors:
+      - {key: "e92fd2287edca7e2b18c", plaintext: "020d994400025bcefced", ciphertext: "82362897d7bbd2ac86cf", status: measured, source: "PROTOCOL.md 11.4 (real 2022 capture)"}
+      - {key: "e92fd2287edca7e2b18c", plaintext: "020d5bcefc0002502e4c", ciphertext: "634fd39bf78fd742fc8e", status: measured, source: "PROTOCOL.md 11.4; PROTOCOL.md 17.4; capture: decoded_credit_spent:35 (type 04 of the same exchange)"}
+      - {key: "ad5851a5f0f05e0876f3", plaintext: "0282d762004b6096fa08", ciphertext: "99df1510a9d149ae6eff", status: measured, source: "PROTOCOL.md 17.4; capture: maybe_debit.txt (type 03, badge 0282, 75 credits)"}
+      - {key: "ad5851a5f0f05e0876f3", plaintext: "02826096fa004be7e377", ciphertext: "6dd6d281c5b01a90893b", status: measured, source: "PROTOCOL.md 17.4; capture: maybe_debit.txt (type 04)"}
+      - {key: "bcef2dd267562918292c", plaintext: "01b56ca30001b281b552", ciphertext: "758f477dd59482a8c5bb", status: measured, source: "PROTOCOL.md 17.4; capture: go_drand48_oracle_scan/example.txt:2 (type 03)"}
+      - {key: "bcef2dd267562918292c", plaintext: "01b5b281b500015eef14", ciphertext: "76460019673a1704f875", status: measured, source: "PROTOCOL.md 17.4; capture: go_drand48_oracle_scan/example.txt:3 (type 04; its frame has status 03 and frame checksum 0a, a real case of D16b)"}
+      - {key: "bcef2dd267562918292c", plaintext: "01b5740a001943de454d", ciphertext: "4a0983aa1bb2fbacc315", status: measured, source: "hw/runs/2026-12-17_172343_vendo_tigard.log (type 03 frame data)"}
+      - {key: "bcef2dd267562918292c", plaintext: "01b543de45001940b3d8", ciphertext: "c08be67e4da6b93fc4c9", status: measured, source: "hw/runs/2026-12-17_172343_vendo_tigard.log:61-63 (type 04 frame data from the real badge)"}
+      - {key: "950efe9e3f765be4afe0", plaintext: "0220274f7b00008a5112", ciphertext: "daa5425e10aeb6451d4a", status: source, source: "srv:535 (designer's sample type 04 for badge 0220 in a server comment); keys:82"}
+    source: "srv:1215-1451; PROTOCOL.md 11"
+    status: source
+  items:
+    source: "srv:36-80 (codes, costs, rows, columns); srv:77 (earlier costs, comment); wb:Vending price sheet (products)"
+    status: source
+    fields: "index, code (keypad characters before Z), cost (credits), earlier_cost (commented-out table), row, col (dispense bytes), product (workbook)"
+    table:
+      - {index: 0, code: null, cost: -6, earlier_cost: -6, row: -6, col: -6, product: "placeholder, unreachable"}
+      - {index: 1, code: "998001", cost: 37, earlier_cost: 75, row: 1, col: 4, product: "Donated Badges"}
+      - {index: 2, code: "ED209", cost: 37, earlier_cost: 75, row: 2, col: 4, product: "Defcon PCBs"}
+      - {index: 3, code: "42", cost: 25, earlier_cost: 50, row: 0, col: 0, product: "Books"}
+      - {index: 4, code: "2125554240", cost: 37, earlier_cost: 75, row: 4, col: 0, product: "Challenge coins"}
+      - {index: 5, code: "5558632", cost: 10, earlier_cost: 30, row: 2, col: 6, product: "Rand Electronics"}
+      - {index: 6, code: "3119362364", cost: 37, earlier_cost: 75, row: 1, col: 3, product: "Donated Badges"}
+      - {index: 7, code: "5663", cost: 1, earlier_cost: 10, row: 4, col: 3, product: "Kazoo"}
+      - {index: 8, code: "CHEE5E", cost: 1, earlier_cost: 10, row: 2, col: 1, product: "Lasered WI"}
+      - {index: 9, code: "53203", cost: 1, earlier_cost: 10, row: 1, col: 0, product: "Lasered WI"}
+      - {index: 10, code: "2", cost: 10, earlier_cost: 30, row: 4, col: 2, product: "Scissors"}
+      - {index: 11, code: "8675309", cost: 50, earlier_cost: 100, row: 3, col: 0, product: "The Cure"}
+      - {index: 12, code: "BEE5", cost: 50, earlier_cost: 100, row: 2, col: 5, product: "Game Bees"}
+      - {index: 13, code: "44556767103", cost: 10, earlier_cost: 20, row: 2, col: 3, product: "Games"}
+      - {index: 14, code: "DEADBEEF", cost: 50, earlier_cost: 100, row: 3, col: 1, product: "Bird Seed"}
+      - {index: 15, code: "CHE55", cost: 1, earlier_cost: 10, row: 2, col: 2, product: "Kazoo"}
+      - {index: 16, code: "127001", cost: 37, earlier_cost: 75, row: 3, col: 4, product: "IR Hack"}
+      - {index: 17, code: "3125550690", cost: 15, earlier_cost: 25, row: 3, col: 8, product: "PCB Bits"}
+      - {index: 18, code: "1", cost: 1, earlier_cost: 10, row: 3, col: 5, product: "Kazoo"}
+      - {index: 19, code: "9", cost: 1, earlier_cost: 10, row: 3, col: 3, product: "Kazoo"}
+      - {index: 20, code: "C2", cost: 37, earlier_cost: 75, row: 3, col: 2, product: "IR Hack"}
+      - {index: 21, code: "2600", cost: 37, earlier_cost: 75, row: 4, col: 4, product: "Phone Badges"}
+      - {index: 22, code: "007", cost: 1, earlier_cost: 10, row: 0, col: 1, product: "Flamingo Straws"}
+      - {index: 23, code: "AE35", cost: 25, earlier_cost: 50, row: 2, col: 0, product: "SAO"}
+      - {index: 24, code: "6387", cost: 10, earlier_cost: 30, row: 4, col: 7, product: "Scissors"}
+      - {index: 25, code: "5912535122535", cost: 37, earlier_cost: 75, row: 1, col: 2, product: "Donated Badges"}
+      - {index: 26, code: "75", cost: 50, earlier_cost: 100, row: 4, col: 6, product: "Toilet"}
+      - {index: 27, code: "4152739164", cost: 10, earlier_cost: 30, row: 3, col: 6, product: "Rubber Duckies"}
+      - {index: 28, code: "80", cost: 1, earlier_cost: 10, row: 4, col: 5, product: "Kazoo"}
+      - {index: 29, code: "2375345200", cost: 10, earlier_cost: 30, row: 4, col: 1, product: "Scissors"}
+      - {index: 30, code: "47688283", cost: 75, earlier_cost: 200, row: 4, col: 8, product: "Necrollamacon", requires: "flags bit 20 (quest done)"}
+      - {index: 31, code: "101", cost: 25, earlier_cost: 50, row: 3, col: 7, product: "Balls"}
+      - {index: 32, code: "7446", cost: 25, earlier_cost: 50, row: 0, col: 2, product: "Stuffed Animals"}
+      - {index: 33, code: "1337", cost: 65536, earlier_cost: 65536, row: 1, col: 1, product: "Red Badge", note: "cost above any credits value: the gate never passes (D18, D19)"}
+      - {index: 34, code: "A310D8D410", cost: -1, earlier_cost: -1, row: -1, col: -1, product: "flamingo code", db_column: flamingo_code, strings: flamingo_strings}
+      - {index: 35, code: "U4A102BC10E", cost: -2, earlier_cost: -2, row: -2, col: -2, product: "coyote code", db_column: coyote_code, strings: coyote_strings}
+      - {index: 36, code: "A473D10D1C", cost: -3, earlier_cost: -3, row: -3, col: -3, product: "llama code", db_column: llama_code, strings: llama_strings}
+      - {index: 37, code: "1086710A20U", cost: -4, earlier_cost: -4, row: -4, col: -4, product: "Parrot code", db_column: Parrot_code, strings: Parrot_strings}
+      - {index: 38, code: "101234CDEF", cost: -5, earlier_cost: -5, row: -5, col: -5, product: "Peacock code", db_column: Peacock_code, strings: Peacock_strings}
+    rules:
+      - {rule: "codes are exact string keys; the buffer holds only characters 0-9 A-H U Z; a Z ends an entry only when it is the last character after a key read, so a Z delivered mid-batch (e.g. keys 4 Z 2 in one read) stays in the buffer and the entry can never match a code", source: "srv:36-75; srv:335; srv:1482-1519", status: source}
+      - {rule: "the workbook price grid also has a slot 'Ambrosia' (sheet row 1, column 4 = dispense row 0, column 3) at cost 65537 with no code; the server has no such item", source: "PROTOCOL.md 16 D30; wb:Vending price sheet", status: source}
+      - {rule: "codes 34..38 with a badge ready set their db_column to 1 for badge_info.id; nothing is sent to the badge and nothing is dispensed; their negative costs and positions are sentinels", source: "srv:364-422", status: source}
+      - {rule: "the workbook gives item 25's code as 5912535152535 and item 14's as 'DEAD BEEF'; the server's codes are the ones above", source: "PROTOCOL.md 14.8; PROTOCOL.md 16 D30", status: source}
+  quest_and_egg:
+    - {trigger: "display computer sends Vendo: 01 0a", condition: none, action: "send_packet(05 05 09 idH idL eH eL) with badge_info.id and badge_info.egg_from; warn if reply != Done\\r\\n", source: "srv:720-728", status: source}
+    - {trigger: "display computer sends Vendo: 02 0a", condition: "flags & 80 (dead) and not flags & 10 (quest started)", action: "send_packet(05 03 06 idH idL)", source: "srv:729-740", status: source}
+    - {trigger: "every successful scan", condition: "flags & 10, not flags & 20, quest_id not '0000' and not 'FFFF'", action: "send_packet(05 03 0b idH idL) (quest done)", source: "srv:1106-1113", status: source}
+    - {trigger: "keypad code of item 30", condition: "flags & 20", action: "allow the purchase gate", source: "srv:355", status: source}
+    - {trigger: "every successful scan", condition: "flags & 08", action: "eggs count + 1 for egg_from", source: "srv:1150-1171", status: source}
+    - {rule: "the two display-computer commands test neither badge_ready nor the presence bit and use badge_info of the last good scan (D22)", source: "srv:716-740", status: source}
+    - {rule: "the item-30 test uses the flags of the scan before the quest-done frame of the same scan; the flag is seen one scan later", source: "srv:910; srv:1106-1113", status: source}
+    - {rule: "full quest on a real badge: quest start (works asleep), feed down with type 07, starve awake until dead, founder ping 0240 sets quest_id and revives, type 0b from 02ff sets quest done; then item 30 purchasable", source: "HARDWARE.md 4a; hw/runs/2026-12-17_174840_quest.log", status: measured}
+    - {rule: "egg clear (type 09) with the dump's egg_from clears the egg flag on a real badge (flags 0f -> 07)", source: "HARDWARE.md 4; hw/runs/2026-12-17_172902_perltool_tigard.log", status: measured}
+  database:
+    engine: SQLite
+    schema_sql: |
+      CREATE TABLE badge_data (
+          id char(4) PRIMARY KEY, active_time char(6), ate char(4), clicks char(6), credits int, died char(4),
+          egg_from char(4), flags char(2), food char(2), hyper_time char(6), interaction_cnt int,
+          interactions char(192), knocked_up char(4), poop char(2), pooped char(4), prego_time char(6),
+          quest_id char(4), sick_from char(4), sleep_time char(6), spent char(4), state char(4), status char(2),
+          flamingo_code bit(1), coyote_code bit(1), llama_code bit(1), Parrot_code bit(1), Peacock_code bit(1));
+      CREATE TABLE spending (ts timestamp NOT NULL default CURRENT_TIMESTAMP, id char(4), item int, cost int);
+      CREATE TABLE eggs (id char(4), count int);
+    schema_source: "srv:149-196 (inside the disabled if(0) block; the published database perl/cyphercon2022.db holds the tables)"
+    values: "dump fields stored as their upper-case hex strings; credits and interaction_cnt as decimal; all values written as quoted SQL literals built by string concatenation; the once and the frame type are not stored"
+    writes:
+      - {write: "badge_data INSERT (code columns 0) or UPDATE (code columns untouched)", when: "every successful scan", source: "srv:1078-1103"}
+      - {write: "badge_data <code column> = 1", when: "codes 34..38 with a badge ready", source: "srv:373; srv:385; srv:397; srv:409; srv:421"}
+      - {write: "spending INSERT (id, item, cost)", when: "after the post-spend check passes, before the dispense command; id from the rescan", source: "srv:577-578"}
+      - {write: "eggs INSERT (egg_from, 1) or count + 1", when: "every successful scan of a badge with flags & 08", source: "srv:1150-1171"}
+    errors: "RaiseError=1 and no eval: any SQL error ends the process"
+    source: "srv:124-200; PROTOCOL.md 14.10"
+    status: source
+  timing:
+    - {what: keypad_timeout, value: "cleared when keypad_timer + 20 < time_s(): 20 to 21 s after the last key read, tested once per main-loop pass", source: "srv:10; srv:331; srv:653", status: source}
+    - {what: ir_reply_wait, value: "while time_s() - t0 < 3: 2 to 3 s", source: "srv:478; srv:824", status: source}
+    - {what: scan_attempts, value: "10, sleep(1) after each failed attempt", source: "srv:892; srv:897", status: source}
+    - {what: dispense_wait, value: "while len < 6 and time_s() - t0 < 20: 19 to 20 s", source: "srv:596-602", status: source}
+    - {what: display_step, value: "0.25 s (time_hr)", source: "srv:250; srv:1658; srv:1816", status: source}
+    - {what: serial_read_timeout, value: "about 105 ms per empty 1-byte read", source: "srv:1921-1922", status: source}
+
+# ---------------------------------------------------------------------------------------------------------------
+display_link:
+  physical: {port: "/dev/ttyAMA0", baud: 115200, framing: "8N1, no handshake; same open, flush and ~105 ms read timeout as the controller port; a short write exits(-1)", source: "srv:9; srv:240; srv:1848-1860; srv:1869-1952; wb:Whixr coms", status: source}
+  server_to_display:
+    badge_plugged:
+      when: "every successful scan (insertion, purchase rescan, post-purchase rescan)"
+      length: 145
+      layout:
+        - {disp_offset: 0, size: 5, value: "446973703a", field: "'Disp:'"}
+        - {disp_offset: 5, size: 1, value: "01", field: "plugged in, data valid"}
+        - {disp_offset: 6, size: 1, field: status, note: "bit 0 con started, bit 1 sick (wb:Whixr coms)"}
+        - {disp_offset: 7, size: 1, field: type, value: "02"}
+        - {disp_offset: 8, size: 2, field: badge_id}
+        - {disp_offset: 10, size: 1, field: flags, note: "01 con start, 02 pink eye, 04 cured, 08 egg, 10 quest start, 20 quest done, 40 uber, 80 dead"}
+        - {disp_offset: 11, size: 2, field: spent}
+        - {disp_offset: 13, size: 2, field: sick_from}
+        - {disp_offset: 15, size: 2, field: egg_from}
+        - {disp_offset: 17, size: 3, field: clicks}
+        - {disp_offset: 20, size: 3, field: sleep_time, unit: s}
+        - {disp_offset: 23, size: 3, field: active_time, unit: s}
+        - {disp_offset: 26, size: 3, field: hyper_time, unit: s}
+        - {disp_offset: 29, size: 3, field: prego_time, unit: s}
+        - {disp_offset: 32, size: 2, field: died}
+        - {disp_offset: 34, size: 2, field: ate}
+        - {disp_offset: 36, size: 2, field: pooped}
+        - {disp_offset: 38, size: 2, field: knocked_up}
+        - {disp_offset: 40, size: 2, field: quest_id}
+        - {disp_offset: 42, size: 96, field: interactions, note: "seen bitmap; id n is bit (n & 7) of byte 42 + (n >> 3)"}
+        - {disp_offset: 138, size: 1, field: food}
+        - {disp_offset: 139, size: 1, field: poop}
+        - {disp_offset: 140, size: 2, field: state, note: "mode byte (low 2 bits: 0 dead/pre-con, 1 asleep, 2 active, 3 hyper), ctrl byte"}
+        - {disp_offset: 142, size: 2, field: once}
+        - {disp_offset: 144, size: 1, value: "0a"}
+      construction: "b'Disp:' + 01 + stripped dump (server_index 0..137) + 0a"
+      source: "srv:1134-1136; wb:Whixr coms; PROTOCOL.md 15.1"
+      status: source
+    badge_gone:
+      when: "main loop sees bit 1 clear while latch is 1"
+      bytes: "446973703a00 + 00 x 138 + 0a (145 bytes)"
+      source: "srv:679-684"
+      status: source
+    rules:
+      - {rule: "binary message; 0a may occur anywhere; a reader must use the fixed length 145", source: "PROTOCOL.md 15.1", status: source}
+      - {rule: "when the dump's frame checksum is 0a the message is 154 bytes (D16c): 446973703a 01, the 138 dump bytes, 0a (the checksum), 0d0a446f6e650d0a, 0a", source: "srv:877; srv:1134", status: source}
+  display_to_server:
+    message:
+      layout:
+        - {offset: 0, size: 6, value: "56656e646f3a", field: "'Vendo:'"}
+        - {offset: 6, size: 1, field: command}
+        - {offset: 7, size: 1, value: "0a"}
+      source: "srv:716; wb:Whixr coms"
+      status: source
+    commands:
+      - {command: "01", action: "egg clear (quest_and_egg)", source: "srv:720-728"}
+      - {command: "02", action: "quest start if badge_info shows dead and quest not started", source: "srv:729-740"}
+      - {command: "other", action: "ignored (still removed from the buffer)", source: "srv:742-747"}
+    pseudo_code: |
+      def display_link_poll():                                             # srv:706-752
+          while True:
+              n, b = display_port.read(1)
+              if n == 0: break
+              whixr_buffer += b
+          m = perl_search(r"Vendo:(.)\n", whixr_buffer)                     # '.' excludes 0a
+          if m:
+              c = m.group(1)
+              if c == b"\x01": egg_clear()
+              elif c == b"\x02": quest_start_if_dead()
+              whixr_buffer = perl_sub(r"^.*Vendo:(.)\n", b"", whixr_buffer)   # greedy, '.' excludes 0a (D16e)
+          if len(whixr_buffer) > 20: whixr_buffer = whixr_buffer[-8:]
+    rules:
+      - {rule: "at most one command is acted on per main-loop pass", source: "srv:715-748", status: source}
+      - {rule: "a continuous trickle of bytes keeps the read loop running and stalls the main loop", source: "srv:706-711; flags:9 (S19)", status: source}
+      - {rule: "the line is not read during a scan or a purchase; commands queue in the OS buffer", source: "srv:706-711; flags:4", status: source}
+
+# ---------------------------------------------------------------------------------------------------------------
+defects:
+  note: "Behaviours of the published server. Flag names are those of cyphercon_ir/vendo_server_flags/Vendo_server_flags.pl (flags:2); all flags are off by default and with no flags the program is the published server."
+  rows:
+    - id: D16
+      behaviour: "regular expressions without /s: '.' does not match 0a; '$' also matches before a final 0a"
+      cases:
+        - {case: a, where: "srv:528 confirm header strip s/^\\x15Smash\\?....// (written with \\x escapes in the source)", effect: "the four '.' cover reply offsets 7-10 (status, type, idH, idL); type is already known to be 04, so the strip fails when the confirm's status, idH or idL is 0a; the wrong 10 bytes (15 53 6d 61 73 68 3f st 04 idH) are decrypted and the checksum check fails. Badges 000a, 010a, 020a cannot complete a purchase after the badge has debited itself", flag: "--fix-newline-regex", evidence: "reproduced with the purchase pseudo-code: a valid confirm from id 010a is refused, from 010b accepted"}
+        - {case: b, where: "srv:529 confirm trailer strip", effect: "fails when the confirm's frame checksum is 0a; harmless (only bytes 0-9 used)", flag: null, real_case: "the 2022 captured type 04 of badge 01b5 (capture: go_drand48_oracle_scan/example.txt:3) has frame checksum 0a (measured)"}
+        - {case: c, where: "srv:877 dump trailer strip", effect: "fails when the dump's frame checksum is 0a; decode unaffected; Disp: message is 154 bytes", flag: "--fix-newline-regex"}
+        - {case: d, where: "srv:1542 status reply /^(.)Done\\r\\n$/", effect: "a status byte 0a reads as 0", flag: null}
+        - {case: e, where: "srv:747 s/^.*Vendo:(.)\\n//", effect: "a 0a before Vendo: in the buffer stops the cut while the match still succeeds, so the first command is acted on again at every pass. The buffer is cut only when it exceeds 20 bytes, to its last 8 bytes: with no further input the repeat never ends (e.g. buffer 780a56656e646f3a010a, 10 bytes), and commands queued behind the first are never acted on unless they are the last 8 bytes at the cut", flag: "--fix-newline-regex", fix: "replace '.*' with '(?s:.*?)': remove through the first command only", evidence: "reproduced with the display_link_poll pseudo-code"}
+        - {case: f, where: "srv:469; srv:489; srv:604; srv:814; srv:835; srv:1482; srv:1542", effect: "'Done\\r\\n\\n' and a status reply with one extra trailing 0a are accepted; the 'ne' comparisons (srv:726, 737, 1111, 1806) do not accept them", flag: null}
+      source: "PROTOCOL.md 16 D16; flags:4"
+      status: source
+      reproduce_or_fix: may_fix
+    - id: D17
+      behaviour: "missing or invalid key ends the process: crypt returns '' at srv:451 and srv:467 dereferences it as an array (use strict, no eval: \"Can't use string (\"\") as an ARRAY ref\"); in between, the busy string is drawn (rand_int(4)) and sent by the forced display update (srv:456-465); reached when a dump names an id without a valid key and the gate passes"
+      flag: "--fix-missing-key"
+      fix: "add to the gate: key_for(id) is not None; an id without a key takes the 'Insuffcient credits' branch and nothing is sent"
+      source: "PROTOCOL.md 16 D17; srv:1376-1379; srv:451; srv:467; flags:4"
+      status: source
+      reproduce_or_fix: may_fix
+      note: "217 of the 768 ids have no key (flags:4)"
+    - id: D18
+      behaviour: "price 65536 does not fit the 16-bit credit field: '%04X' gives '10000', so the request bytes are 10 00 (4096) while the post-spend check subtracts 65536; values above 65535 send their first four hex digits"
+      flag: "--red-price=N (1..4294967295) sets item 33's cost; the serialisation itself is unchanged"
+      source: "PROTOCOL.md 16 D18; srv:78; srv:436-437; srv:573; flags:3"
+      status: source
+      reproduce_or_fix: reproduce
+    - id: D19
+      behaviour: "the purchase gate compares cost with the unauthenticated dump's credits before the handshake; the workbook says not to and to rely on the handshake"
+      flag: "--no-credit-gate (removes 'cost <= credits'; cost > 0, row >= 0, col >= 0 stay)"
+      source: "PROTOCOL.md 16 D19; srv:429; wb:crypto and credits C18-C19; flags:3"
+      status: source
+      reproduce_or_fix: reproduce
+    - id: D20
+      behaviour: "post-spend check compares credits (popcount - spent), not spent; any change of the popcount between the two dumps fails the check after the badge has paid (e.g. asleep at the first dump, awake at the rescan, so bit 02ff is new)"
+      flags:
+        - {flag: "--postcheck=spent", rule: "new spent - old spent == the 16-bit amount requested (wb:crypto and credits C85)"}
+        - {flag: "--postcheck=none", rule: "no post-check; a valid confirm is enough (designer's test tool)"}
+        - {flag: "--fix-rescan-seen", rule: "with --postcheck=credits: (old credits - price) == old interaction_cnt - new spent (the right side masked to 16 bits when --unsigned is also given)"}
+      source: "PROTOCOL.md 16 D20; srv:573; flags:3; flags:4"
+      status: source
+      reproduce_or_fix: may_fix
+    - id: D21
+      behaviour: "a dump is validated only by length, flen byte, Smash?, type: no checksum, id range or key check at scan time; the rescan's id is not compared with the first scan's; the spending row carries the rescanned id"
+      flag: "--fix-rescan-id (refuse the sale when the rescan id differs from the charged id); the other parts have no flag"
+      source: "PROTOCOL.md 16 D21; srv:849-877; srv:571-577; flags:4"
+      status: source
+      reproduce_or_fix: may_fix
+    - id: D22
+      behaviour: "badge_info is never cleared and the display-computer commands do not test readiness; after a failed scan or an unplug the previous badge's id, flags and egg_from are used by Vendo: 01 and Vendo: 02"
+      flag: null
+      source: "PROTOCOL.md 16 D22; srv:716-740; srv:1193-1209"
+      status: source
+      reproduce_or_fix: reproduce
+    - id: D23
+      behaviour: "the latch is cleared after every gate-passing attempt; a gate failure leaves it. If the badge is removed during the wait (bit 1 clear in the last status at srv:477) the unplug branch is skipped: ready stays 1, no 'badge gone' message, until the next insertion (stale_ready). A badge removed after the wait is scanned once from the stale status; that scan fails and the next pass takes the unplug branch"
+      flag: null
+      source: "PROTOCOL.md 16 D23; srv:627; srv:661-696"
+      status: source
+      reproduce_or_fix: reproduce
+    - id: D24
+      behaviour: "the egg counter counts scans: +1 on every successful scan of a badge with the egg flag (once at insertion, twice per successful purchase)"
+      flag: null
+      source: "PROTOCOL.md 16 D24; srv:1150-1171"
+      status: source
+      reproduce_or_fix: reproduce
+    - id: D25
+      behaviour: "the IR buffer is not purged before a dump request or a spend request; the only purge is once per pass after keypad and presence handling. A buffered frame ends the wait at the first poll; a type 02 frame is accepted as the socketed badge's dump; a stale frame in the confirm path fails the checks while the badge may still act on the type 03"
+      flag: null
+      source: "PROTOCOL.md 16 D25; srv:812-834; srv:467-488; srv:699-703"
+      status: source
+      reproduce_or_fix: reproduce
+      note: "that bit 2 stays set until the buffer is read is assumed"
+    - id: D26
+      behaviour: "update_display assigns the global rc; every user reassigns it before reading"
+      flag: null
+      source: "PROTOCOL.md 16 D26; srv:1804"
+      status: source
+      reproduce_or_fix: may_fix
+    - id: D26a
+      behaviour: "one unmatched status reply is status 0: in the main loop with latch 1 the unplug branch runs ('badge gone', ready 0) and a full scan follows on the next pass that reads bit 1; in a wait loop it ends the wait with an error; in scan_badge it also ends the retries"
+      flag: null
+      source: "PROTOCOL.md 16 D26a; srv:1542-1554"
+      status: source
+      reproduce_or_fix: reproduce
+    - id: D26b
+      behaviour: "the keypad flush after an insertion scan clears only the server's string, not the controller's queue; keys pressed during the scan are fetched next pass and acted on (S16)"
+      flag: null
+      source: "PROTOCOL.md 16 D26b; srv:668; srv:323-325; flags:9"
+      status: source
+      reproduce_or_fix: reproduce
+      note: "that the controller queues keys during the scan is assumed"
+  flag_only_variants:
+    - {flag: "--unsigned", behaviour: "credits = (interaction_cnt - spent) & ffff instead of signed (workbook B6 ceiling); published: signed -65535..768", source: "srv:935; flags:3", status: source}
+    - {flag: "--fix-notonce-and", behaviour: "refuse the confirm only when byte 7 == once high AND byte 8 == once low; published: OR (check 15). The 2022 firmware always changes both bytes", source: "srv:563; flags:4", status: source}
+    - {flag: "--key-file=PATH, --db-file=PATH, --display-port=DEV, --vendo-port=DEV, --vendo-serial-sn=SN, --any-os", behaviour: "replace the hard-coded paths, ports, serial number and OS test; no protocol effect", source: "srv:7-16; srv:217; srv:1904; flags:6", status: source}
+  unflagged_issues:
+    - {id: S4, behaviour: "the server encrypts a spend request for whatever id an unauthenticated dump claims", source: "flags:9; srv:451", status: source}
+    - {id: S16, behaviour: "keys pressed during a scan are acted on afterwards (D26b)", source: "flags:9", status: source}
+    - {id: S17, behaviour: "the vendo once shares one unseeded rand() stream with the display phrase choices", source: "flags:9; srv:439-441; srv:1561", status: source}
+    - {id: S18, behaviour: "a rescan writes a badge_data row for any id it is shown", source: "flags:9; srv:1078-1103", status: source}
+    - {id: S19, behaviour: "a trickle of bytes on the display line stalls the main loop", source: "flags:9; srv:706-711", status: source}
+    - {id: S20, behaviour: "a silent object in the socket stalls the main loop for about 40 s", source: "flags:9; srv:797-897", status: source}
+  red_badge_outcome: {rule: "with no flags nobody obtains item 33; see flags:5 for the 24 Group-A combinations", source: "flags:5", status: source}
+
+# ---------------------------------------------------------------------------------------------------------------
+test_vectors:
+  controller_exchanges:
+    source: "PROTOCOL.md 17.5; vtest:38-46"
+    items:
+      - {dir: server_to_controller, bytes: "56656e646f03000d0a", meaning: status, status: source}
+      - {dir: controller_to_server, bytes: "02446f6e650d0a", meaning: "status 02: badge present", status: source}
+      - {dir: server_to_controller, bytes: "56656e646f04000d0a", meaning: read_keys, status: source}
+      - {dir: controller_to_server, bytes: "030402140d0a446f6e650d0a", meaning: "3 keys: 4, 2, Z -> keypad_buffer '42Z' -> item 3", status: source}
+      - {dir: server_to_controller, bytes: "56656e646f0501010d0a", meaning: "IR send: dump request", status: source}
+      - {dir: controller_to_server, bytes: "446f6e650d0a", meaning: Done, status: source}
+      - {dir: server_to_controller, bytes: "56656e646f06000d0a", meaning: "IR receive", status: source}
+      - {dir: server_to_controller, bytes: "56656e646f020201040d0a", meaning: "dispense row 1 col 4 (item 1)", status: source}
+      - {dir: server_to_controller, bytes: "56656e646f01053d4f773d200d0a", meaning: "display 'dEAd' with b4 bit 5 ('exact change' LED)", status: source, source: "vtest:40"}
+      - {dir: server_to_controller, bytes: "56656e646f01051f4f4f47400d0a", meaning: "display 'bEEF' with b4 bit 6 ('make another selection' LED)", status: source, source: "vtest:45"}
+      - {dir: server_to_controller, bytes: "56656e646f00000d0a", meaning: "reset (test tool only)", status: source, source: "vtest:35"}
+  dump_reply_from_server_comment:
+    reply: "91536d6173683f0102022009000000000200000001000c6200025700012c000f89000000020002000100000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008001000000010000800100000000000080010000800100008000000000010000c0d90c05013028790d0a446f6e650d0a"
+    length: 154
+    decoded: {status: "01", type: "02", id: "0220", flags: "09", spent: "0000", sick_from: "0000", egg_from: "0200", quest_id: "0000", interaction_cnt: 14, credits: 14, food: "D9", poop: "0C", state: "0501", once: "3028", frame_checksum: "79"}
+    disp_message: "446973703a010102022009000000000200000001000c6200025700012c000f89000000020002000100000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008001000000010000800100000000000080010000800100008000000000010000c0d90c050130280a"
+    effects: "flags 09 has the egg bit: eggs row '0200' count + 1; no quest-done send (bit 10 clear)"
+    source: "srv:500; srv:903-1171"
+    status: source
+  ir_send_frames_assumed_wrapping:
+    status: assumed
+    source: "PROTOCOL.md 13.5; wrapping per wb:Vendo coms; checksums computed with proto/frame.py (PROTOCOL.md 3.2)"
+    items:
+    - {controller_request: "56656e646f0501010d0a", ir_frame: "536d6173683f000102ffc3"}
+    - {controller_request: "56656e646f05030601b50d0a", ir_frame: "536d6173683f000602ff01b508", meaning: "quest start for 01b5"}
+    - {controller_request: "56656e646f05030b01b50d0a", ir_frame: "536d6173683f000b02ff01b503", meaning: "quest done for 01b5"}
+    - {controller_request: "56656e646f05050901b502000d0a", ir_frame: "536d6173683f000902ff01b5020003", meaning: "egg clear for 01b5, egg_from 0200"}
+  measured_spend:
+    note: "real badge 0x01b5 with key bcef2dd267562918292c (keys:556); server = Python port, controller emulated, frames sent and heard on real IR"
+    dump_once: "740a"
+    cost: 25
+    request_frame: "536d6173683f000302ff4a0983aa1bb2fbacc315f5"
+    request_plaintext: "01b5740a001943de454d"
+    confirm_frame: "536d6173683f010401b5c08be67e4da6b93fc4c9e3"
+    confirm_plaintext: "01b543de45001940b3d8"
+    confirm_reply_to_06_00_assumed: "15536d6173683f010401b5c08be67e4da6b93fc4c9e30d0a446f6e650d0a"
+    checks: "plaintexts sum to 0; vendo once 43de45 echoed; credits 0019 echoed; n0 40 != 74, n1 b3 != 0a"
+    source: "HARDWARE.md 5; hw/runs/2026-12-17_172343_vendo_tigard.log (frames); plaintexts by decrypt with proto/speck.py (PROTOCOL.md 11)"
+    status: measured
+  built_spend_published_key:
+    note: "badge 0123, once 0000, cost 1, vendo once 112233, key 297e3d00e91c79b15684 (keys:404); n0 n1 = aa55 stand-in"
+    request_plaintext: "01230000000111223375"
+    server_to_controller: "56656e646f050b03326fb7ebdbd6810c88d60d0a"
+    type03_frame: "536d6173683f000302ff326fb7ebdbd6810c88d6e2"
+    confirm_plaintext: "01231122330001aa5576"
+    controller_reply_to_06_00: "15536d6173683f01040123ff7e5203a60802b3acb3080d0a446f6e650d0a"
+    source: "PROTOCOL.md 17.4"
+    status: source
+  display_payloads:
+    - {state: "string 'Scan', dp4=1, dp1=0 (scan attempt after an idle string; dp1 is not reset by a scan attempt, with dp1=1 b1 is 8d)", b0_b4: "5b0d771580", source: "srv:800-809; srv:1579-1650", status: source}
+    - {state: "string '    42' (keys 4, 2 typed), another=1", sequence_b0_b4: ["0000000040", "0000003340", "0000336d40", "00336d0040", "336d000040", "6d00000040", "0000000040", "0000000040"], note: "count 0..7 then restart; one step per 0.25 s; only changed commands are sent", source: "srv:324-333; srv:1567-1821", status: source}
+    - {state: "easter egg '    H00100V00', dp1..dp4=1", first_steps_b0_b4: ["0080808080", "008080b780", "0080b7fe80", "00b7fefe80", "37fefeb080"], source: "srv:299-304; srv:1567-1821", status: source}
+  arithmetic:
+    status: source
+    items:
+    - {input: "cost 37", result: "'%04X' = '0025', request bytes 0025", source: "srv:436-437"}
+    - {input: "cost 65536", result: "'%04X' = '10000', request bytes 1000 (4096)", source: "srv:436-437"}
+    - {input: "cost 4294967295 (--red-price)", result: "request bytes ffff", source: "flags:3"}
+    - {input: "30-byte confirm reply, idL 0a", result: "header strip removes nothing (30 bytes), trailer strip leaves 21", source: "srv:528-529"}
+    - {input: "30-byte confirm reply, idL 0b", result: "19 bytes after header strip, 10 after trailer strip", source: "srv:528-529"}
+    - {input: "dump popcount 768, spent 732", result: "credits 36", source: "srv:924-935"}
+    - {input: "dump popcount 0, spent 65535", result: "credits -65535", source: "srv:924-935"}
+  more_vectors: "analysis/vectors/protocol_vectors.json keys server, price_to_request, handshakes, cipher, evil_badge_plans"
+  protocol_vectors_server:
+    prose_fields:
+      rule: >-
+        In vectors/protocol_vectors.json, server.credits, server.gate, server.request_field and server.rescan_rule
+        are sentences, not machine-checkable data. They restate rules of this file: credits =
+        server.dump_decode.computed.credits; gate = the condition at srv:429 in server.keypad_entry.pseudo_code
+        (cost <= credits and cost > 0 and row >= 0 and col >= 0); request_field =
+        server.purchase.spend_request_plaintext bytes 4-5 ('%04X' % cost, first four characters; machine-checkable
+        cases in vectors: price_to_request); rescan_rule = server.purchase.spend_confirm_checks n 16 (credits
+        before - table price == credits after, srv:573). server.confirm_checks_in_order (5 sentences) is checks
+        11-15 of the same list. Only server.items, server.keypad_codes and server.ir_buffer_reply_lengths are
+        data.
+      source: "tools/gen_vectors.py section 8; srv:429; srv:436-437; srv:573; srv:924-935; PROTOCOL.md 9.1, 14.6"
+      status: source
+    item_table_index_0:
+      rule: >-
+        vectors: server.items has 38 entries, indices 1-38, one per keypad code (srv:36-75). server.items.table
+        above has 39 rows because the cost, row and column arrays (srv:76-80) start with a placeholder at index 0
+        (-6) that no code maps to; it is unreachable and is not in the vectors. Index n in both lists is the same
+        item.
+      source: "tools/gen_vectors.py section 8 (items built from the code -> index map); srv:36-80"
+      status: source
+  evil_badge_plans:
+    vector: "vectors/protocol_vectors.json evil_badge_plans (3 entries)"
+    device: >-
+      A socket device that is not a badge (the evil badge of RED_BADGE.md): it claims id 01b5, holds that id's
+      published key (bcef2dd267562918292c, keys:556), answers a type 01 from 02ff with a dump whose seen bitmap
+      and spent it chooses (flags 01, food ff, state 0201, a random once), and answers a type 03 that decrypts
+      with its key (byte sum 0, id 01b5) with a valid type 04 for whatever amount is asked, choosing not-once
+      bytes that differ from its once. It does not check the once or the credits.
+    generation: >-
+      Per plan: dump (once from Python random.Random(7), the same in all three), then the type 03 the server
+      would send for that once with request field 1000 (4096: price 4096, or price 65536 after '%04X', D18) and
+      vendo once 0a0b0c, its type 04, and a second dump. The three request frames are identical, and so are the
+      three confirm frames: the plans differ only in the dumps.
+    plans:
+      - plan: plain
+        dump_before: "768 seen, spent 0: credits 768 (signed and 16-bit)"
+        on_spend: "spent += requested (16-bit)"
+        dump_after: "768 seen, spent 4096: signed -3328, 16-bit 62208"
+      - plan: red-65536
+        dump_before: "768 seen, spent 0: credits 768"
+        on_spend: "if the request field is 1000: report 767 seen, spent ffff (767 - 65535 = 768 - 65536)"
+        dump_after: "767 seen, spent 65535: signed -64768, 16-bit 768"
+      - plan: wrap
+        dump_before: "0 seen, spent 1: signed -1, 16-bit 65535"
+        on_spend: "spent += requested"
+        dump_after: "0 seen, spent 4097: signed -4097, 16-bit 61439"
+    server_arithmetic: >-
+      Gate (srv:429): price <= credits of the first dump. Rescan rule, published (srv:573): (credits of the first
+      dump - price) == credits of the rescan. With --unsigned (flags:3; srv:935 masked) both credits values are
+      16-bit but the subtraction price is not masked: Perl subtracts in signed arithmetic and does not wrap
+      (RED_BADGE.md 3.1, 3.5). The badge-side confirm passes checks 11-15 in every plan.
+    expected_verdicts:
+      - {plan: plain, price: 4096, credits: signed, gate: "fails (768 < 4096); passes only with --no-credit-gate", rescan_rule: "holds (768 - 4096 = -3328)", sale: "only with --no-credit-gate"}
+      - {plan: plain, price: 4096, credits: "16-bit (--unsigned)", gate: "fails (768 < 4096)", rescan_rule: "fails (768 - 4096 = -3328, rescan 62208)", sale: never}
+      - {plan: plain, price: 65536, credits: "either", gate: fails, rescan_rule: "fails (the badge was asked for 4096)", sale: never}
+      - {plan: red-65536, price: 65536, credits: signed, gate: "fails (768 < 65536); passes only with --no-credit-gate", rescan_rule: "holds (768 - 65536 = -64768)", sale: "only with --no-credit-gate"}
+      - {plan: red-65536, price: 65536, credits: "16-bit (--unsigned)", gate: fails, rescan_rule: "fails (-64768, rescan 768)", sale: never}
+      - {plan: red-65536, price: 4096, credits: "either", gate: fails, rescan_rule: "fails (it reports a 65536 debit)", sale: never}
+      - {plan: wrap, price: 4096, credits: "16-bit (--unsigned)", gate: "passes (65535 >= 4096)", rescan_rule: "holds (65535 - 4096 = 61439)", sale: "yes, with or without --no-credit-gate: wrap needs --unsigned to pass the gate"}
+      - {plan: wrap, price: 4096, credits: signed, gate: "fails (-1 < 4096); passes only with --no-credit-gate", rescan_rule: "holds (-1 - 4096 = -4097)", sale: "only with --no-credit-gate"}
+      - {plan: wrap, price: 65536, credits: "either", gate: "fails (signed -1 and 16-bit 65535 are both < 65536)", rescan_rule: fails, sale: never}
+    other_rescan_rules: >-
+      With --postcheck=spent (rescan spent - first spent == requested 4096): plain and wrap hold, red-65536 fails
+      (65535). With --postcheck=none only the gate decides. Matches the matrix in RED_BADGE.md 7 (evil badge
+      column; plan table there).
+    published_server: "price 65536, gate present, signed credits, balance rule: no plan gets a sale (RED_BADGE.md 7 row 1)"
+    source: "proto/evil.py (plans); tools/gen_vectors.py section 9; RED_BADGE.md 3.1, 3.5, 7; srv:429; srv:436-437; srv:573; srv:935; flags:3; PROTOCOL.md 9.1, 14.6, 16 D18-D20"
+    status: source
+
+open_questions:
+  - {q: "controller reply to IR receive (06 00) when the buffer is empty", note: "the emulator assumes '\\r\\nDone\\r\\n'; the server only purges then", source: "PROTOCOL.md 13.6"}
+  - {q: "text of the controller's error replies (dispense out of range, read keys with an empty buffer, unknown command)", source: "wb:Vendo coms"}
+  - {q: "whether a full IR buffer keeps the first frame or the latest", source: "PROTOCOL.md 13.6"}
+  - {q: "what the second IR buffer mentioned in the workbook holds", source: "wb:Vendo calcs; PROTOCOL.md 13.6"}
+  - {q: "whether Done to IR send (05) is sent before or after the frame has been transmitted", source: "PROTOCOL.md 13.5"}
+  - {q: "whether Done to dispense (02) is sent after the motor finishes (the server waits up to 20 s for 6 bytes)", source: "srv:596-602"}
+  - {q: "how the controller parses requests (by the len byte, by the 0d0a, or both) and what it does with malformed ones", source: "wb:Vendo coms"}
+  - {q: "whether reading the IR buffer clears status bit 2 and reading keys clears bit 0; whether keys are queued during a scan", source: "PROTOCOL.md 13.3; PROTOCOL.md 16 D26b"}
+  - {q: "whether bit 1 comes from a physical switch and how it debounces", source: "wb:Vendo coms"}
+  - {q: "physical mapping of display bits to segments, decimal points and the two LEDs", source: "srv:1684-1798; wb:Vendo coms"}
+  - {q: "the exact Device::SerialPort read timeout on the 2022 Raspberry Pi (assumed ~105 ms)", source: "srv:1921-1922"}
+  - {q: "the Perl version and therefore the rand() generator of the 2022 server host", source: "PROTOCOL.md 14.1"}
+  - {q: "the display computer's program: how it frames Disp: messages and when it sends Vendo: 01 / 02", source: "PROTOCOL.md 15"}
+  - {q: "no measurement exists of the real controller board or of the published Perl server against real hardware", source: "HARDWARE.md 5; flags:9"}

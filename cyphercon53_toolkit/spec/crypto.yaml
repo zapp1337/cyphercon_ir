@@ -1,0 +1,1364 @@
+spec: crypto.yaml
+version: "1.0"
+scope: >-
+  The cryptographic and credit layer of the Cyphercon 5.3 (2022) badge system: the block cipher (a Speck variant on
+  40-bit words), the spend handshake between the vending server (IR id 0x02ff) and a badge (frame types 03 and 04),
+  the two credit numbers (server popcount formula and the firmware's running count), the once (badge nonce) and the
+  32-bit LFSR that produces it, key generation by the badge programmer script (Perl drand48), the firmware default
+  key, the key file format used by the server including the duplicate-id rule, and the designers' test tool's side
+  of the handshake. Frame syntax beyond what types
+  03 and 04 need, the dump layout beyond the fields used here, the vending controller serial protocol and the server
+  main loop are out of scope except where a handshake step depends on them.
+
+conventions:
+  hex: >-
+    Byte strings are lowercase hex without separators or prefix, first byte first (e.g. "020d994400025bcefced").
+    Hex strings are always quoted. Inside pseudo_code, numbers use Python literals (0x02ff).
+  integers: >-
+    Plain YAML integers are decimal. A field whose name ends in _hex (k_hex, rk_hex, seed_hex, once_..._hex,
+    own_id_hex, state_..._hex) holds an integer VALUE written in hex, most significant digit first, zero-padded to
+    the width of the quantity (10 digits for a 40-bit word, 8 for the 32-bit LFSR, 4 for a 16-bit id or once, 12
+    for the 48-bit drand48 state). It is not a byte string: k_hex "7e28d22fe9" is the word whose least significant
+    byte is key byte 0 (0xe9). Fields without the _hex suffix that hold hex text (key, plain, cipher, *_frame,
+    *_plain, *_block) are byte strings in wire order.
+  multi_byte_fields: >-
+    Every multi-byte protocol field (ids, once, spent, requested credits) is big-endian: high byte at the lower
+    offset. The only exception is inside the cipher, where each 40-bit word is little-endian (see cipher.byte_layout).
+  bit_numbering: Bit 0 is the least significant bit.
+  offsets: >-
+    "frame offset" counts from the "S" of the "Smash?" header (offset 0). "data index" = frame offset - 10.
+    "plaintext byte n" / "block byte n" counts from the first of the 10 cipher-block bytes, which is frame offset 10.
+  ids: >-
+    vendo = 0x02ff (767), the IR id used by the vending server through its controller. own id = the badge's 16-bit
+    id. Valid badge-to-badge ids are 0x0000-0x02ff.
+  terms:
+    once: the badge's 16-bit nonce, sent in data indices 132-133 of every dump (type 02)
+    vendo_once: the server's 3-byte nonce, plaintext bytes 6-8 of a type 03 request
+    not_once: bytes 7 and 8 of the type 04 confirm plaintext (n0, n1)
+    count: the firmware's 16-bit RAM counter of seen ids (countH:countL)
+    spent: the badge's 16-bit persistent spent-credits field (dump data indices 1-2)
+    credits: the server's number, popcount of the dumped seen bitmap minus spent (signed)
+    transmission_in_progress: the badge's transmit interrupt enable TX1IE is set (a reply is armed or being sent)
+  status_values:
+    measured: seen on a real badge (HARDWARE.md runs of 2026-12-17, or 2022/2026 captures of real hardware)
+    source: read from the published firmware assembly, server Perl, test tool or programmer script
+    assumed: not evidenced (e.g. the vending controller board, whose firmware is unpublished)
+  unverified_on_hardware: >-
+    A rule with status source may also carry unverified_on_hardware true: it was derived from source constants with
+    datasheet semantics or arithmetic (timing, instruction semantics) and was not measured.
+  source_tags:
+    "PROTOCOL.md N": section N of analysis/PROTOCOL.md
+    "HARDWARE.md N": section N of analysis/HARDWARE.md (measured; wins over PROTOCOL.md)
+    "asm:N": firmware mplab/Tymkrs_Cyphercon_2020_badge/Tymkrs_Cyphercon_2020_badge.X/Tymkrs_Cyphercon_2020_badge.asm line N
+    "srv:N": perl/Vendo_server.pl line N
+    "test:N": perl/Cyphercon_2020_test.pl line N (the designers' IR test tool)
+    "pgm:N": perl/cyphercon2020-pgm.pl line N (the badge programmer)
+    "keys:N": perl/Tymkrs_Cyphercon_2020_keys.txt line N
+    "hex:N": perl/Tymkrs_Cyphercon_2020_badge.X.production.hex line N (the released production image)
+    "capture: F": a capture of real hardware in cyphercon_ir/, decoded in vectors/captures.json
+    "vectors: K": key K of vectors/protocol_vectors.json
+  pseudo_code: >-
+    Every pseudo_code block is valid Python 3. All blocks of this file can be executed in one namespace in document
+    order (later blocks use functions of earlier ones). Integers are unbounded; every mask is explicit. Translating to
+    a language with fixed-width integers needs at least 64-bit unsigned arithmetic for the 40-bit cipher words, or the
+    byte-wise form in cipher.algorithm.bytewise.
+
+cipher:
+  name: Speck round function and key schedule on 40-bit words (Speck80/80, 26 rounds)
+  standard_speck_note:
+    rule: >-
+      Standard Speck defines no 40-bit word size, so no published Speck test vectors apply. Everything else is
+      textbook Speck: alpha = 8 (rotate right), beta = 3 (rotate left), two-word key schedule (m = 2), round constant
+      = round index.
+    source: "PROTOCOL.md 11.1; srv:1224"
+    status: source
+  parameters:
+    word_bits: {value: 40, source: "PROTOCOL.md 11.1; asm:165; srv:1225; srv:1362", status: source}
+    word_bytes: {value: 5, source: "asm:165 (crypto_wbytes); srv:1225", status: source}
+    block_bytes: {value: 10, words: 2, source: "asm:166 (crypto_bbytes); srv:1226", status: source}
+    key_bytes: {value: 10, words: 2, source: "asm:100; asm:5104; srv:1238", status: source}
+    rounds: {value: 26, source: "asm:164 (crypto_rounds); srv:1227; srv:1364", status: source}
+    rotate_right_alpha: {value: 8, applies_to: "x in the round function, l in the key schedule (byte-wise: read the next byte up, srv:1408, srv:1413; undone in decrypt by moving bytes up, srv:1334-1341)", source: "srv:1408; srv:1413; srv:1334-1341", status: source}
+    rotate_left_beta: {value: 3, applies_to: "y in the round function, k in the key schedule (byte-wise <<3 | >>5, srv:1432-1439; undone in decrypt by >>3 | <<5, srv:1299-1311)", source: "srv:1432-1439; srv:1299-1311", status: source}
+    round_constant: {value: "round index i = 0..25, XORed into l after the addition", source: "srv:1426; asm:5985-5991", status: source}
+    modulus: {value: "2^40 for every addition and subtraction", source: "PROTOCOL.md 11.3", status: source}
+    mode:
+      value: one 10-byte block per message; no IV, no chaining, no padding, no MAC; the same key in both directions
+      source: "PROTOCOL.md 11.1; srv:451; srv:538"
+      status: source
+    verified_on_hardware:
+      rule: >-
+        Badge 0x01b5 with key bcef2dd267562918292c (keys:556) accepted type 03 requests encrypted with this cipher and
+        answered with type 04 confirms that decrypt correctly; real 2022 captures decrypt to zero-sum plaintexts.
+      source: "HARDWARE.md 4; HARDWARE.md 5; PROTOCOL.md 11.4"
+      status: measured
+  byte_layout:
+    block:
+      - {offset: 0, size: 5, word: y, endianness: little, note: "block byte 0 is the least significant byte of y; y is the word rotated left by 3"}
+      - {offset: 5, size: 5, word: x, endianness: little, note: "block byte 5 is the least significant byte of x; x is the word rotated right by 8 and added"}
+    key:
+      - {offset: 0, size: 5, word: k, endianness: little, note: "k is round key 0"}
+      - {offset: 5, size: 5, word: l, endianness: little, note: "schedule word"}
+    block_to_frame:
+      rule: >-
+        The 10 data bytes of a type 03 or type 04 frame (frame offsets 10-19) are the cipher block in order: frame
+        offset 10 is block byte 0.
+      source: "PROTOCOL.md 10.2; asm:5076-5093; asm:2007-2022; srv:467; srv:537"
+      status: source
+    key_text_to_bytes:
+      rule: >-
+        Key byte j (0..9) is the j-th pair of hex digits of the 20-digit key string (key file), and on the badge the
+        low 8 bits of flash word 0x1f70 + j.
+      source: "PROTOCOL.md 11.2; srv:1244-1247; pgm:72-99; asm:5095-5110"
+      status: source
+    worked_example:
+      key: "e92fd2287edca7e2b18c"
+      k_hex: "7e28d22fe9"
+      l_hex: "8cb1e2a7dc"
+      plaintext: "020d994400025bcefced"
+      y_hex: "0044990d02"
+      x_hex: "edfcce5b02"
+      source: "PROTOCOL.md 11.2"
+      status: source
+  algorithm:
+    word_level:
+      source: "PROTOCOL.md 11.3; srv:1401-1441 (encrypt); srv:1263-1342 (decrypt); asm:5113-5646; asm:5856-6137; proto/speck.py"
+      status: source
+      pseudo_code: |
+        MASK40 = (1 << 40) - 1
+        ROUNDS = 26
+
+        def rol40(v, r):
+            return ((v << r) | (v >> (40 - r))) & MASK40
+
+        def ror40(v, r):
+            return ((v >> r) | (v << (40 - r))) & MASK40
+
+        def words(b10):
+            # bytes 0..4 -> first word, bytes 5..9 -> second word, each little-endian
+            if len(b10) != 10:
+                raise ValueError("need exactly 10 bytes")
+            return int.from_bytes(b10[0:5], "little"), int.from_bytes(b10[5:10], "little")
+
+        def unwords(a, b):
+            return a.to_bytes(5, "little") + b.to_bytes(5, "little")
+
+        def round_keys(key):
+            k, l = words(key)
+            rk = []
+            for i in range(ROUNDS):
+                rk.append(k)                                  # round key = k before this round's update
+                l = ((k + ror40(l, 8)) & MASK40) ^ i          # round index XORed after the addition
+                k = rol40(k, 3) ^ l
+            return rk
+
+        def encrypt_block(key, block):
+            y, x = words(block)
+            for r in round_keys(key):
+                x = ((y + ror40(x, 8)) & MASK40) ^ r
+                y = rol40(y, 3) ^ x
+            return unwords(y, x)
+
+        def decrypt_block(key, block):
+            y, x = words(block)
+            for r in reversed(round_keys(key)):
+                y = ror40(y ^ x, 3)
+                x = rol40(((x ^ r) - y) & MASK40, 8)
+            return unwords(y, x)
+    bytewise:
+      purpose: >-
+        Byte-at-a-time form used by the Perl server and the PIC firmware: no integer wider than 16 bits, no stored
+        round keys. Decryption runs the key schedule forward 26 steps, then undoes it one step per round together
+        with the data. Produces exactly the same output as word_level.
+      source: "PROTOCOL.md 11.3 points 3-4; srv:1263-1342; srv:1401-1441; asm:5113-5646; proto/speck.py perl_crypt/perl_decrypt (PROTOCOL.md 11.3); portable/cyphercon53.py (PROTOCOL.md 11)"
+      status: source
+      pseudo_code: |
+        def _schedule_step_bytes(k, i):
+            # one forward key-schedule step on the 10-byte key array, in place
+            k0 = k[5]
+            a = 0
+            for j in range(4):
+                a += k[j] + k[j + 6]            # k + ROR(l, 8): ROR by 8 on a little-endian word = take the next byte
+                k[j + 5] = a & 0xFF
+                a >>= 8
+            a += k[4] + k0
+            k[9] = a & 0xFF
+            k[5] ^= i
+            k0 = k[4]
+            for j in range(4, 0, -1):
+                k[j] = (((k[j] << 3) | (k[j - 1] >> 5)) ^ k[j + 5]) & 0xFF
+            k[0] = (((k[0] << 3) | (k0 >> 5)) ^ k[5]) & 0xFF
+
+        def encrypt_block_bytewise(key, block):
+            k = list(key)
+            c = list(block)
+            for i in range(26):
+                c0 = c[5]
+                a = 0
+                for j in range(4):
+                    a += c[j] + c[j + 6]
+                    c[j + 5] = (a ^ k[j]) & 0xFF
+                    a >>= 8
+                a += c[4] + c0
+                c[9] = (a ^ k[4]) & 0xFF
+                _schedule_step_bytes(k, i)
+                c0 = c[4]
+                for j in range(4, 0, -1):
+                    c[j] = (((c[j] << 3) | (c[j - 1] >> 5)) ^ c[j + 5]) & 0xFF
+                c[0] = (((c[0] << 3) | (c0 >> 5)) ^ c[5]) & 0xFF
+            return bytes(c)
+
+        def decrypt_block_bytewise(key, block):
+            k = list(key)
+            c = list(block)
+            for i in range(26):
+                _schedule_step_bytes(k, i)          # run the schedule forward first
+            for i in range(25, -1, -1):
+                for j in range(5):
+                    k[j] ^= k[j + 5]
+                    c[j] ^= c[j + 5]
+                k0, c0 = k[0], c[0]
+                for j in range(4):                  # rotate right by 3
+                    k[j] = ((k[j] >> 3) | (k[j + 1] << 5)) & 0xFF
+                    c[j] = ((c[j] >> 3) | (c[j + 1] << 5)) & 0xFF
+                k[4] = ((k[4] >> 3) | (k0 << 5)) & 0xFF
+                c[4] = ((c[4] >> 3) | (c0 << 5)) & 0xFF
+                k[5] ^= i
+                for j in range(5):
+                    c[j + 5] ^= k[j]
+                bk = bc = 0
+                for j in range(5):                  # subtract with borrow; >> 8 must be arithmetic (floor)
+                    bk += k[j + 5] - k[j]
+                    k[j + 5] = bk & 0xFF
+                    bk >>= 8
+                    bc += c[j + 5] - c[j]
+                    c[j + 5] = bc & 0xFF
+                    bc >>= 8
+                k0, c0 = k[9], c[9]
+                for j in range(4, 0, -1):           # rotate left by 8 = move bytes up one place
+                    k[j + 5] = k[j + 4]
+                    c[j + 5] = c[j + 4]
+                k[5], c[5] = k0, c0
+            return bytes(c)
+  port_rules:
+    - rule: The round key used in round i is k as it stands at the start of round i, before that round's key update.
+      source: "PROTOCOL.md 11.3 point 1; srv:1409; srv:1434"
+      status: source
+    - rule: The round index i is XORed into the least significant byte of l after the addition (i < 26, so only byte 0 changes).
+      source: "PROTOCOL.md 11.3 point 2; srv:1426"
+      status: source
+    - rule: >-
+        Neither the Perl nor the firmware stores round keys; decryption runs the schedule forward 26 steps and undoes
+        it per round. The result equals decryption with stored round keys.
+      source: "PROTOCOL.md 11.3 point 3; srv:1263-1342; asm:5113-5646"
+      status: source
+    - rule: >-
+        40-bit words need 64-bit integers. In a byte-wise decryption the running difference goes negative; the shift
+        by 8 must keep the borrow (arithmetic shift / floor division by 256). Perl's unsigned shift gives the same low
+        bytes.
+      source: "PROTOCOL.md 11.3 point 4; srv:1320-1332"
+      status: source
+    - rule: >-
+        The firmware decrypts a type 03 in the receive interrupt and encrypts the type 04 reply in the same interrupt.
+        Decryption returns the RAM key bytes to their original values, so the key is not reloaded before encryption.
+      source: "PROTOCOL.md 10.3 fact 8; PROTOCOL.md 11.3 point 5; asm:981-982; asm:5827-5843; asm:6150-6155"
+      status: source
+    - rule: The badge copies the key from flash (linear address 0x9f70 = flash word 0x1f70) on every type 03; the key is never transmitted and is stored uncomplemented.
+      source: "PROTOCOL.md 7.2; asm:97-100; asm:5095-5110"
+      status: source
+  round_key_vectors:
+    - key: "e92fd2287edca7e2b18c"
+      rk_hex: {0: "7e28d22fe9", 1: "abf3156ddb", 2: "63d5619f31", 3: "4ebaa393ab", 25: "f19423ef82"}
+      source: "PROTOCOL.md 11.4; recomputed with proto/speck.py"
+      status: source
+    - key: "00000000000000000000"
+      rk_hex: {0: "0000000000", 1: "0000000000", 2: "0000000001", 3: "010000000b", 25: "ed170cd5ef"}
+      source: "PROTOCOL.md 11.4; recomputed with proto/speck.py"
+      status: source
+  test_vectors:
+    note: >-
+      All rows below and all 45 rows of vectors cipher.vectors pass encrypt and decrypt with word_level and bytewise
+      (checked with proto/speck.py, an implementation of PROTOCOL.md 11.3). Every real plaintext sums to zero modulo 256.
+    rows:
+      - {key: "e92fd2287edca7e2b18c", plain: "020d994400025bcefced", cipher: "82362897d7bbd2ac86cf", origin: "real type 03, badge 0x020d", source: "PROTOCOL.md 11.4; capture: decoded_credit_spent:11-15; keys:63", status: measured}
+      - {key: "e92fd2287edca7e2b18c", plain: "020d5bcefc0002502e4c", cipher: "634fd39bf78fd742fc8e", origin: "real type 04, same exchange", source: "PROTOCOL.md 11.4; capture: decoded_credit_spent:35-47", status: measured}
+      - {key: "ad5851a5f0f05e0876f3", plain: "0282d762004b6096fa08", cipher: "99df1510a9d149ae6eff", origin: "real type 03, badge 0x0282, 75 credits", source: "PROTOCOL.md 11.4; capture: maybe_debit.txt:1-21; keys:13", status: measured}
+      - {key: "ad5851a5f0f05e0876f3", plain: "02826096fa004be7e377", cipher: "6dd6d281c5b01a90893b", origin: "real type 04, same exchange", source: "PROTOCOL.md 11.4; capture: maybe_debit.txt:22-42", status: measured}
+      - {key: "bcef2dd267562918292c", plain: "01b56ca30001b281b552", cipher: "758f477dd59482a8c5bb", origin: "real type 03, badge 0x01b5", source: "PROTOCOL.md 11.4; capture: go_drand48_oracle_scan/example.txt:2; keys:556", status: measured}
+      - {key: "bcef2dd267562918292c", plain: "01b5b281b500015eef14", cipher: "76460019673a1704f875", origin: "real type 04, same exchange", source: "PROTOCOL.md 11.4; capture: go_drand48_oracle_scan/example.txt:3", status: measured}
+      - {key: "950efe9e3f765be4afe0", plain: "0220274f7b00008a5112", cipher: "daa5425e10aeb6451d4a", origin: "designer's sample type 04 in a server comment", source: "PROTOCOL.md 11.4; srv:535; keys:82", status: source}
+      - {key: "00000000000000000000", plain: "00000000000000000000", cipher: "edca81f23b5badf52cfe", origin: computed, source: "PROTOCOL.md 11.4", status: source}
+      - {key: "0102030405f0e0d0c0a0", plain: "00010203040506070809", cipher: "7758495ece2cb89e227f", origin: "computed; firmware default key", source: "PROTOCOL.md 11.4; asm:100", status: source}
+      - {key: "ffffffffffffffffffff", plain: "ffffffffffffffffffff", cipher: "8ee24064699061e9ae1d", origin: computed, source: "PROTOCOL.md 11.4", status: source}
+    more: "vectors: cipher.vectors (45 rows: key, plain, cipher)"
+
+frames_used:
+  note: >-
+    Minimum frame knowledge for the handshake. Frame checksum: the byte that makes the sum of all frame bytes,
+    header included, zero modulo 256. A full frame spec is outside this file.
+  source: "PROTOCOL.md 3.1; PROTOCOL.md 3.2; PROTOCOL.md 5.4; PROTOCOL.md 5.5"
+  status: source
+  type_03_spend_request:
+    length: 21
+    direction: vendo (server through controller) to badge
+    layout:
+      - {offset: 0, size: 6, field: header, value: "536d6173683f"}
+      - {offset: 6, size: 1, field: status, value: "00 as sent by the controller (ASSUMED; all three captured type 03 frames carry 00, capture: decoded_credit_spent:15, maybe_debit.txt:7, go_drand48_oracle_scan/example.txt:2); the badge reads only bits 0 and 1"}
+      - {offset: 7, size: 1, field: type, value: "03"}
+      - {offset: 8, size: 2, field: sender_id, value: "02ff"}
+      - {offset: 10, size: 10, field: ciphertext, value: "encrypt_block(key_of_target, request_plaintext)"}
+      - {offset: 20, size: 1, field: checksum, value: "zero-sum over offsets 0-20"}
+    badge_preconditions:
+      rule: The badge's parser and dispatcher pass a type 03 to the spend handler only with a valid frame checksum and sender id 0x02ff. There is no destination field; the target id is inside the ciphertext.
+      source: "PROTOCOL.md 5.4; PROTOCOL.md 6 step 6; asm:937-945; asm:976-982"
+      status: source
+    example: "536d6173683f000302ff82362897d7bbd2ac86cfe5"
+  type_04_spend_confirm:
+    length: 21
+    direction: badge to vendo
+    layout:
+      - {offset: 0, size: 6, field: header, value: "536d6173683f"}
+      - {offset: 6, size: 1, field: status, value: "badge status byte: bit 0 con started, bit 1 sick and not cured, bits 2-7 zero"}
+      - {offset: 7, size: 1, field: type, value: "04"}
+      - {offset: 8, size: 2, field: sender_id, value: "the badge's own id"}
+      - {offset: 10, size: 10, field: ciphertext, value: "encrypt_block(key, confirm_plaintext)"}
+      - {offset: 20, size: 1, field: checksum, value: "zero-sum over offsets 0-20"}
+    example: "536d6173683f0104020d634fd39bf78fd742fc8e68"
+  controller_wrapping:
+    server_side:
+      rule: >-
+        Bytes the server writes to send a type 03: "56656e646f" ("Vendo"), 05 (IR send), 0b (length 11), 03 (type),
+        the 10 ciphertext bytes, 0d0a (send_packet prefixes "Vendo" and appends CR LF). Bytes the server requires
+        back for a type 04 (reply to the IR-receive command 06 00): exactly 30 bytes = 15 (21) + 21 frame bytes +
+        "0d0a446f6e650d0a" (CR LF "Done" CR LF); see server_confirm_checks.
+      example_send: "56656e646f050b035a0be9ce171845a3d3990d0a"
+      example_reply: "15536d6173683f01040123f5d56b539cfbe22aebd4b20d0a446f6e650d0a"
+      source: "PROTOCOL.md 13.1; PROTOCOL.md 13.6; PROTOCOL.md 17.4; srv:467; srv:488; srv:501-529; srv:1833"
+      status: source
+    controller_side:
+      rule: >-
+        The controller turns the IR-send payload into a frame by adding header, status 00, sender id 02ff and the
+        checksum, and answers 06 00 with the length byte, the raw received frame and CR LF Done CR LF.
+      source: "PROTOCOL.md 10.1 step 7; PROTOCOL.md 13.5; PROTOCOL.md 13.6"
+      status: assumed
+
+spend_handshake:
+  roles:
+    server: Vendo_server.pl (or a compatible vending implementation); uses IR id 0x02ff through the controller
+    controller: vending controller board; relays IR frames; firmware unpublished (all its behaviour is assumed)
+    badge: badge firmware; holds own id, key, once, count, spent
+  message_sequence:
+    - step: 1
+      from: server
+      to: controller
+      message: "dump request: Vendo 05 01 01 (controller transmits type 01 from 0x02ff)"
+      source: "PROTOCOL.md 10.1; srv:812"
+      status: assumed
+      note: server code is source; the controller's wrapping is assumed
+    - step: 2
+      from: badge
+      message: type 02 dump
+      action: a new once is drawn from the LFSR and stored while data indices 132 and 133 are sent
+      source: "PROTOCOL.md 10.1; asm:948-970; asm:1955-1990; HARDWARE.md 4 (once changes on every dump)"
+      status: measured
+    - step: 3
+      from: server
+      action: >-
+        read the dump (wait up to 3 s; controller reply length 154, first byte 0x91, "Smash?", type 02). Extract
+        id (frame offsets 8-9), spent (data indices 1-2), seen bitmap (data indices 32-127), once (data indices
+        132-133); compute credits.
+      source: "PROTOCOL.md 10.1; srv:820-877; srv:906-939"
+      status: source
+    - step: 4
+      from: server
+      action: "purchase gate: cost <= credits and cost > 0 and row >= 0 and column >= 0; on failure nothing is sent"
+      source: "PROTOCOL.md 10.1; srv:429"
+      status: source
+    - step: 5
+      from: server
+      action: build the request plaintext (request_plaintext, server_build_request)
+      source: "PROTOCOL.md 10.1; srv:436-450"
+      status: source
+    - step: 6
+      from: server
+      action: encrypt with the key of the dumped id
+      source: "PROTOCOL.md 10.1; srv:451"
+      status: source
+    - step: 7
+      from: server
+      to: controller
+      message: "Vendo 05 0b 03 <10 bytes>: controller transmits type 03 from 0x02ff with status 00"
+      source: "PROTOCOL.md 10.1; srv:467"
+      status: assumed
+    - step: 8
+      from: badge
+      action: process the type 03 (badge_processing); on any failure stay silent
+      source: "PROTOCOL.md 10.3; asm:976-982; asm:5070-5734; HARDWARE.md 4"
+      status: measured
+    - step: 9
+      from: badge
+      action: "commit: spent += requested; flag a flash save; once = 00 : complement of once low"
+      source: "PROTOCOL.md 10.3; asm:5735-5748; HARDWARE.md 4"
+      status: measured
+    - step: 10
+      from: badge
+      message: type 04 confirm, encrypted, sent after the pre-reply delay
+      source: "PROTOCOL.md 10.1; asm:5749-5821; asm:5824-6149; HARDWARE.md 4"
+      status: measured
+    - step: 11
+      from: server
+      action: read the reply within 3 s and run server_confirm_checks
+      source: "PROTOCOL.md 10.6; srv:475-565"
+      status: source
+    - step: 12
+      from: server
+      to: controller
+      message: "Vendo 05 01 01: second dump (full scan)"
+      source: "PROTOCOL.md 10.1; srv:570-571"
+      status: source
+    - step: 13
+      from: server
+      action: "post-spend check: credits_before - cost == credits from the second dump"
+      source: "PROTOCOL.md 10.1; srv:573"
+      status: source
+    - step: 14
+      from: server
+      action: "INSERT INTO spending (id, item, cost), then dispense: Vendo 02 02 row col"
+      source: "PROTOCOL.md 10.1; srv:577-593; HARDWARE.md 5 (real purchase recorded and dispensed)"
+      status: measured
+    - step: 15
+      from: server
+      action: clear the presence latch; the same loop pass scans again if bit 1 was set in the last status read
+      source: "PROTOCOL.md 10.1; srv:627; srv:661-670"
+      status: source
+  request_plaintext:
+    name: type 03 plaintext (10 bytes, one cipher block)
+    fields:
+      - {offset: 0, size: 2, field: target_id, encoding: big-endian, value: "id of the badge the request is for (the dumped id)"}
+      - {offset: 2, size: 2, field: once, encoding: big-endian, value: "once from the target's most recent dump"}
+      - {offset: 4, size: 2, field: requested_credits, encoding: big-endian, value: "amount to add to spent"}
+      - {offset: 6, size: 3, field: vendo_once, encoding: "3 opaque bytes v0 v1 v2", value: "server: each int(rand(255)), so 0x00-0xfe"}
+      - {offset: 9, size: 1, field: checksum, value: "(-(sum of bytes 0-8)) & 0xff, so bytes 0-9 sum to zero modulo 256"}
+    source: "PROTOCOL.md 10.2; srv:436-450; test:159-162; asm:5659-5676; asm:5724-5732; asm:5754-5767"
+    status: source
+  confirm_plaintext:
+    name: type 04 plaintext (10 bytes, one cipher block)
+    fields:
+      - {offset: 0, size: 2, field: badge_id, encoding: big-endian, value: "request bytes 0-1, left in place", source: "asm:5750-5753", status: source}
+      - {offset: 2, size: 3, field: vendo_once, value: "request bytes 6, 7, 8", source: "asm:5762-5777", status: source}
+      - {offset: 5, size: 2, field: requested_credits, encoding: big-endian, value: "request bytes 4, 5 (an echo, not a balance)", source: "asm:5758-5761; asm:5778-5781", status: source}
+      - {offset: 7, size: 1, field: n0, value: "not-once byte 0 (lfsr.not_once)", source: "asm:5782-5794", status: source}
+      - {offset: 8, size: 1, field: n1, value: "not-once byte 1 (lfsr.not_once)", source: "asm:5795-5807", status: source}
+      - {offset: 9, size: 1, field: checksum, value: "two's complement of the sum of bytes 0-8", source: "asm:5808-5821", status: source}
+    source: "PROTOCOL.md 10.2; srv:541-565; test:527-531"
+    status: source
+  server_build_request:
+    source: "PROTOCOL.md 10.1 step 5; PROTOCOL.md 16 D18; PROTOCOL.md 16 D29; srv:436-450; vectors: price_to_request"
+    status: source
+    rules:
+      - rule: >-
+          Credit bytes come from the text sprintf("%04X", cost): characters 0-1 parsed as hex give creditH,
+          characters 2-3 give creditL. Every cost 1..65535 is encoded unchanged; cost 65536 gives "10000", i.e.
+          credit bytes 10 00 = a request for 4096 (the post-spend check still subtracts 65536).
+        source: "PROTOCOL.md 16 D18; srv:436-437"
+        status: source
+      - rule: Each vendo once byte is int(rand(255)) from the server's Perl rand, so 0x00-0xfe; 0xff never occurs.
+        source: "PROTOCOL.md 16 D29; srv:439-441"
+        status: source
+      - rule: id and once are taken from the dump the server just read (its hex text fields id and once).
+        source: "srv:906-939; srv:445-450"
+        status: source
+    pseudo_code: |
+      def credit_bytes(cost):
+          s = "%04X" % cost                                   # Perl sprintf("%04X", cost)
+          return int(s[0:2], 16), int(s[2:4], 16)             # 65536 -> "10000" -> 0x10, 0x00
+
+      def server_build_request(dump_id, dump_once, cost, vendo_once3):
+          ch, cl = credit_bytes(cost)
+          p = bytearray([dump_id >> 8, dump_id & 0xFF, dump_once >> 8, dump_once & 0xFF, ch, cl])
+          p += bytes(vendo_once3)                             # 3 bytes, each 0..254 on the real server
+          p.append((-sum(p)) & 0xFF)
+          return bytes(p)                                     # then: data = encrypt_block(key_of(dump_id), p)
+    vectors:
+      - {cost: 37, credit_bytes: "0025", source: "PROTOCOL.md 17.8", status: source}
+      - {cost: 4096, credit_bytes: "1000", source: "vectors: price_to_request", status: source}
+      - {cost: 65535, credit_bytes: "ffff", source: "vectors: price_to_request", status: source}
+      - {cost: 65536, credit_bytes: "1000", source: "PROTOCOL.md 17.8; vectors: price_to_request", status: source}
+  badge_processing:
+    preconditions:
+      rule: frame checksum valid, sender id 0x02ff, type 03 (applied by the parser and the per-frame dispatcher)
+      source: "PROTOCOL.md 10.3; PROTOCOL.md 6 step 6"
+      status: source
+    steps_in_order:
+      - {step: 0, check: "copy the 10 data bytes in wire order; copy the key from flash; decrypt in place. Always runs, before any check", on_failure: "-", source: "PROTOCOL.md 10.3; asm:5070-5646", status: source}
+      - {step: 1, check: "no transmission in progress (TX1IE clear)", on_failure: silent exit, source: "PROTOCOL.md 10.3; asm:5648-5653", status: source}
+      - {step: 2, check: "plaintext bytes 0, 1 equal own idH, idL", on_failure: silent exit, source: "PROTOCOL.md 10.3; asm:5659-5667", status: source}
+      - {step: 3, check: "plaintext bytes 2, 3 equal the stored once high, low", on_failure: silent exit, source: "PROTOCOL.md 10.3; asm:5668-5676; HARDWARE.md 4 (wrong once: silence)", status: measured}
+      - {step: 4, check: "sum of plaintext bytes 0-9 is zero modulo 256", on_failure: silent exit, source: "PROTOCOL.md 10.3; asm:5677-5690", status: source}
+      - {step: 5, check: "count >= spent (16-bit unsigned subtract, no borrow)", on_failure: silent exit, source: "PROTOCOL.md 10.3; asm:5691-5723", status: source}
+      - {step: 6, check: "count - spent >= requested (16-bit unsigned subtract, no borrow)", on_failure: silent exit, source: "PROTOCOL.md 10.3; asm:5724-5734; HARDWARE.md 4 (more than available: silence, spent unchanged)", status: measured}
+      - {step: 7, action: "spent = spent + requested; stored complemented in RAM/flash", source: "PROTOCOL.md 10.3; asm:5735-5743; HARDWARE.md 4 (spent rises by the amount)", status: measured}
+      - {step: 8, action: "flag a flash save (g_flags bit 0)", source: "PROTOCOL.md 10.3; asm:5745", status: source}
+      - {step: 9, action: "once high = 0x00; once low = complement of once low", source: "PROTOCOL.md 10.3; asm:5746-5748; HARDWARE.md 4 (once_after_spend)", status: measured}
+      - {step: 10, action: "build the confirm plaintext, encrypt with the same key, arm the type 04 reply with the pre-reply delay", source: "PROTOCOL.md 10.3; asm:5749-6149", status: source}
+    pseudo_code: |
+      class BadgeCryptoState:
+          # Minimal badge state for the spend handler. All values are integers.
+          def __init__(self, own_id, key, count, spent=0, once=0x0000, lfsr=None):
+              self.own_id = own_id
+              self.key = bytes(key)
+              self.count = count & 0xFFFF            # RAM seen counter (credits.firmware_count)
+              self.spent = spent & 0xFFFF            # persistent, big-endian on the wire
+              self.once = once & 0xFFFF              # 0x0000 after power-up
+              self.lfsr = lfsr_seed(own_id) if lfsr is None else lfsr
+              self.tx_in_progress = False
+              self.flash_save_pending = False
+
+      def badge_on_spend_request(b, data10):
+          # data10 = frame offsets 10-19 of a type 03 from 0x02ff with a valid checksum.
+          # Returns the 10 ciphertext bytes of the type 04 reply, or None for silence.
+          p = decrypt_block(b.key, bytes(data10))                      # step 0 (always)
+          if b.tx_in_progress:                                         # step 1
+              return None
+          if p[0] != (b.own_id >> 8) & 0xFF or p[1] != b.own_id & 0xFF:  # step 2
+              return None
+          if p[2] != b.once >> 8 or p[3] != b.once & 0xFF:             # step 3
+              return None
+          if (sum(p) & 0xFF) != 0:                                     # step 4
+              return None
+          if b.count < b.spent:                                        # step 5
+              return None
+          requested = (p[4] << 8) | p[5]
+          if b.count - b.spent < requested:                            # step 6
+              return None
+          b.spent = b.spent + requested                                # step 7 (<= count <= 0xffff, no wrap)
+          b.flash_save_pending = True                                  # step 8
+          b.once = (~b.once) & 0x00FF                                  # step 9: 00 : ~low
+          b.lfsr = lfsr_clock(b.lfsr, 8)                               # not-once bytes (lfsr.not_once)
+          n0 = b.lfsr & 0xFF
+          if n0 == p[2]:
+              n0 = (n0 + 1) & 0xFF
+          b.lfsr = lfsr_clock(b.lfsr, 8)
+          n1 = b.lfsr & 0xFF
+          if n1 == p[3]:
+              n1 = (n1 + 1) & 0xFF
+          c = bytearray([p[0], p[1], p[6], p[7], p[8], p[4], p[5], n0, n1])
+          c.append((-sum(c)) & 0xFF)                                   # step 10
+          b.tx_in_progress = True                                      # reply armed, sent after the pre-reply delay
+          return encrypt_block(b.key, bytes(c))
+    facts:
+      - rule: >-
+          Every failure takes the same exit (RETURN_TO_IRQ_RX1_not_type3): no frame is sent and no stored state
+          changes (spent, once, LFSR, flash-save flag untouched). The decrypt buffer temp_crypt is overwritten.
+        source: "PROTOCOL.md 10.3 fact 2; asm:6150-6155"
+        status: source
+      - rule: >-
+          On the real badge a spend with a wrong once, and a spend for more than available, got no reply, and the
+          latter left spent unchanged.
+        source: "HARDWARE.md 4"
+        status: measured
+      - rule: A request for 0 credits passes steps 5 and 6, leaves spent unchanged, flags a flash save, changes the once and produces a normal type 04.
+        source: "PROTOCOL.md 10.3 fact 3; vectors: badge_scenarios 'spend handshake on the firmware model' step 5"
+        status: source
+      - rule: A request equal to count - spent is accepted.
+        source: "PROTOCOL.md 10.3 fact 4"
+        status: source
+      - rule: spent cannot wrap through this path (after step 6, spent + requested <= count <= 65535).
+        source: "PROTOCOL.md 10.3 fact 5"
+        status: source
+      - rule: The handler does not depend on the badge state (pre-con, dead, asleep, awake).
+        source: "PROTOCOL.md 10.3 fact 6; PROTOCOL.md 5.4"
+        status: source
+      - rule: >-
+          After the handler (accept or reject) the frame continues with the generic per-frame steps: the type 03 from
+          0x02ff can set the seen bit of 0x02ff and increment count if the badge is awake and the bit was clear. The
+          credit check of this frame uses count as it was before this frame.
+        source: "PROTOCOL.md 10.3 fact 7; PROTOCOL.md 6 note 6; asm:6150-6155; asm:983"
+        status: source
+      - rule: >-
+          The type 04 reply is transmitted from the same buffer a later type 03 is decrypted into, and decryption runs
+          before the transmission-in-progress test; a type 03 received while the confirm is still being sent
+          overwrites the unsent confirm bytes.
+        source: "PROTOCOL.md 16 D10; asm:2007-2022; asm:5076-5093; asm:5648-5653"
+        status: source
+      - rule: >-
+          TX1IE clears when the checksum byte is loaded, up to two byte times (about 6.7 ms) before the frame ends on
+          air; a type 03 completing in that window passes step 1.
+        source: "PROTOCOL.md 5.2"
+        status: source
+        unverified_on_hardware: true
+    credit_check_vectors:
+      source: "PROTOCOL.md 17.4"
+      status: source
+      columns: [count, spent, requested, result]
+      rows:
+        - [10, 3, 2, "accepted; spent 5"]
+        - [10, 3, 7, "accepted; spent 10"]
+        - [10, 3, 8, silent]
+        - [10, 10, 0, "accepted; spent 10; once still changes"]
+        - [5, 6, 0, "silent (count below spent)"]
+        - [300, 0, 300, "accepted; spent 300"]
+        - [65535, 0, 65535, "accepted; spent 65535"]
+  once_lifecycle:
+    storage: 16-bit RAM value onceH:onceL; volatile (not in flash)
+    events:
+      - {event: power-up, once_becomes: "0x0000", source: "PROTOCOL.md 10.4; asm:2094-2105", status: source}
+      - {event: each dump actually sent, once_becomes: "high = LFSR byte 0 after 16 clocks, taken when data index 132 is loaded; low = LFSR byte 1 when data index 133 is loaded (one byte time later, after any main-loop clocks in between)", source: "PROTOCOL.md 10.4; asm:1955-1990; HARDWARE.md 4 (changes on every dump)", status: measured}
+      - {event: accepted type 03, once_becomes: "high = 0x00, low = complement of the previous low byte", source: "PROTOCOL.md 10.4; asm:5746-5748; HARDWARE.md 4", status: measured}
+      - {event: rejected type 03, once_becomes: unchanged, source: "PROTOCOL.md 10.4; asm:6150-6155", status: source}
+      - {event: reset frame (type de), once_becomes: unchanged, source: "PROTOCOL.md 10.4; asm:776-801", status: source}
+      - {event: "dump request ignored (transmission in progress, or post-con mode)", once_becomes: unchanged, source: "PROTOCOL.md 10.4; asm:956-957; asm:1736-1738", status: source}
+    only_writers:
+      rule: >-
+        Apart from the power-up clear of bank-2 RAM 0x120-0x16f (onceH = 0x14a, onceL = 0x14b), the once is
+        written only at asm:1968 (onceH, dump), asm:1985 (onceL, dump), asm:5747 and asm:5748 (accepted spend).
+      source: "PROTOCOL.md 10.4; asm:295-296; asm:2094-2105"
+      status: source
+    consequences:
+      - rule: "A type 03 must carry the once of the most recent dump; or 0x0000 if no dump was sent since power-up; or 00:~L if the last event was an accepted spend whose once low byte was L."
+        source: "PROTOCOL.md 10.4"
+        status: source
+      - rule: "After an accepted spend, further accepted spends without a dump alternate the once: 00:~L, 00:L, 00:~L, ... From boot without dumps: 0000, 00ff, 0000, ..."
+        source: "PROTOCOL.md 10.4; HARDWARE.md 4 (second spend with 00:~L and no dump in between accepted)"
+        status: measured
+      - rule: An immediate repeat of an accepted type 03 fails step 3 (the low byte changed).
+        source: "PROTOCOL.md 10.4; HARDWARE.md 2 (resend after echo damage is safe for spends)"
+        status: source
+      - rule: The badge keeps no list of used onces.
+        source: "PROTOCOL.md 10.4; PROTOCOL.md 16 D6"
+        status: source
+      - rule: A dump requested by anyone between the server's dump and its type 03 changes the once and makes step 3 fail.
+        source: "PROTOCOL.md 10.4"
+        status: source
+    vectors:
+      - {own_id_hex: "0123", lfsr_seed_hex: "01230133", once_after_first_dump_hex: "2301", once_after_accepted_spend_hex: "00fe", once_after_second_spend_hex: "0001", assumes: no main-loop clocks between events, source: "vectors: badge_scenarios 'spend handshake on the firmware model'", status: source}
+      - {once_before_hex: "9944", once_after_accepted_hex: "00bb", source: "PROTOCOL.md 17.4 (first real exchange)", status: source}
+  lfsr:
+    width_bits: 32
+    layout:
+      rule: "state = LFSR_3:LFSR_2:LFSR_1:LFSR_0; LFSR_0 is the least significant byte"
+      source: "PROTOCOL.md 10.5; asm:216-219"
+      status: source
+    clock:
+      rule: "fb = bit0 XOR bit2 XOR bit6 XOR bit7 of the 32-bit state; state = (state >> 1) OR (fb << 31)"
+      source: "PROTOCOL.md 10.5; asm:3637-3663"
+      status: source
+    seed:
+      rule: >-
+        at boot: LFSR_0 = idL OR 0x10, LFSR_1 = idH, LFSR_2 = idL, LFSR_3 = idH. idL is NVMDATL and idH is NVMDATH
+        of the User ID word at 0x8000 (the same reads set badge_idL and badge_idH). The OR 0x10 keeps the state
+        nonzero.
+      source: "PROTOCOL.md 7.2; PROTOCOL.md 10.5; asm:2147-2180"
+      status: source
+    routines:
+      rule: >-
+        _2_CYCLE_LFSR clocks 8 times and returns LFSR_0; _2_CYCLE_LFSR16 clocks 16 times (shares the loop) and
+        returns LFSR_0. Page wrappers that only call _2_CYCLE_LFSR(16): _CYCLE_LFSR16 (dump, asm:2947-2949),
+        _3_CYCLE_LFSR (spend, asm:5062-5066), _4_CYCLE_LFSR (asm:6168-6172).
+      source: "PROTOCOL.md 10.5; asm:3624-3665; asm:2947-2949; asm:5062-5066; asm:6168-6172"
+      status: source
+    pseudo_code: |
+      def lfsr_seed(own_id):
+          idh, idl = (own_id >> 8) & 0xFF, own_id & 0xFF
+          return (idl | 0x10) | (idh << 8) | (idl << 16) | (idh << 24)
+
+      def lfsr_clock(state, n):
+          for _ in range(n):
+              fb = (state ^ (state >> 2) ^ (state >> 6) ^ (state >> 7)) & 1
+              state = (state >> 1) | (fb << 31)
+          return state                      # LFSR_0 = state & 0xFF
+
+      def dump_once(state):
+          # once drawn by a dump when no main-loop clock falls between data indices 132 and 133
+          state = lfsr_clock(state, 16)
+          return state, ((state & 0xFF) << 8) | ((state >> 8) & 0xFF)
+    clocked_by:
+      - {by: every main-loop pass, clocks: 8, source: "PROTOCOL.md 10.5; asm:4422-4423", status: source}
+      - {by: "LED sparkle code, display sequence pick, post-con randomiser", clocks: "8 per call", source: "PROTOCOL.md 10.5; asm:4511-4540; asm:6976; asm:3865-3949", status: source}
+      - {by: "dump, at data index 132", clocks: 16, source: "PROTOCOL.md 10.5; asm:1963", status: source}
+      - {by: accepted spend, clocks: "8, then 8", source: "PROTOCOL.md 10.5; asm:5785; asm:5798", status: source}
+    properties:
+      - rule: >-
+          The number of main-loop passes between two events depends on timing, so the once is not a fixed function of
+          the id and an event count.
+        source: "PROTOCOL.md 10.5"
+        status: source
+      - rule: >-
+          The dump path, the spend path and the main loop clock the same LFSR without locking. The loop counter
+          LFSR_count and scratch byte g_temp are shared: an interrupt-side call inside the main loop's call leaves the
+          counter at 0 and the main loop then clocks 255 more times.
+        source: "PROTOCOL.md 10.5; PROTOCOL.md 16 D11; asm:3625-3663"
+        status: source
+        unverified_on_hardware: true
+      - rule: >-
+          The once high byte of a dump is the LFSR_2 value at the start of the transmit interrupt for data index 132
+          (16 clocks shift the register down two bytes). The once low byte is LFSR_1 one byte time (3.34 ms) later.
+        source: "PROTOCOL.md 10.5; asm:1963-1985"
+        status: source
+    vectors:
+      source: "PROTOCOL.md 10.5; PROTOCOL.md 17.7; every cell recomputed with lfsr_seed and lfsr_clock"
+      status: source
+      columns: [own_id_hex, seed_hex, after_8_clocks_hex, after_16_clocks_hex, from_protocol_md]
+      note: from_protocol_md lists the cells given in PROTOCOL.md 17.7; the other cells were computed with the pseudo_code.
+      rows:
+        - ["0123", "01230133", "79012301", "0b790123", "seed, after_8, after_16"]
+        - ["0000", "00000010", "14000000", "00140000", "seed, after_16"]
+        - ["020d", "020d021d", "96020d02", "6c96020d", "seed"]
+    not_once:
+      rule: >-
+        For an accepted spend: n0 = LFSR_0 after 8 clocks, plus 1 (mod 256) if it equals request byte 2 (once
+        high); n1 = LFSR_0 after 8 more clocks, plus 1 (mod 256) if it equals request byte 3 (once low). Both calls
+        run inside one interrupt, so n0 and n1 are the values LFSR_1 and LFSR_2 had when the interrupt was entered
+        (each nudged). They are not stored and are not the next once.
+      guarantee: n0 always differs from the old once high and n1 from the old once low, so a firmware-built confirm always passes server check 15.
+      source: "PROTOCOL.md 10.5; asm:5782-5807"
+      status: source
+  server_confirm_checks:
+    note: >-
+      "reply byte n" counts from the length byte of the controller's 30-byte reply to the IR-receive command (frame
+      offset n - 1). Every failure sets the error flag; nothing is sent to the badge.
+    checks_in_order:
+      - {n: 1, check: "controller answered the send command with Done CR LF (regex ^Done\\r\\n$, which also accepts Done CR LF LF)", on_failure: "error flag; the wait (2) and the buffer read (4) still run, but checks 5-16 are skipped because they run only while the error flag is clear (srv:494)", source: "PROTOCOL.md 10.6; PROTOCOL.md 16 D16(f); srv:467-472; srv:494", status: source}
+      - {n: 2, check: "wait while less than 3 s (integer seconds, so 2-3 s) have passed, the badge-present bit (status bit 1) is set and the IR-buffer bit (status bit 2) is clear", on_failure: "-", source: "PROTOCOL.md 10.6; srv:475-478", status: source, controller_semantics: assumed}
+      - {n: 3, check: "badge-present bit set and IR-buffer bit set", on_failure: error, source: "PROTOCOL.md 10.6; srv:481-484", status: source}
+      - {n: 4, check: "only if the IR-buffer bit is set: read the IR buffer (command 06 00); reply ends with CR LF Done CR LF (regex \\r\\nDone\\r\\n$, which also accepts a final extra LF)", on_failure: error, source: "PROTOCOL.md 10.6; PROTOCOL.md 16 D16(f); srv:486-492", status: source}
+      - {n: 5, check: "reply length is exactly 30", on_failure: error, source: "PROTOCOL.md 10.6; srv:501; srv:616-618", status: source}
+      - {n: 6, check: "reply byte 0 is 0x15", on_failure: error, source: "PROTOCOL.md 10.6; srv:505-508", status: source}
+      - {n: 7, check: "reply bytes 1-6 are Smash? (536d6173683f)", on_failure: error, source: "PROTOCOL.md 10.6; srv:510-517", status: source}
+      - {n: 8, check: "reply byte 8 (frame type) is 0x04", on_failure: error, source: "PROTOCOL.md 10.6; srv:519-523", status: source}
+      - {n: 9, action: "strip the first 11 bytes (regex ^\\x15Smash?....) and the last 9 bytes (regex .\\r\\nDone\\r\\n$); see quirks", on_failure: "-", source: "PROTOCOL.md 10.6; PROTOCOL.md 16 D16; srv:527-529", status: source}
+      - {n: 10, action: "decrypt the 10 remaining bytes with the key of the dumped id", on_failure: "-", source: "PROTOCOL.md 10.6; srv:537-538", status: source}
+      - {n: 11, check: "plaintext bytes 0-9 sum to zero modulo 256", on_failure: error, source: "PROTOCOL.md 10.6; srv:546-552", status: source}
+      - {n: 12, check: "plaintext bytes 0-1 equal the dumped id", on_failure: error, source: "PROTOCOL.md 10.6; srv:553-556", status: source}
+      - {n: 13, check: "plaintext bytes 2-4 equal the vendo once sent", on_failure: error, source: "PROTOCOL.md 10.6; srv:557-559", status: source}
+      - {n: 14, check: "plaintext bytes 5-6 equal the credit bytes sent", on_failure: error, source: "PROTOCOL.md 10.6; srv:560-562", status: source}
+      - {n: 15, check: "error if plaintext byte 7 equals the dumped once high byte OR byte 8 equals the dumped once low byte", on_failure: error, source: "PROTOCOL.md 10.6; srv:563-565", status: source}
+      - {n: 16, check: "rescan (full scan); credits_before - cost == credits_after", on_failure: error, source: "PROTOCOL.md 10.6; srv:570-573; srv:610-612", status: source}
+    not_checked:
+      rule: The server does not check the type 04 frame checksum, its status byte, or its sender id.
+      source: "PROTOCOL.md 10.6"
+      status: source
+    measured_pass:
+      rule: >-
+        Confirms from the real badge 0x01b5 passed every check of the Python port of the server, the rescan
+        included (sales of items 3, 30 and 42 recorded and dispensed), and passed the test tool's checks 11-15.
+      source: "HARDWARE.md 4; HARDWARE.md 4a; HARDWARE.md 5; HARDWARE.md 5a"
+      status: measured
+    pseudo_code: |
+      def server_check_confirm_plain(key, block10, dump_id, dump_once, vendo_once3, credit_h, credit_l):
+          # checks 10-15; returns None on success or the name of the first failing check
+          p = decrypt_block(key, bytes(block10))
+          if (sum(p) & 0xFF) != 0:
+              return "checksum"
+          if p[0] != dump_id >> 8 or p[1] != dump_id & 0xFF:
+              return "badge id"
+          if bytes(p[2:5]) != bytes(vendo_once3):
+              return "vendo once"
+          if p[5] != credit_h or p[6] != credit_l:
+              return "credits requested"
+          if p[7] == dump_once >> 8 or p[8] == dump_once & 0xFF:
+              return "badge once matched"
+          return None
+    quirks:
+      - rule: >-
+          The header strip regex has no /s flag, so "." does not match 0x0a. A confirm whose status, type, idH or idL
+          byte is 0x0a is not stripped; the 10 bytes then decrypted are 15 53 6d 61 73 68 3f st 04 idH and check 11
+          fails. Badges with idL 0x0a (0x000a, 0x010a, 0x020a) cannot complete a purchase, after the badge has
+          already added the cost to spent.
+        source: "PROTOCOL.md 16 D16(a); srv:528"
+        status: source
+      - rule: The trailer strip fails when the confirm frame checksum is 0x0a; harmless, only the first 10 bytes are used.
+        source: "PROTOCOL.md 16 D16(b); PROTOCOL.md 17.8; srv:529"
+        status: source
+      - rule: >-
+          A dumped id with no valid key makes crypt return an empty string that the caller dereferences as an array
+          under use strict; the server process ends.
+        source: "PROTOCOL.md 16 D17; srv:1376-1379; srv:451; srv:467"
+        status: source
+      - rule: >-
+          The purchase gate uses the dump's credits (popcount - spent), not the badge's own count; the workbook says
+          to rely on the handshake instead.
+        source: "PROTOCOL.md 16 D19; srv:429"
+        status: source
+      - rule: >-
+          Check 16 compares credits, not spent. Any popcount change between the two dumps fails it after the badge
+          has committed, e.g. the badge was asleep at the first dump and awake at the rescan, so the bit of 0x02ff is
+          new.
+        source: "PROTOCOL.md 16 D20; srv:573"
+        status: source
+      - rule: >-
+          The IR buffer is not purged before the type 03 is sent; a frame already in the buffer ends the wait and is
+          parsed as the confirm (fails the checks) while the badge may still act on the type 03.
+        source: "PROTOCOL.md 16 D25; srv:467-488; srv:699-703"
+        status: source
+  test_tool:
+    name: the designers' IR test tool (perl/Cyphercon_2020_test.pl), a debug-tool reference for the handshake
+    rules:
+      - rule: >-
+          Keys C and D send a spend request for 1 and 2 credits (credit bytes 0001, 0002) to the badge of the last
+          decoded type 02: id from its sender id field, once from its data indices 132-133. Plaintext and checksum
+          are built exactly as server_build_request (each vendo once byte int(rand(255))), encrypted with the key
+          of that id, and sent as status 00, type 03, sender id 02ff.
+        source: "test:146-187; test:283-287; test:501-504"
+        status: source
+      - rule: >-
+          A received type 04 is decrypted only if its frame checksum is valid, and then checked in the order of
+          server checks 11-15 against the id, once, vendo once and credit bytes of the last request: plaintext sum,
+          badge id, vendo once, credits, then error if byte 7 equals once high or byte 8 equals once low. Success
+          prints "Packet all good. Vend the LOOT!!". There is no rescan check.
+        source: "test:520-548"
+        status: source
+      - rule: >-
+          Key lookup re-reads ./Tymkrs_Cyphercon_2020_keys.txt on every crypt/decrypt call with the server's load
+          rules (whitespace removed, # lines skipped, last line per id wins); a missing or non-20-hex-digit key
+          prints an error and exits the tool (exit -1).
+        source: "test:618-660"
+        status: source
+      - rule: A confirm built by the real badge passed these checks.
+        source: "HARDWARE.md 4 (Spend row); capture: decoded_credit_spent:35-54"
+        status: measured
+  failure_behaviour:
+    - rule: "Badge: silence on every failure; no state changes."
+      source: "PROTOCOL.md 10.7; asm:6150-6155"
+      status: source
+      measured_for: "wrong once (silence) and more than available (silence, spent unchanged), HARDWARE.md 4"
+    - rule: >-
+        Server: an error prints a warning; nothing is sent to undo a debit. If the badge committed and a later server
+        check fails, the badge stays debited and nothing is dispensed.
+      source: "PROTOCOL.md 10.7"
+      status: source
+    - rule: "No retry of the type 03: one request per purchase attempt."
+      source: "PROTOCOL.md 10.7; srv:467"
+      status: source
+    - rule: >-
+        Dump retries: up to 10 attempts per scan, 1 s sleep after each failed attempt; the retry loop also stops
+        as soon as the badge-present bit (status bit 1) is clear or a dump has been read.
+      source: "PROTOCOL.md 10.7; srv:797-897"
+      status: source
+    - rule: >-
+        After every attempt that passed the purchase gate the presence latch is cleared and the same loop pass scans
+        again if status bit 1 was set at the last status read; an entry that fails the gate causes no scan.
+      source: "PROTOCOL.md 10.7; srv:627; srv:631-636; srv:661-670"
+      status: source
+    - rule: >-
+        After an accepted spend the badge answers the next request: the server's first rescan after a sale
+        (180810_vendo_c9 t 1797552501.892, 0.256 s after the confirm, clean echo) got a 145-byte dump from the badge,
+        received with a bad checksum; the server's retry read it. Over all logs the first clean-echo request within
+        1 s after a confirm: 58 of 67 valid replies, 4 damaged on receive, 1 silence with raw bytes logged
+        (171826_perltool_c9 t 1797549607.745), 4 without a reply and without raw bytes. No post-spend window in which
+        the badge misses requests is shown; the scan retry above covers receive damage. The chained spend without
+        a confirm (vectors/hardware.json examples.spend_chained_no_reply) is open question Q6.
+      source: "HARDWARE.md 5a; hw/runs/2026-12-17_180810_vendo_c9.log t 1797552501.892, 2026-12-17_171826_perltool_c9.log t 1797549607.745; link.yaml timing_rules.post_spend"
+      status: measured
+    - rule: >-
+        A spend resent after a damaged echo is safe: a badge that accepted the first copy has a new once and refuses
+        the second. (Stated as the reason for the tools' resend; follows from once_lifecycle, not a separate
+        measurement.)
+      source: "HARDWARE.md 2; PROTOCOL.md 10.4"
+      status: source
+  timing:
+    - rule: Server wait for the type 04 is between 2 and 3 s (integer-second comparison).
+      source: "PROTOCOL.md 10.7; srv:475-478"
+      status: source
+    - rule: >-
+        Badge pre-reply delay (end of request on air to start of reply), measured for dump requests: median 28.7 ms,
+        range 12.6-29.2 ms. Requests sent less than 0.1 s after the badge's last frame were sometimes lost; tools wait
+        0.25 s.
+      source: "HARDWARE.md 3; PROTOCOL.md 2.3"
+      status: measured
+    - rule: >-
+        For type 03 the decryption, checks and encryption run inside the receive interrupt before the pre-reply
+        delay (256 x 256 busy loop selected by g_flags bit 3, set at asm:6145; about 197,000 instruction cycles,
+        24.6 ms at 8 MHz). The type 04's first byte follows the request's last byte
+        by roughly 30 to 35 ms; the 21-byte reply takes about 70 ms on air (3000 baud, 3.33 ms per byte).
+      source: "PROTOCOL.md 2.3; PROTOCOL.md 10.7; asm:1746-1757; asm:981-982"
+      status: source
+      unverified_on_hardware: true
+  exchange_vectors:
+    real:
+      source: "PROTOCOL.md 17.4; vectors: handshakes"
+      status: measured
+      rows:
+        - badge_id_hex: "020d"
+          key: "e92fd2287edca7e2b18c"
+          request_frame: "536d6173683f000302ff82362897d7bbd2ac86cfe5"
+          request_plain: "020d994400025bcefced"
+          confirm_frame: "536d6173683f0104020d634fd39bf78fd742fc8e68"
+          confirm_plain: "020d5bcefc0002502e4c"
+          origin: "capture: decoded_credit_spent:15, 35"
+        - badge_id_hex: "0282"
+          key: "ad5851a5f0f05e0876f3"
+          request_frame: "536d6173683f000302ff99df1510a9d149ae6eff46"
+          request_plain: "0282d762004b6096fa08"
+          confirm_frame: "536d6173683f010402826dd6d281c5b01a90893bc3"
+          confirm_plain: "02826096fa004be7e377"
+          origin: "capture: maybe_debit.txt"
+        - badge_id_hex: "01b5"
+          key: "bcef2dd267562918292c"
+          request_frame: "536d6173683f000302ff758f477dd59482a8c5bbe6"
+          request_plain: "01b56ca30001b281b552"
+          confirm_frame: "536d6173683f030401b576460019673a1704f8750a"
+          confirm_plain: "01b5b281b500015eef14"
+          origin: "capture: go_drand48_oracle_scan/example.txt:2-3 (confirm frame checksum 0x0a: trailer-strip quirk)"
+    built:
+      source: "PROTOCOL.md 17.4"
+      status: source
+      rows:
+        - name: firmware default key, badge 0x0123, once 0x0000 (no dump since power-up), cost 1, vendo once 112233
+          key: "0102030405f0e0d0c0a0"
+          request_plain: "01230000000111223375"
+          request_block: "5a0be9ce171845a3d399"
+          server_to_controller: "56656e646f050b035a0be9ce171845a3d3990d0a"
+          request_frame: "536d6173683f000302ff5a0be9ce171845a3d39922"
+          confirm_plain: "01231122330001aa5576"
+          confirm_block: "f5d56b539cfbe22aebd4"
+          confirm_frame: "536d6173683f01040123f5d56b539cfbe22aebd4b2"
+          controller_reply: "15536d6173683f01040123f5d56b539cfbe22aebd4b20d0a446f6e650d0a"
+          badge_after: "spent + 1; once 0x00ff"
+          note: n0 n1 = aa 55 is a stand-in that satisfies check 15; a real badge draws them from its LFSR. Only valid for a server whose key file maps id 291 to the default key.
+        - name: same exchange under the published key of id 291 (keys:404)
+          key: "297e3d00e91c79b15684"
+          request_plain: "01230000000111223375"
+          request_block: "326fb7ebdbd6810c88d6"
+          server_to_controller: "56656e646f050b03326fb7ebdbd6810c88d60d0a"
+          request_frame: "536d6173683f000302ff326fb7ebdbd6810c88d6e2"
+          confirm_plain: "01231122330001aa5576"
+          confirm_block: "ff7e5203a60802b3acb3"
+          confirm_frame: "536d6173683f01040123ff7e5203a60802b3acb308"
+          controller_reply: "15536d6173683f01040123ff7e5203a60802b3acb3080d0a446f6e650d0a"
+          badge_after: "spent + 1; once 0x00ff"
+    more:
+      - "vectors: handshakes (5 exchanges with once_in_last_dump, not_once and server_accepts_confirm; the last one is rejected by check 15)"
+      - >-
+        Difference to note: vectors: handshakes rebuilds the 0x01b5 confirm frame with status 01
+        (536d6173683f010401b576460019673a1704f8750c, checksum 0c). The captured frame above has status 03 (con
+        started, sick and not cured) and checksum 0a. The 10 ciphertext bytes are the same; status and checksum are
+        not part of the cipher block.
+      - "vectors: badge_scenarios 'spend handshake on the firmware model' (wrong once, too much, accepted, accepted again with 00:~L)"
+    handshakes_frame_status:
+      rule: >-
+        In vectors: handshakes every request_frame has status 00 (the vending controller's, frames.yaml message 03)
+        and every confirm_frame has status 01, an assumed badge state: con started, not sick (no pink eye, or pink
+        eye cured). A real badge writes tx_status() at the moment the byte is sent (badge.yaml
+        volatile_state.status_byte_of_sent_frames): 01 or 03 for a con-started badge, 00 before con start. The
+        status byte and the frame checksum lie outside the 10-byte cipher block, so the blocks, plaintexts and
+        server_accepts_confirm do not depend on this choice; only confirm_frame's bytes 6 and 20 do. For a
+        captured confirm with status 03 (the 01b5 row above) the vector frame differs in exactly those two bytes.
+      source: "tools/gen_vectors.py section 5 (Frame(0, 3, ...) and Frame(1, 4, ...)); PROTOCOL.md 3.5, 10.2, 17.4"
+      status: assumed
+
+credits:
+  server_formula:
+    rule: >-
+      interaction_cnt = number of 1 bits in dump data indices 32..127 (the 96-byte seen bitmap, 768 ids);
+      credits = interaction_cnt - spent, where spent = data indices 1-2 big-endian. Range of credits: -65535..768,
+      a signed number compared as such.
+    uses: "display (srv:1141), purchase gate (srv:429), post-spend check (srv:573), stored in the database (srv:1091-1102)"
+    source: "PROTOCOL.md 9.1; srv:924-935"
+    status: source
+    pseudo_code: |
+      def server_credits(dump_data):
+          # dump_data = the 134 data bytes of a type 02 frame (frame offsets 10-143)
+          interaction_cnt = sum(bin(b).count("1") for b in dump_data[32:128])
+          spent = (dump_data[1] << 8) | dump_data[2]
+          return interaction_cnt - spent
+    vectors:
+      - {popcount: 768, spent: 732, credits: 36, source: "PROTOCOL.md 17.8", status: source}
+      - {popcount: 0, spent: 65535, credits: -65535, source: "PROTOCOL.md 17.8", status: source}
+      - {popcount: 85, spent: 75, credits: 10, source: "PROTOCOL.md 8 (real dump of badge 0x020d)", status: measured}
+      - {more: "vectors: dumps (6 dumps with seen_count and server_credits)"}
+  firmware_count:
+    rules:
+      - rule: count is a 16-bit RAM value countH:countL.
+        source: "PROTOCOL.md 9.2; asm:204-205"
+        status: source
+      - rule: >-
+          Boot: zeroed, then set to the number of seen bits in the stored bitmap after the own bit has been set; a
+          badge with empty flash boots with count 1.
+        source: "PROTOCOL.md 9.2; asm:2082-2092; asm:2181-2242"
+        status: source
+      - rule: >-
+          Increment by 1 each time a frame's sender bit is newly set in the seen bitmap (per-frame step 11: con
+          started, alive, not asleep). Low byte incremented, high byte on rollover; wraps 65535 -> 0.
+        source: "PROTOCOL.md 9.2; PROTOCOL.md 6 step 11; asm:1355-1362"
+        status: source
+      - rule: Never decremented; no other writer.
+        source: "PROTOCOL.md 9.2; asm:1360-1362"
+        status: source
+      - rule: The reset frame (type de) does not clear count; it keeps growing until the next power-up.
+        source: "PROTOCOL.md 16 D3; asm:776-795; HARDWARE.md 4 (spend after a factory reset accepted beyond the dump's credits)"
+        status: measured
+      - rule: "Spend check: available = count - spent, 16-bit unsigned with borrow detection; a type 03 is honoured when count >= spent and count - spent >= requested."
+        source: "PROTOCOL.md 9.2; asm:5691-5734"
+        status: source
+      - rule: "Other use: the self pink-eye test reads only the low byte of count."
+        source: "PROTOCOL.md 9.2; PROTOCOL.md 16 D5; asm:1375-1379"
+        status: source
+      - rule: The badge never recomputes a popcount after boot and never transmits count.
+        source: "PROTOCOL.md 9.2"
+        status: source
+  divergence:
+    source: "PROTOCOL.md 9.3"
+    status: source
+    columns: [situation, count, dump_popcount]
+    rows:
+      - ["since the last boot, no reset frame received", equal, equal]
+      - ["after a reset frame, before the next boot", "unchanged by the reset; keeps growing with each newly seen id", "restarts from 0; the own bit is absent"]
+      - ["after the next boot", "recomputed: popcount including the own bit", same]
+    consequences:
+      - rule: >-
+          After a reset frame the badge's available amount (count - spent, spent now 0) can exceed the server's
+          credits for the same dump; each refill of the bitmap after a reset without a power cycle grows count by up
+          to 767.
+        source: "PROTOCOL.md 9.3"
+        status: source
+      - rule: >-
+          Measured: after a reset and a 1-credit spend the dump showed seen 1, spent 1, credits 0, and a 2-credit
+          spend was then confirmed by the badge.
+        source: "HARDWARE.md 4 (key D in 171826_perltool_c9)"
+        status: measured
+      - rule: A badge starts with 1 credit for seeing itself (the own bit).
+        source: "PROTOCOL.md 9.3 (wb:crypto and credits)"
+        status: source
+
+key_generation:
+  programmer_algorithm:
+    tool: perl/cyphercon2020-pgm.pl, one badge per loop pass
+    target: PIC16F15345 via MPLAB IPE ipecmd (PICkit 4), on Windows
+    source: "PROTOCOL.md 12.1; pgm:1-162"
+    status: source
+    steps:
+      - {step: 1, action: "loop counter i runs 0..1000. Before each badge the operator presses enter, or types a number (regex ^(\\d+)$) that replaces i", source: "pgm:15-16; pgm:28-34", status: source}
+      - {step: 2, action: "copy the production hex file line by line to c:\\temp\\SQTP.hex with the substitutions 2a-2c", source: "pgm:46-104", status: source}
+      - {step: 2a, action: "the User ID record :020000000000FE that follows :020000040001F9 is replaced by :02000000 <idL> <idH> <cc> (i, low byte first; Intel HEX checksum). This is the badge's own id", source: "pgm:51-56", status: source}
+      - {step: 2b, action: "at the record :103EE00001000200030004000500F000E000D00023 (byte address 0x3ee0 = flash words 0x1f70-0x1f77): draw ten key bytes, each sprintf('%02x', int(rand(255))); append the line '<i decimal>,<20 hex digits>' to the key file; write key bytes 0-7 into the record, each as word <KK>00", source: "pgm:57-81", status: source}
+      - {step: 2c, action: "at the record :103EF000C000A000FF00FF00FF00FF00FF00FF0068 (byte address 0x3ef0): key bytes 8 and 9, then six words FF00", source: "pgm:84-99", status: source}
+      - {step: 3, action: "erase the device; on failure exit", source: "pgm:139-147", status: source}
+      - {step: 4, action: "wait for the operator (Program SPI then press enter)", source: "pgm:151-152", status: source}
+      - {step: 5, action: "program the temporary file; on failure exit", source: "pgm:155-162", status: source}
+    facts:
+      - rule: rand is called only at pgm:62 and there is no srand; each key consumes exactly ten draws.
+        source: "PROTOCOL.md 12.1 fact 1"
+        status: source
+      - rule: The key line is appended before erase and program, so a line can exist for a badge that was never programmed.
+        source: "PROTOCOL.md 12.1 fact 2; PROTOCOL.md 16 D28"
+        status: source
+      - rule: The id in the key file is whatever the loop counter or the operator supplied; ids can repeat and go out of order.
+        source: "PROTOCOL.md 12.1 fact 3"
+        status: source
+      - rule: Each key byte is 0..254; 0xff never occurs. The 5890 key bytes of the published file contain no 0xff.
+        source: "PROTOCOL.md 12.1 fact 4; pgm:62; keys:1-589"
+        status: source
+  rng:
+    name: Perl >= 5.20 built-in rand (private drand48)
+    model:
+      state_bits: 48
+      seeding: "state = (seed32 << 16) | 0x330e, seed32 a 32-bit value"
+      step: "state = (state * 0x5deece66d + 0xb) mod 2^48"
+      rand_255: "255 * state / 2^48, after the step"
+      key_byte: "(state * 255) >> 48, range 0x00..0xfe"
+      draw_index: "key number j of one run (from 0), byte b (0..9) uses draw number 10*j + b + 1"
+    evidence:
+      rule: >-
+        The model is not in the repository; it is confirmed by the data: every one of the 589 key-file lines is
+        regenerated by it from 48 seeds.
+      source: "PROTOCOL.md 12.2; proto/drand48.py; build/session_map_full.json (unexplained: none)"
+      status: source
+    integer_form:
+      rule: >-
+        Perl evaluates int(rand(255)) as int(255.0 * (state / 2^48)) in floating point; the integer form
+        (state * 255) >> 48 gives the same byte for every 48-bit state when the floating type is IEEE-754 double.
+        Reason: state / 2^48 is exact, the rounded product is monotone in state, and integers are exact, so the two
+        floors can only differ at the edges of a floor interval; all 510 edge states (smallest and largest state
+        for each byte value 0..254) were evaluated in IEEE double and agree. Also confirmed by the data (all 5890
+        published key bytes regenerated).
+      source: "PROTOCOL.md 12.2; proto/drand48.py; computed with python3 floats"
+      status: source
+    seed_choice:
+      rule: Perl seeds itself once per process with a 32-bit value when rand is first called without srand. How the designer's Perl build (Windows) chose that value is not known.
+      source: "PROTOCOL.md 12.2; pgm:6; pgm:12"
+      status: source
+    pseudo_code: |
+      A48 = 0x5DEECE66D
+      C48 = 0xB
+      MASK48 = (1 << 48) - 1
+
+      def perl_srand_state(seed32):
+          return ((seed32 & 0xFFFFFFFF) << 16) | 0x330E
+
+      def perl_rand_step(state):
+          return (state * A48 + C48) & MASK48
+
+      def int_rand_255(state):
+          # int(rand(255)) for the state after the step
+          return (state * 255) >> 48
+
+      def session_keys(seed32, nkeys, skip_keys=0):
+          state = perl_srand_state(seed32)
+          for _ in range(10 * skip_keys):
+              state = perl_rand_step(state)
+          out = []
+          for _ in range(nkeys):
+              kb = bytearray()
+              for _ in range(10):
+                  state = perl_rand_step(state)
+                  kb.append(int_rand_255(state))
+              out.append(bytes(kb))
+          return out
+    vectors:
+      source: "PROTOCOL.md 12.2; PROTOCOL.md 17.6; vectors: keygen"
+      status: source
+      state_trace:
+        seed32: 4245513479
+        state_after_seeding_hex: "fd0d6507330e"
+        state_after_first_step_hex: "27a7b0d75101"
+        first_key_byte_hex: "27"
+      rows:
+        - {seed32: 4245513479, key_index: 0, key: "27de614313f70a4147ea", key_file: "keys:547, id 428"}
+        - {seed32: 4245513479, key_index: 9, key: "bcef2dd267562918292c", key_file: "keys:556, id 437 (0x01b5, the measured badge)"}
+        - {seed32: 2196460210, key_index: 13, key: "e92fd2287edca7e2b18c", key_file: "keys:63, id 525"}
+        - {seed32: 2851492325, key_index: 2, key: "ad5851a5f0f05e0876f3", key_file: "keys:13, id 642"}
+        - {seed32: 0, key_index: 0, key: "2bbf18dd93c8b05edebd", key_file: none}
+        - {more: "vectors: keygen (5 seeds x first 4 keys)"}
+  sessions:
+    definition: A session is one run of the programmer script, one seed and a stream of consecutive keys.
+    source: "PROTOCOL.md 12.3; build/session_map_full.json"
+    status: source
+    facts:
+      - The published key file holds 589 lines from 48 seeds, in 49 contiguous runs of lines.
+      - Session lengths in the file range from 1 to 100 keys; fourteen sessions have one key. A failed erase or program step ends a session.
+      - "Seed 3754945813 appears as two runs: keys 0-6 at keys:454-460 and keys 11-51 at keys:461-501; its keys 7-10 are not in the file."
+      - The key index of a live key within its session is 0 to 98.
+      - "The key index is not the id offset from the session's first id: ids were typed in places and five ids repeat inside a running session (keys:189-190, 248-249, 289-290, 435-436, 587-588)."
+      - "With no typed ids one run emits at most 1001 keys (ids 0..1000). A typed id replaces the loop counter, so the number of keys per run is unbounded; a typed id above 1000 is programmed and then ends the run."
+    runs:
+      columns: [seed32, first_line, last_line, first_key_index, last_key_index, first_id, last_id]
+      note: lines are key-file line numbers (1-based); ids are the key-file ids of the first and last line of the run
+      rows:
+        - [3766097382, 1, 1, 0, 0, 630, 630]
+        - [3824015219, 2, 10, 0, 8, 631, 639]
+        - [2851492325, 11, 17, 0, 6, 640, 646]
+        - [2869933995, 18, 20, 0, 2, 647, 649]
+        - [2780395207, 21, 43, 0, 22, 650, 593]
+        - [3192428518, 44, 45, 0, 1, 594, 595]
+        - [1241553077, 46, 46, 0, 0, 512, 512]
+        - [2506468276, 47, 47, 0, 0, 512, 512]
+        - [2388113560, 48, 48, 0, 0, 512, 512]
+        - [3636326349, 49, 49, 0, 0, 512, 512]
+        - [2196460210, 50, 70, 0, 20, 512, 532]
+        - [1964177823, 71, 84, 0, 13, 533, 546]
+        - [3765470317, 85, 93, 0, 8, 547, 555]
+        - [600467025, 94, 95, 0, 1, 1, 2]
+        - [3144206035, 96, 96, 0, 0, 2, 2]
+        - [3409364283, 97, 105, 0, 8, 2, 10]
+        - [1471041271, 106, 113, 0, 7, 10, 17]
+        - [3030724834, 114, 120, 0, 6, 17, 23]
+        - [3590758000, 121, 122, 0, 1, 23, 24]
+        - [1634202772, 123, 136, 0, 13, 24, 37]
+        - [2978206399, 137, 153, 0, 16, 37, 53]
+        - [3633125972, 154, 171, 0, 17, 53, 70]
+        - [713806982, 172, 198, 0, 26, 70, 95]
+        - [284130796, 199, 201, 0, 2, 95, 97]
+        - [523886394, 202, 204, 0, 2, 97, 99]
+        - [2997269602, 205, 207, 0, 2, 99, 101]
+        - [809496195, 208, 277, 0, 69, 102, 170]
+        - [2891573337, 278, 278, 0, 0, 171, 171]
+        - [2098923695, 279, 281, 0, 2, 171, 173]
+        - [995284052, 282, 302, 0, 20, 173, 192]
+        - [2010031080, 303, 308, 0, 5, 192, 197]
+        - [2571777921, 309, 325, 0, 16, 197, 213]
+        - [4101089474, 326, 425, 0, 99, 213, 312]
+        - [3551943739, 426, 443, 0, 17, 312, 328]
+        - [837728196, 444, 453, 0, 9, 329, 338]
+        - [3754945813, 454, 460, 0, 6, 338, 344]
+        - [3754945813, 461, 501, 11, 51, 348, 385]
+        - [2675176738, 502, 538, 0, 36, 385, 421]
+        - [2425737179, 539, 546, 0, 7, 421, 428]
+        - [4245513479, 547, 562, 0, 15, 428, 443]
+        - [1463428915, 563, 580, 0, 17, 443, 460]
+        - [2111803157, 581, 581, 0, 0, 556, 556]
+        - [751945567, 582, 582, 0, 0, 556, 556]
+        - [947075967, 583, 583, 0, 0, 460, 460]
+        - [920112182, 584, 584, 0, 0, 0, 0]
+        - [172985941, 585, 585, 0, 0, 294, 294]
+        - [3508114719, 586, 586, 0, 0, 294, 294]
+        - [2838917246, 587, 588, 0, 1, 294, 294]
+        - [810677450, 589, 589, 0, 0, 583, 583]
+  default_key:
+    rule: >-
+      The firmware source and the released production hex hold own id 0x0000 and key 0102030405f0e0d0c0a0 (flash
+      words 0x1f70-0x1f79, one key byte in the low 8 bits of each word, high bits 0; words 0x1f7a-0x1f7f hold
+      0x00ff). In the production hex these are records :103EE00001000200030004000500F000E000D00023 and
+      :103EF000C000A000FF00FF00FF00FF00FF00FF0068 (each word little-endian, KK 00). A badge flashed from that hex
+      without the programmer script has both.
+    key: "0102030405f0e0d0c0a0"
+    own_id_hex: "0000"
+    source: "PROTOCOL.md 12.4; PROTOCOL.md 7.2; asm:93-100; hex:606-607; hex:624-625; pgm:57; pgm:84"
+    status: source
+    consequences:
+      - rule: >-
+          No key-file line holds the default key. The file's only line for id 0 is 7c38eeca46bb9785b152 (keys:584).
+          A server loaded with the file encrypts requests for id 0x0000 under that key; a default-key badge fails
+          steps 2-4 and stays silent.
+        source: "PROTOCOL.md 12.4; srv:209; srv:451; keys:1-589"
+        status: source
+  badge_key_storage:
+    rule: >-
+      Key byte j is the low 8 bits of flash word 0x1f70 + j (j = 0..9), read through linear address 0x9f70 + j; the
+      other six words of that row are 0xff. Not complemented (unlike the persistent store). The key row is the flash
+      row directly below the persistent store (words 0x1f80-0x1fff).
+    source: "PROTOCOL.md 7.2; asm:97-100; asm:5095-5110"
+    status: source
+    hazard:
+      rule: >-
+        The flash writer's erase/write address is 0x1f80 + g_temp (8-bit add); a corrupted g_temp (shared with the
+        LFSR routine called from interrupts) can address 0x1f7e or 0x1f7f, inside the row 0x1f60-0x1f7f that holds the
+        key.
+      source: "PROTOCOL.md 16 D11; asm:2689-2744"
+      status: source
+      unverified_on_hardware: true
+
+key_file:
+  format:
+    rule: "One line per key: <id in decimal>,<20 hex digits>, lowercase as written by the programmer (e.g. 630,1384efc1556c602589de)."
+    source: "PROTOCOL.md 12.5; pgm:67; keys:1"
+    status: source
+  server_load:
+    steps_in_order:
+      - {step: 1, action: "for each line: remove the line ending (chomp), then remove all whitespace (s/\\s+//g)", source: "srv:204-206", status: source}
+      - {step: 2, action: "skip the line if it starts with #", source: "srv:207", status: source}
+      - {step: 3, action: "split on comma; keys[parts[0]] = parts[1]", source: "srv:208-209", status: source}
+    source: "PROTOCOL.md 12.5; srv:202-213"
+    status: source
+    id_field:
+      rule: >-
+        The id field is used as a Perl array index: its leading decimal digits (a field such as 0x10 indexes 0); no
+        range check. A line that is empty after whitespace removal sets the entry for id 0 to undefined. A line with
+        no second field (e.g. "5" or "5,") stores an undefined or empty key, which key_validation treats as missing.
+      source: "PROTOCOL.md 12.5; srv:204-209"
+      status: source
+    duplicate_ids:
+      rule: The last line for an id is the live key; each later line overwrites the earlier one.
+      source: "PROTOCOL.md 12.5; srv:209"
+      status: source
+    key_validation:
+      rule: >-
+        At use time the key must match ^[a-f0-9]{20}$ case-insensitively (upper-case digits accepted); otherwise it is
+        treated as missing (crypt/decrypt print an error and return an empty string; see the missing-key quirk). A
+        "0x" prefix therefore makes a key invalid (decrypt's s/0x//i at srv:1243 runs only after the check and never
+        changes a valid key). Key byte j = hex value of hex digits 2j, 2j+1.
+      source: "PROTOCOL.md 12.5; srv:1238; srv:1243-1247; srv:1376; srv:1381-1384"
+      status: source
+    lookup:
+      rule: The server looks the key up by the dumped id (the frame's sender id field, as hex text converted back to an integer).
+      source: "srv:907; srv:1216; srv:1353"
+      status: source
+    pseudo_code: |
+      import re
+
+      def perl_array_index(field):
+          m = re.match(r"\d+", field)        # Perl numeric conversion: leading decimal digits, else 0
+          return int(m.group(0)) if m else 0
+
+      def perl_lines(text):
+          # Perl foreach $line (<IN>): records end at "\n"; a final "\n" does not start an extra record
+          parts = text.split("\n")
+          if parts and parts[-1] == "":
+              parts.pop()
+          return parts
+
+      def load_key_file(text):
+          keys = {}
+          for raw in perl_lines(text):
+              line = re.sub(r"\s+", "", raw)                 # chomp + s/\s+//g (also removes CR of CRLF files)
+              if line.startswith("#"):
+                  continue
+              parts = line.split(",") if line else []
+              idx = perl_array_index(parts[0]) if parts else 0
+              keys[idx] = parts[1] if len(parts) > 1 else None   # later lines overwrite earlier ones
+          return keys
+
+      def key_for(keys, badge_id):
+          v = keys.get(badge_id)
+          if v is None or not re.fullmatch(r"[0-9a-fA-F]{20}", v):
+              return None                                          # missing or corrupt
+          return bytes.fromhex(v)
+  published_file_statistics:
+    lines: 589
+    distinct_ids: 551
+    ids_with_more_than_one_line: 31
+    superseded_lines: 38
+    id_range: [0, 654]
+    empty_or_comment_lines: 0
+    contains_default_key: false
+    contains_byte_ff: false
+    source: "PROTOCOL.md 12.5; keys:1-589 (recounted)"
+    status: source
+  duplicate_examples:
+    source: "PROTOCOL.md 12.5"
+    status: source
+    columns: [id, id_hex, lines_in_file, live_line, live_key]
+    rows:
+      - [294, "0126", 5, "keys:588", "4824dc3aa863ccec6729"]
+      - [512, "0200", 5, "keys:50", "edcd78d7ea75ece78b81"]
+      - [583, "0247", 2, "keys:589", "3698b3767e72bf567e4e"]
+      - [10, "000a", 2, "keys:106", "19cdfbc3255cebc0a94e"]
+    note: id 2 also has 3 lines (recount of keys:1-589).
+  badge_vs_server_key:
+    rule: >-
+      A badge holds the key written when it was last programmed; the server uses the last line. Nothing in the
+      protocol tells either side when they differ: a request under a different key decrypts to unrelated bytes, the
+      badge's checks fail and it stays silent.
+    source: "PROTOCOL.md 12.5"
+    status: source
+  measured_key:
+    rule: Badge 0x01b5 (437) holds the published key of keys:556, bcef2dd267562918292c; spends under it were confirmed.
+    source: "HARDWARE.md intro; HARDWARE.md 4"
+    status: measured
+
+open_questions:
+  - id: Q1
+    question: How did the designer's Windows Perl choose its 32-bit rand seed per process? The 48 seeds are known only by search; no rule predicts them.
+    source: "PROTOCOL.md 12.2"
+  - id: Q2
+    question: >-
+      key_generation.rng.integer_form shows the integer and IEEE-double forms agree for every state. Whether the
+      designer's Windows Perl used a double NV (not long double or quad) is not stated by the inputs; the 5890
+      regenerated key bytes are consistent with it.
+    source: "PROTOCOL.md 12.2; proto/drand48.py"
+  - id: Q3
+    question: >-
+      Controller board behaviour (wrapping of IR send, status byte bits 1 and 2, the 30-byte receive reply, whether it
+      needs the badge's pre-reply delay) is assumed from server code and the workbook; the firmware is unpublished.
+    source: "PROTOCOL.md 2.3; PROTOCOL.md 13.5; PROTOCOL.md 10.6"
+  - id: Q4
+    question: >-
+      The type 04 turnaround (first reply byte about 30-35 ms after the type 03's last byte) was not measured; only the
+      dump pre-reply delay was (median 28.7 ms).
+    source: "PROTOCOL.md 10.7; HARDWARE.md 3"
+  - id: Q5
+    question: >-
+      The exact n0/n1 and once values on a real badge depend on how many main-loop LFSR clocks fall between events,
+      and on the shared LFSR_count race (D11); neither was measured. Only the guarantee (n0 != old once high, n1 !=
+      old once low) and the once lifecycle were confirmed.
+    source: "PROTOCOL.md 10.5; PROTOCOL.md 16 D11; HARDWARE.md 4"
+  - id: Q6
+    question: >-
+      Why did the chained spend at t 1797546667.375 in badgectl.log (vectors/hardware.json
+      examples.spend_chained_no_reply: once 00:~L, 0 credits, 0.055 s after the previous confirm, clean echo) get
+      no confirm, when five chained spends at the same spacing were confirmed? No raw bytes were logged, so a
+      confirm lost on receive is not excluded. (The earlier question, whether the flash save after a spend makes
+      the badge miss requests, rested on a rescan that was in fact answered: failure_behaviour.)
+    source: "HARDWARE.md 5a; hw/runs/2026-12-17_badgectl.log, 2026-12-17_180810_vendo_c9.log"
+  - id: Q7
+    question: Behaviour of a type 03 completing in the window where TX1IE has cleared but the last bytes of a reply are still on air (step 1 passes) was not measured.
+    source: "PROTOCOL.md 5.2"
+  - id: Q8
+    question: Which key a physical badge holds for ids with several key-file lines (e.g. 294, 512) is unknown unless tested; the server always uses the last line.
+    source: "PROTOCOL.md 12.5"
+  - id: Q9
+    question: >-
+      Key-file id fields with a sign, a decimal point or an exponent (e.g. -1, 10.5, 1e2) follow Perl
+      string-to-number and array-index semantics that the inputs do not describe beyond leading decimal digits; the
+      pseudo_code (leading digits only) is not claimed to match Perl for them. The published file has none.
+    source: "PROTOCOL.md 12.5; srv:209"
